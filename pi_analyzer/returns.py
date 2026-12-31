@@ -53,11 +53,28 @@ def _partial(h, d):
     return np.arcsinh(h / d) - (np.hypot(h, d) - d) / h
 
 
-def loop_factor(job, x, y, layer, other, radius):
-    """Minimize magnetic energy with equal and opposite total current in nearby return barrels."""
-    h = abs(job.layers[layer].z - job.layers[other].z)
-    if h <= 4 * radius or not job.return_vias:
-        return None
+def microvia_factors(xy, returns, radius, height, apertures):
+    """Local coaxial reference for a short section of a stacked via."""
+    d, idx = cKDTree(returns[:, :2]).query(xy, k=list(range(1, min(5, len(returns) + 1))))
+    span = np.maximum(2 * radius, d[:, 0])
+    factors = np.log(span / radius)
+    # Near a reference-plane crossing the field closes at the aperture rim.
+    for thickness, holes in apertures:
+        offset, i = cKDTree(holes[:, :2]).query(xy)
+        rim = np.sqrt(holes[i, 2] / np.pi)
+        inside = offset + radius <= rim
+        depth = np.minimum(0.5, (thickness / 2 + rim / np.pi) / height)
+        factors -= np.where(inside, depth * np.maximum(0.0, np.log(span / rim)), 0.0)
+    factors = np.maximum(1.0, np.round(factors * 16)) / 16
+    # Local return density falls with squared separation. Loss scales with squared current.
+    rg = returns[idx, 2]
+    weights = 1 / np.maximum(d, radius + rg) ** 2
+    weights /= weights.sum(axis=1, keepdims=True)
+    extra = np.sum(weights**2 * radius / rg, axis=1)
+    return factors, 1 + np.round(4 * extra) / 4
+
+
+def _neighbours(job, layer, other):
     span = layer, other
     if span not in job.neighbours:
         middle = (job.layers[layer].z + job.layers[other].z) * 0.5
@@ -71,22 +88,45 @@ def loop_factor(job, x, y, layer, other, radius):
         else:
             points = np.vstack(coords).astype(float)
             job.neighbours[span] = (cKDTree(points[:, :2]), points)
-    if job.neighbours[span] is None:
+    return job.neighbours[span]
+
+
+def loop_matrix(job, xy, layer, other, radius, with_skin=False):
+    """Partial inductance of parallel loops with shared, locally balanced returns."""
+    h = abs(job.layers[layer].z - job.layers[other].z)
+    if h <= 4 * radius or not job.return_vias:
         return None
-    tree, points = job.neighbours[span]
-    dist, idx = tree.query((x, y), k=list(range(1, min(5, len(points) + 1))))
-    near = points[idx]
-    rg = near[:, 2]
-    sep = np.linalg.norm(near[:, None, :2] - near[None, :, :2], axis=2)
-    kernel = _partial(h, np.maximum(sep, np.sqrt(rg[:, None] * rg)))
-    m = _partial(h, np.maximum(dist, radius + rg))
-    try:
-        u, v = np.linalg.solve(kernel, np.column_stack((m, np.ones(len(m))))).T
-        weights = u + (1 - u.sum()) / v.sum() * v
-    except np.linalg.LinAlgError:
-        weights = np.full(len(m), 1 / len(m))
-    k = _partial(h, radius) + weights @ kernel @ weights - 2 * weights @ m
-    if not np.isfinite(k) or k <= 0:
+    near = _neighbours(job, layer, other)
+    if near is None:
         return None
-    # Group very similar stacks for the reduced material matrices.
-    return round(float(k) * 20) / 20
+    tree, points = near
+    _, idx = tree.query(xy, k=list(range(1, min(5, len(points) + 1))))
+    unique, labels = np.unique(idx, return_inverse=True)
+    ground = points[unique]
+    labels = labels.reshape(idx.shape)
+    rg = ground[:, 2]
+    sep = np.linalg.norm(ground[:, None, :2] - ground[None, :, :2], axis=2)
+    gg = _partial(h, np.maximum(sep, np.sqrt(rg[:, None] * rg)))
+    pg = _partial(h, np.maximum(np.linalg.norm(xy[:, None] - ground[None, :, :2], axis=2), radius + rg))
+    pp = _partial(h, np.maximum(np.linalg.norm(xy[:, None] - xy[None, :], axis=2), radius))
+    w = np.zeros_like(pg)
+    for i, row in enumerate(labels):
+        kernel = gg[np.ix_(row, row)]
+        m = pg[i, row]
+        try:
+            u, v = np.linalg.solve(kernel, np.column_stack((m, np.ones(len(row))))).T
+            w[i, row] = u + (1 - u.sum()) / v.sum() * v
+        except np.linalg.LinAlgError:
+            w[i, row] = 1 / len(row)
+    mutual = pg @ w.T
+    matrix = pp + w @ gg @ w.T - mutual - mutual.T
+    if with_skin:
+        return matrix, (w * (radius / rg)) @ w.T
+    return matrix
+
+
+def loop_factor(job, x, y, layer, other, radius):
+    matrix = loop_matrix(job, np.array([[x, y]]), layer, other, radius)
+    if matrix is None or not (0 < matrix[0, 0] < np.inf):
+        return None
+    return round(float(matrix[0, 0]) * 20) / 20

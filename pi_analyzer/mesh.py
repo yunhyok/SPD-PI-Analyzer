@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from itertools import pairwise
 from math import log, pi, sqrt
 
@@ -9,7 +10,8 @@ import numpy as np
 import shapely as sh
 from scipy.spatial import Delaunay, cKDTree
 
-from .fields import attach
+from .apertures import local_fill, perforate, rings
+from .fields import _modes, attach
 
 MU = 4e-7 * pi
 EPS = 8.8541878128e-12
@@ -28,12 +30,14 @@ def triangulate(polygon, pitch, contacts):
     if len(interior):
         near = cKDTree(np.vstack((xy, contacts))).query(interior)[0]
         interior = interior[near > h * 0.22]
-    points, ids = np.unique(np.vstack((xy, contacts, interior)).round(12), axis=0, return_inverse=True)
+    fixed = np.vstack((xy, contacts, interior))
+    extra = rings(polygon, h, fixed)
+    points, ids = np.unique(np.vstack((fixed, extra)).round(12), axis=0, return_inverse=True)
     pins = ids[len(xy) : len(xy) + len(contacts)]
     edges = np.column_stack((ids[start], ids[start + 1]))
     edges = edges[edges[:, 0] != edges[:, 1]]
     # A segment with an empty diameter disc is a Delaunay edge. Only split missing ones.
-    for _ in range(20):
+    for step in range(40):
         triangles = Delaunay(points).simplices
         ne = len(points)
         b = np.roll(triangles, 1, axis=1)
@@ -42,6 +46,9 @@ def triangulate(polygon, pitch, contacts):
         missing = ~np.isin(query, keys)
         if not np.any(missing):
             break
+        if step == 3:
+            # Long parallel slots can otherwise propagate a split by one slot per pass.
+            missing |= np.linalg.norm(points[edges[:, 0]] - points[edges[:, 1]], axis=1) > 0.65 * h
         a, b = edges[missing].T
         mid = (points[a] + points[b]) / 2
         lengths = np.linalg.norm(points[b] - points[a], axis=1)
@@ -88,23 +95,48 @@ def triangulate(polygon, pitch, contacts):
     return points, faces, area, pins
 
 
-def planar(graph, name, sheet, layer, locations, max_hz):
-    if not locations:
+def patches(xy, count):
+    """Spatial partitions for the voltage and current exchange with the return network."""
+
+    def split(ids, n):
+        if n <= 1:
+            yield ids
+            return
+        points = xy[ids]
+        axis = np.argmax(np.ptp(points, axis=0))
+        ordered = ids[np.argsort(points[:, axis], kind="stable")]
+        cut = len(ids) * (n // 2) // n
+        yield from split(ordered[:cut], n // 2)
+        yield from split(ordered[cut:], n - n // 2)
+
+    return split(np.arange(len(xy)), min(count, len(xy)))
+
+
+def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()):
+    if not locations and not graph.is_ground:
         graph.warnings.add("접점이 없는 전원면 제외 · 도체 연결 확인 필요")
         return
-    all_xy = np.asarray(locations)[:, :2]
-    all_pins = np.asarray(locations, dtype=np.int64)[:, 2]
+    sites = np.asarray(locations).reshape(-1, 3)
+    all_xy = sites[:, :2]
+    all_pins = sites[:, 2].astype(np.int64)
     size = min(2e-3, 1 / (36 * max_hz * sqrt(MU * EPS * layer.er)))
-    for poly in sh.get_parts(sheet.shape):
+    shape, holes, resolved = perforate(sheet, terminals, data)
+    if resolved:
+        sheet = replace(sheet, shape=shape)
+    graph.boundaries += resolved
+    graph.subgrid += len(holes)
+    for poly in sh.get_parts(shape):
         if poly.area <= 0:
             continue
         sh.prepare(poly)
         inside = np.flatnonzero(sh.intersects_xy(poly, *all_xy.T))
-        if not len(inside):
+        if not len(inside) and not graph.is_ground:
             graph.warnings.add("접점이 없는 전원면 조각 제외 · 도체 연결 확인 필요")
             continue
-        pitch = max(10e-6, min(size, sqrt(poly.area / 270)))
-        outline = poly.simplify(min(5e-6, pitch / 50))
+        if not len(inside) and poly.area < 1e-10:
+            continue
+        pitch = max(10e-6, min(size, sqrt(poly.area / (270 if len(inside) else 12))))
+        outline = poly.simplify(min(1e-6 if poly.interiors else 5e-6, pitch / 50))
         if (
             abs(outline.area - poly.area) > poly.area * 0.002
             or not sh.intersects_xy(outline, *all_xy[inside].T).all()
@@ -115,33 +147,67 @@ def planar(graph, name, sheet, layer, locations, max_hz):
         first = len(graph.parent)
         graph.parent.extend(range(first, first + len(points)))
         ids = np.arange(first, first + len(points))
-        mass = np.bincount(faces.ravel(), np.repeat(areas / 3, 3), minlength=len(points))
-        mass *= poly.area / areas.sum()
+        local = holes[sh.intersects_xy(poly, *holes[:, :2].T)] if len(holes) else holes
+        fraction = local_fill(points, faces, areas, local)
+        mass = np.bincount(faces.ravel(), np.repeat(areas * fraction / 3, 3), minlength=len(points))
+        mass *= poly.area / mass.sum()
         # P1 cotangent stiffness. A negative boundary weight is valid within its triangle.
         corners = points[faces]
         e = np.roll(corners, -1, axis=1) - corners
         cot = -(e * np.roll(e, 1, axis=1)).sum(axis=2) / (4 * areas[:, None])
         ia = np.roll(faces, -1, axis=1).ravel()
         ib = np.roll(faces, 1, axis=1).ravel()
-        fill = max(0.02, sheet.fill)
-        # One DC sheet and split returns. At high frequency each gap uses two facing skins.
-        r = (1 + sheet.split) / (layer.t * layer.sigma * fill)
-        ell = MU * sheet.gap / fill
-        skin = MU * layer.sigma * (layer.t * 2 * sheet.split / (1 + sheet.split)) ** 2
+        # Keep the local conducting area and account for disk polarization in skin loss.
+        cot *= fraction[:, None]
+        # Local plane-pair voltage is relative to the facing sheet. GND carries the residual current.
+        share = 1.0 if graph.is_ground else 0.0
+        faces_dc = 1 + (1 - share) * sheet.split
+        r = faces_dc / (layer.t * layer.sigma)
+        ell = MU * sheet.gap * (1 - 0.5 * share)
+        crowding = 2.0 - np.average(fraction, weights=areas)
+        skin = MU * layer.sigma * (layer.t * (2 - share) * sheet.split * crowding / faces_dc) ** 2
         key = ("metal", round(ell / r, 16), round(skin, 16))
-        graph.edges[key].extend(zip(ids[ia], ids[ib], cot.ravel() / r))
+        if graph.is_ground:
+            graph.surfaces[sheet.layer].append((points, ids))
+            graph.tri_edges.append((key, ids[ia], ids[ib], cot.ravel() / r))
+        else:
+            graph.edges[key].extend(zip(ids[ia], ids[ib], cot.ravel() / r))
         # The logarithmic singularity of a 2-D injection is cut off at the contact land.
+        contacts = [(node, p) for node, p in zip(all_pins[inside], pins) if node in graph.drills]
+        if contacts:
+            site = np.array([p for _, p in contacts])
+            sizes = [graph.drills[node] for node, _ in contacts]
+            for p, row in zip(site, cKDTree(points).query_ball_point(points[site], sizes)):
+                for q in row:
+                    if p != q:
+                        graph.tie(int(ids[p]), int(ids[q]))
         for node, p in zip(all_pins[inside], pins):
             radius = sqrt(mass[p] / pi)
-            squares = log(max(1.0, 0.35 * radius / 40e-6)) / (2 * pi)
+            contact = graph.drills.get(node, 40e-6)
+            squares = log(max(1.0, 0.35 * radius / contact)) / (2 * pi)
             graph.copper(node, int(ids[p]), r * squares, ell * squares, skin)
-        weight = mass / sheet.shape.area
+        if graph.is_ground:
+            continue
+        weight = mass / shape.area
         if sheet.capacitance:
             graph.edges["cap", sheet.loss].extend(
                 zip(ids, np.zeros(len(ids), int), sheet.capacitance * weight)
             )
-        if sheet.contacts:
             wavelength = 1 / (max_hz * sqrt(MU * EPS * layer.er))
+            modal = _modes(points, mass, ia, ib, cot.ravel(), wavelength)
+            for other, cap, _, _ in sheet.returns:
+                # Use the same orthogonal charge distributions on both faces of the dielectric.
+                for mode, eigenvalue in zip(modal[0].T, modal[1]):
+                    magnetic = cap / sheet.capacitance * eigenvalue * poly.area / r
+                    graph.bridge(
+                        ("cap", sheet.loss),
+                        ids,
+                        cap * weight * mode,
+                        sites=[(other, np.arange(len(points)), points)],
+                        total=cap * weight.sum(),
+                        sheet=(key, magnetic),
+                    )
+        if sheet.contacts:
             attach(
                 graph,
                 name,
@@ -152,10 +218,7 @@ def planar(graph, name, sheet, layer, locations, max_hz):
                 areas,
                 mass,
                 ids,
-                ia,
-                ib,
-                cot,
-                wavelength,
+                modal,
                 r,
                 ell,
                 skin,

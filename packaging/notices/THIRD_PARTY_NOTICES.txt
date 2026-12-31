@@ -18,6 +18,7 @@ https://doc.qt.io/qt-6/licenses-used-in-qt.html
 Python 3.12.10 by the Python Software Foundation and contributors.
 See Python.txt and the subfolders for additional licenses and notices.
 NumPy and SciPy include OpenBLAS and runtime components.
+PyAMG 5.4.1 is distributed under the MIT License. See PyAMG.txt.
 Shapely includes GEOS. See shapely/LICENSE_GEOS and https://libgeos.org/.
 Additional packages include pyqtgraph, psutil, threadpoolctl and colorama.
 PyInstaller bootloader license and exception are included under pyinstaller.

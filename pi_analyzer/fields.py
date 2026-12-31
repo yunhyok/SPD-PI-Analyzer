@@ -70,9 +70,7 @@ def _normalize(fields, index):
             u[:] = u @ op
 
 
-def attach(
-    graph, name, sheet, poly, points, faces, areas, mass, ids, a, b, cot, wavelength, r, ell, skin
-):
+def attach(graph, name, sheet, poly, points, faces, areas, mass, ids, modal, r, ell, skin):
     zones = {}
     for pair, (points_xy, cfrac, hfrac) in sheet.contacts.items():
         pos = np.flatnonzero(sh.intersects_xy(poly, *points_xy.T))
@@ -80,7 +78,7 @@ def attach(
             zones[pair] = (pos, points_xy[pos], cfrac / len(points_xy), hfrac / len(points_xy))
     if not zones:
         return
-    basis, values = _modes(points, mass, a, b, cot.ravel(), wavelength)
+    basis, values = modal
     keys = []
     for mode in basis.T:
         key = (name, sheet.layer, len(graph.taps))

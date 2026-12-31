@@ -18,7 +18,7 @@ if ($LASTEXITCODE) { throw "Tests failed" }
 if ($LASTEXITCODE) { throw "Staging failed" }
 
 & $python -m PyInstaller --noconfirm --clean --onedir --windowed --noupx --name "SPD PI Analyzer" --icon build/app.ico `
-    --hidden-import PySide6.QtSvg --add-data "pi_analyzer/icon.svg:pi_analyzer" --add-data "pi_analyzer/solve.ptx:pi_analyzer" `
+    --hidden-import PySide6.QtSvg --copy-metadata pyamg --add-data "pi_analyzer/icon.svg:pi_analyzer" --add-data "pi_analyzer/solve.ptx:pi_analyzer" `
     --add-data "examples/demo.spd:examples" --exclude-module pytest --exclude-module IPython run_app.py
 if ($LASTEXITCODE) { throw "PyInstaller failed" }
 $log = Join-Path (Resolve-Path build).Path ("smoke-" + [guid]::NewGuid().ToString("N") + ".json")

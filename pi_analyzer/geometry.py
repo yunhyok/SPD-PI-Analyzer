@@ -5,17 +5,18 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 from dataclasses import dataclass, field
-from math import cos, hypot, log, log1p, pi, radians, sin
+from math import cos, exp, hypot, log, log1p, pi, radians, sin
 from mmap import ACCESS_READ, mmap
 from pathlib import Path
 
 import numpy as np
 from scipy.spatial import cKDTree
 
+from .apertures import electric_fill
 from .fields import quadrature
 from .layout import Layer, Net, attrs, length, record
-from .mesh import EPS, MU, planar
-from .returns import barrels, loop_factor, spans
+from .mesh import EPS, MU, patches, planar
+from .returns import barrels, loop_factor, loop_matrix, microvia_factors, spans
 
 
 def pair_planes(layout, reference):
@@ -26,6 +27,7 @@ def pair_planes(layout, reference):
     for name, net in layout.nets.items():
         for sheet in net.sheets:
             sheet.contacts = {}
+            sheet.returns = []
             sheet.split = 0.0
             sheet.capacitance = sheet.loss = sheet.gap = 0.0
             groups[sheet.layer].append((name, sheet))
@@ -35,25 +37,33 @@ def pair_planes(layout, reference):
         distance = b.z - a.z - (a.t + b.t) / 2
         if distance < 1e-10:
             raise ValueError(f"도체층 사이 유전체 두께 확인 필요 · {top}, {bottom}")
+        fills = {
+            id(s): electric_fill(s, distance) for group in (groups[top], groups[bottom]) for _, s in group
+        }
         for u, first in groups[top]:
             for v, second in groups[bottom]:
-                if u == v or not first.shape.intersects(second.shape):
+                if (u == v and u != reference) or not first.shape.intersects(second.shape):
                     continue
                 region = first.shape.intersection(second.shape)
                 area = region.area * first.fill * second.fill
                 if area <= 0:
                     continue
-                c = EPS * a.er * area / distance
+                c = EPS * a.er * region.area * fills[id(first)] * fills[id(second)] / distance
+                if u == v == reference:
+                    first.returns.append((bottom, c, a.loss, quadrature(region)))
+                elif u == reference:
+                    second.returns.append((top, c, a.loss, None))
+                elif v == reference:
+                    first.returns.append((bottom, c, a.loss, None))
                 mutual = reference is not None and reference not in (u, v)
                 if mutual:
                     pair = len(pairs)
                     sites = quadrature(region)
                     pairs.append(((u, top), (v, bottom)))
                 for name, sheet in ((u, first), (v, second)):
-                    if name == reference:
-                        continue
-                    sheet.capacitance += c
-                    sheet.loss += c * a.loss
+                    if name != reference:
+                        sheet.capacitance += c
+                        sheet.loss += c * a.loss
                     sheet.gap += area / distance
                     if sheet is first:
                         sheet.split += area / distance
@@ -70,7 +80,8 @@ def pair_planes(layout, reference):
                     for p, (xy, cv, hv) in sheet.contacts.items()
                 }
                 sheet.gap = sheet.shape.area * sheet.fill / sheet.gap
-                sheet.loss /= sheet.capacitance
+                if sheet.capacitance:
+                    sheet.loss /= sheet.capacitance
             else:
                 sheet.split = 1.0
                 sheet.gap = return_gap(layer, layers, ordered)
@@ -98,6 +109,8 @@ class Task:
     name: str
     return_vias: dict = field(default_factory=dict)
     neighbours: dict = field(default_factory=dict)
+    short_returns: dict = field(default_factory=dict)
+    clearances: dict = field(default_factory=dict)
 
 
 def plan(layout, circuit):
@@ -139,13 +152,18 @@ def plan(layout, circuit):
         tasks[root(name)].nets[name] = layout.nets[name]
     ground = {}
     if ref is not None:
-        paths = spans(layout.layers, barrels(layout, ref))
+        grid = barrels(layout, ref)
+        paths = spans(layout.layers, grid)
+        openings = {s.layer: s.apertures[:, :3] for s in layout.nets[ref].sheets if len(s.apertures)}
         for task in tasks.values():
             task.return_vias = paths
+            task.short_returns = {span: a for span, a in grid.items() if span not in paths}
+            task.clearances = openings
         with layout.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
             for pin, (net, offset) in layout.terminals.items():
                 if net == ref:
-                    ground[pin] = attrs(record(data, offset))["layer"]
+                    row = attrs(record(data, offset))
+                    ground[pin] = (row["layer"], length(row["x"]), length(row["y"]))
     for i, p in enumerate(circuit.ports):
         task = tasks[root(labels[p.positive[0]])]
         task.ports[i] = p
@@ -166,16 +184,42 @@ def plan(layout, circuit):
     return sorted(jobs, key=lambda t: -sum(len(n.nodes) for n in t.nets.values())), pairs
 
 
+@dataclass
+class Bridge:
+    spec: tuple
+    total: float
+    weights: np.ndarray
+    pins: tuple
+    sites: list
+    sheet: tuple | None
+
+
 class Graph:
-    def __init__(self):
+    def __init__(self, is_ground=False):
+        self.is_ground = is_ground
+        self.surfaces = defaultdict(list)
+        self.tri_edges = []
+        self.bridges = []
+        self.boundaries = 0
+        self.subgrid = 0
         self.parent = [0]
         self.edges = defaultdict(list)
         self.taps = defaultdict(list)
         self.modes = []
         self.parallel = []
+        self.bundles = []
+        self.drills = {}
         self.ports = {}
         self.warnings = set()
         self.cells = 0
+
+    def bridge(self, spec, ids, weights, pins=(), sites=None, total=None, sheet=None):
+        if total is None:
+            total = sum(weights)
+        if total <= 0:
+            return
+        shape = np.asarray(weights) / total
+        self.bridges.append((Bridge(spec, total, shape, pins, sites or [], sheet), list(zip(ids, shape))))
 
     def new(self):
         i = len(self.parent)
@@ -202,26 +246,47 @@ class Graph:
         return key, len(self.edges[key]) - 1
 
 
-def _microvias(g, groups):
+def _microvias(g, groups, job=None, stray=None):
     """Resolve even and odd currents in close parallel pairs. Do not pair isolated barrels."""
     for (_layer, _other, r, ell, skin, radius, height), rows in groups.items():
         used = set()
+        xy = np.asarray([row[:2] for row in rows])
+        unit = MU * height / (2 * pi)
+        inductances = np.full(len(rows), ell)
+        skin_factors = np.ones(len(rows))
+        if job is not None:
+            returns = job.short_returns
+            neighbours = returns.get((_layer, _other), returns.get((_other, _layer)))
+            if neighbours is not None:
+                apertures = [
+                    (job.layers[end].t, job.clearances[end])
+                    for end in (_layer, _other)
+                    if end in job.clearances
+                ]
+                factors, skin_factors = microvia_factors(xy, neighbours, radius, height, apertures)
+                inductances = unit * factors
+            metal = job.layers[_layer]
+            for (x, y, i, j), inductance in zip(rows, inductances):
+                cap = 0.5 * MU * EPS * metal.er * height**2 / inductance
+                stray[metal.loss][i, _layer, x, y] += cap
+                stray[metal.loss][j, _other, x, y] += cap
         if len(rows) > 1:
-            xy = np.asarray([row[:2] for row in rows])
             d, ix = cKDTree(xy).query(xy, k=2)
             for a, (gap, b) in enumerate(zip(d[:, 1], ix[:, 1])):
                 if b <= a or ix[b, 1] != a or not 2 * radius <= gap <= 6.5 * radius:
                     continue
-                mutual = ell - MU * height / (2 * pi) * log(gap / radius)
+                ell = 0.5 * (inductances[a] + inductances[b])
+                mutual = ell - unit * log(gap / radius)
                 if not 0 < mutual < ell:
                     continue
-                plus = g.copper(*rows[a][2:], r, ell + mutual, skin)
-                minus = g.copper(*rows[b][2:], r, ell - mutual, skin)
+                loss = skin * (0.5 * (skin_factors[a] + skin_factors[b])) ** 2
+                plus = g.copper(*rows[a][2:], r, ell + mutual, loss)
+                minus = g.copper(*rows[b][2:], r, ell - mutual, loss)
                 g.parallel.append((plus, minus))
                 used.update((a, b))
         for a, (_, _, u, v) in enumerate(rows):
             if a not in used:
-                g.copper(u, v, r, ell, skin)
+                g.copper(u, v, r, inductances[a], skin * skin_factors[a] ** 2)
 
 
 def _net(data, job, name, net, g, nodes, max_hz):
@@ -256,8 +321,9 @@ def _net(data, job, name, net, g, nodes, max_hz):
                 if not h or (abs(cs * dx + sn * dy) <= w + 1e-12 and abs(cs * dy - sn * dx) <= h + 1e-12):
                     g.tie(i, j)
     gaps = {key: return_gap(layer, job.layers, job.returns) for key, layer in job.layers.items()}
-    stray = defaultdict(float)
+    stray = defaultdict(lambda: defaultdict(float))
     groups = defaultdict(list)
+    bundles = defaultdict(list)
     plane_layers = {s.layer for s in net.sheets}
     for offset in net.lines:
         line = record(data, offset)
@@ -282,8 +348,12 @@ def _net(data, job, name, net, g, nodes, max_hz):
             outer, inner = pad or (50e-6, 0.0)
             if not 0 <= inner < outer:
                 raise ValueError(f"비아 반경 확인 필요 · {a.get('padstack')}")
+            for end, node in ((layer, i), (other, j)):
+                if end in plane_layers:
+                    w, h = job.pads.get((pad_name, end), (outer, 0.0))
+                    g.drills[node] = max(g.drills.get(node, 0.0), outer, min(w, h) if h else w)
             r = distance / (metal.sigma * pi * (outer**2 - inner**2))
-            factor = loop_factor(job, x, y, layer, other, outer)
+            factor = None if g.is_ground else loop_factor(job, x, y, layer, other, outer)
             ell = MU * distance / (2 * pi) * (factor or log1p(0.25e-3 / outer))
             # Preserve the exact DC area and the high-frequency outer circumference.
             skin = MU * metal.sigma * ((outer**2 - inner**2) / (2 * outer)) ** 2
@@ -299,8 +369,25 @@ def _net(data, job, name, net, g, nodes, max_hz):
                         unique[point] = g.new()
                         by_layer[middle].append((*point[:2], unique[point]))
                     steps.append((t, unique[point]))
-            if len(steps) == 2 and distance <= 4 * outer and job.reference:
-                groups[layer, other, r, ell, skin, outer, distance].append((x, y, i, j))
+                    g.drills[unique[point]] = outer
+            if (
+                len(steps) == 2
+                and distance <= 4 * outer
+                and job.reference
+                and not g.is_ground
+                and (x, y) == (xx, yy)
+            ):
+                # Integrate ln(D/r) across the barrel and the two half-thickness lands.
+                widening = 0.0
+                for end in (layer, other):
+                    w, h = job.pads.get((pad_name, end), (outer, 0.0))
+                    widening += job.layers[end].t / 2 * log(max(1.0, (min(w, h) if h else w) / outer))
+                radius = outer * exp(widening / distance)
+                groups[layer, other, r, ell, skin, radius, distance].append((x, y, i, j))
+                continue
+            elif len(steps) == 2 and factor:
+                edge = g.copper(i, j, r, ell, skin)
+                bundles[layer, other, outer, r, skin, distance].append((x, y, edge))
             else:
                 for (ta, u), (tb, v) in itertools.pairwise(sorted(steps)):
                     g.copper(u, v, (tb - ta) * r, (tb - ta) * ell, skin)
@@ -322,21 +409,50 @@ def _net(data, job, name, net, g, nodes, max_hz):
             r = distance / (metal.sigma * width * metal.t)
             ell = MU * distance / (2 * pi) * log1p(2 * pi * gaps[layer] / (width + metal.t))
             skin = MU * metal.sigma * (metal.t / 2) ** 2
-            if job.reference:
+            if job.reference and not g.is_ground:
                 # A filament at height h has a Lorentzian return profile of effective width 2*pi*h.
                 surface = width / (width + 2 * metal.t) + width / (width + 2 * pi * gaps[layer])
                 skin = MU * metal.sigma * (metal.t * max(0.5, surface)) ** 2
             g.copper(i, j, r, ell, skin)
-        if job.reference and ell > 0:
+        if job.reference and not g.is_ground and ell > 0:
             # Quasi-TEM pi section: L' C' = mu epsilon. Keep loading at both physical ends.
             cap = 0.5 * MU * EPS * metal.er * distance**2 / ell
-            stray[i, metal.loss] += cap
-            stray[j, metal.loss] += cap
-    _microvias(g, groups)
-    for (i, loss), cap in stray.items():
-        g.edges["cap", loss].append((i, 0, cap))
+            stray[metal.loss][i, layer, x, y] += cap
+            stray[metal.loss][j, other, xx, yy] += cap
+    _microvias(g, groups, job, stray)
+    for (layer, other, outer, r, skin, h), rows in bundles.items():
+        if 1 < len(rows) <= 128:
+            xy = np.array([item[:2] for item in rows])
+            matrix, loss = loop_matrix(job, xy, layer, other, outer, with_skin=True)
+            g.bundles.append(([item[2] for item in rows], skin, matrix * (MU * h / (2 * pi * r)), loss))
+    nearest = (
+        {
+            layer: min(job.returns, key=lambda k: abs(job.layers[k].z - metal.z))
+            for layer, metal in job.layers.items()
+        }
+        if job.returns
+        else {}
+    )
+    for loss, charges in stray.items():
+        ids, layers, xs, ys = zip(*charges)
+        key = ("cap", loss)
+        g.edges[key].extend((i, 0, w) for i, w in zip(ids, charges.values()))
+        sites = defaultdict(list)
+        for index, l in enumerate(layers):
+            sites[nearest[l]].append(index)
+        xy = np.column_stack((xs, ys))
+        g.bridge(
+            key, ids, list(charges.values()), sites=[(k, np.asarray(j), xy[j]) for k, j in sites.items()]
+        )
+    ports = set()
+    for port in job.ports.values():
+        for pin in port.negative if g.is_ground else port.positive:
+            if pin in nodes:
+                x, y, layer, _ = nodes[pin]
+                ports.add((x, y))
+    launches = sorted(ports)
     for sheet in net.sheets:
-        planar(g, name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz)
+        planar(g, name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz, data, launches)
 
 
 def extract(job, max_hz=2e9):
@@ -351,38 +467,29 @@ def extract(job, max_hz=2e9):
             g.tie(ids[0], i)
         return ids[0]
 
-    def access(pin):
-        layer = job.layers[job.ground[pin]]
-        d = min(abs(layer.z - job.layers[k].z) for k in job.returns)
-        radius = 25e-6
-        return d / (pi * radius**2 * layer.sigma), MU * d / (2 * pi) * log1p(0.25e-3 / radius)
-
-    ground_nodes = {}
     for index, port in job.ports.items():
         positive = terminal(port.positive)
         if job.reference:
             negative = 0
-            group = frozenset(port.negative)
-            if group not in ground_nodes:
-                r, ell = np.mean([access(k) for k in group], axis=0) / len(group)
-                neg = g.new()
-                g.copper(neg, 0, r, ell, 0.0)
-                ground_nodes[group] = neg
-            negative = ground_nodes[group]
         else:
             negative = terminal(port.negative)
             if not g.ports:
                 g.tie(negative, 0)
         g.ports[index] = positive, negative
+    loads = defaultdict(list)
     for part in job.parts:
         a, b = part.a, part.b
         if a in job.ground:
             a, b = b, a
         i = nodes[a][3]
-        if b in job.ground:
-            r, ell = access(b)
-            j = 0
-        else:
-            j, r, ell = nodes[b][3], 0.0, 0.0
-        g.edges["part", part.model, r, ell].append((i, j, 1.0))
+        key = ("part", part.model, 0.0, 0.0)
+        j = nodes[b][3] if b not in job.ground else 0
+        g.edges[key].append((i, j, 1.0))
+        if j == 0:
+            loads[key].append((i, b))
+    for key, items in loads.items():
+        xy = np.array([job.ground[b][1:] for i, b in items])
+        for idx in patches(xy, min(len(items), 4)):
+            ids, pins = zip(*(items[i] for i in idx))
+            g.bridge(key, ids, np.ones(len(ids)), pins=pins)
     return g

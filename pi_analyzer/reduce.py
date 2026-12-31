@@ -23,6 +23,9 @@ class Reduced:
     stamps: np.ndarray
     drive: np.ndarray
     warnings: set[str]
+    bridges: list
+    boundaries: int
+    subgrid: int
 
 
 def admittance(spec, jw, models):
@@ -86,8 +89,10 @@ def _index(graph):
     ii = np.tile(np.arange(m), 2)
     values = np.r_[np.ones(m), -np.ones(m)]
     incidence = sparse.csr_matrix((values[valid], (ii[valid], jj[valid])), shape=(m, int(keep.sum())))
-    if graph.parallel:
+    if graph.parallel or graph.bundles:
         start = dict(zip(groups, np.cumsum([0] + [len(e) for e in edges])))
+        locations = np.cumsum(real) - 1
+    if graph.parallel:
         pair = np.asarray([[start[key] + i for key, i in rows] for rows in graph.parallel])
         pair = pair[real[pair].all(axis=1)]
         p, q = (np.cumsum(real)[pair] - 1).T
@@ -98,12 +103,32 @@ def _index(graph):
             (np.full(2 * len(p), 1 / np.sqrt(2)), (np.r_[p, q], np.r_[q, p])), shape=(m, m)
         )
         incidence = (sparse.diags(diagonal) + mix) @ incidence
-    drive = np.zeros((incidence.shape[1], len(pins) + len(graph.taps)))
+    if graph.bundles:
+        groups = list(groups)
+        for edges_b, skin, tau, loss in graph.bundles:
+            ids = np.array([start[key] + i for key, i in edges_b])
+            sel = real[ids]
+            if sel.sum() < 2:
+                continue
+            slots = locations[ids[sel]]
+            values, rot = np.linalg.eigh(tau[sel][:, sel])
+            if values[0] <= 0:
+                graph.warnings.add("근접 중복 비아의 상호 인덕턴스 제외")
+                continue
+            types[slots] = np.arange(len(slots)) + len(groups)
+            extra = np.diag(rot.T @ loss[sel][:, sel] @ rot)
+            groups.extend(("metal", t, skin * (1 + d) ** 2) for t, d in zip(values, extra))
+            rows, cols = np.meshgrid(slots, slots, indexing="ij")
+            delta = sparse.coo_matrix(
+                ((rot.T - np.eye(len(slots))).ravel(), (rows.ravel(), cols.ravel())), shape=(m, m)
+            )
+            incidence = incidence + delta @ incidence
+    drive = np.zeros((incidence.shape[1], len(pins) + len(graph.taps) + len(graph.bridges)))
     for k, (u, v) in enumerate(pins):
         for p, sign in ((u, 1), (v, -1)):
             if index[p] >= 0:
                 drive[index[p], k] += sign
-    for k, taps in enumerate(graph.taps.values(), len(pins)):
+    for k, taps in enumerate([*graph.taps.values(), *(v for _, v in graph.bridges)], len(pins)):
         for i, c in taps:
             if index[roots[i]] >= 0:
                 drive[index[roots[i]], k] += c
@@ -118,6 +143,28 @@ def samples(hz):
     return sorted({int(np.argmin(abs(hz - x))) for x in goals})
 
 
+def _pack(coeff, stamps, metal):
+    """Share near-identical frequency functions between copper stamps at solver precision."""
+    if len(metal) < 48:
+        return coeff, stamps
+    y = coeff[:, metal]
+    idx = np.unique(np.linspace(0, len(y) - 1, 64, dtype=int))
+    sample = y[idx] / np.maximum(np.max(abs(y[idx]), axis=1, keepdims=True), 1.0e-30)
+    _, s, v = np.linalg.svd(np.vstack((sample.real, sample.imag)), full_matrices=False)
+    v = v[s > s[0] * 1.0e-14]
+    weights = y @ v.T
+    if len(v) * 2 >= len(metal) or not np.allclose(weights @ v, y, rtol=1.0e-9, atol=1.0e-15):
+        return coeff, stamps
+    other = np.setdiff1d(np.arange(len(stamps)), metal)
+    size = stamps.shape[-1]
+    packed = np.empty((len(other) + len(v), size, size))
+    packed[: len(other)] = stamps[other]
+    full = np.zeros((len(v), len(stamps)))
+    full[:, metal] = v
+    np.matmul(full, stamps.reshape(len(stamps), -1), out=packed[len(other) :].reshape(len(v), -1))
+    return np.column_stack((coeff[:, other], weights)), packed
+
+
 def project(graph, hz, models):
     if not graph.edges:
         raise ValueError("해석 가능한 도체 또는 소자 경로가 없습니다.")
@@ -129,12 +176,22 @@ def project(graph, hz, models):
         basis = np.eye(size)
     else:
         basis = [np.ones((size, 1))]
-        for k in samples(hz):
+        grid = samples(hz)
+        primary = len(graph.ports) + len(graph.taps)
+        # Select the strongest independent return drives by shunt admittance.
+        strengths = np.array(
+            [abs(b.total * admittance(b.spec, jw, models)).max() for b, _ in graph.bridges]
+        )
+        extra = primary + np.argsort(-strengths, kind="stable")[: (6 if size > 15000 else 10)]
+        for k in grid:
             y = coeff[k, types] * weights
             nodal = incidence.T @ incidence.multiply(y[:, None])
             try:
                 lu = splu(nodal.tocsc(), permc_spec="MMD_AT_PLUS_A")
-                voltage = lu.solve(rhs.astype(complex))
+                probe = rhs[:, :primary]
+                if k == grid[-1] or k == grid[0]:
+                    probe = np.column_stack((probe, rhs[:, extra]))
+                voltage = lu.solve(probe.astype(complex))
                 del lu
             except RuntimeError as exc:
                 raise ValueError(f"회로 행렬이 특이합니다 · {hz[k]:g} Hz") from exc
@@ -146,15 +203,21 @@ def project(graph, hz, models):
         scaled = snapshots[:, norms > 0] / norms[norms > 0]
         u, s, _ = np.linalg.svd(scaled, full_matrices=False)
         basis = u[:, s > 1e-12 * s[0]]
-        del snapshots, scaled
+        del snapshots, scaled, u
+    drive = basis.T @ rhs
+    # CSR matmul flattens dense inputs in row order on every stamp.
+    basis = np.ascontiguousarray(basis)
     # Each stamp is real positive semidefinite. Keep all frequency dependence in the scalars.
     stamps = np.zeros((len(specs), basis.shape[1], basis.shape[1]))
-    for k in range(len(specs)):
-        mask = types == k
-        if not mask.any():
-            continue
-        gradient = incidence[mask] @ basis
-        stamps[k] = gradient.T @ (weights[mask, None] * gradient)
+    order = np.argsort(types, kind="stable")
+    end = 0
+    for k, count in enumerate(np.bincount(types)):
+        start, end = end, end + count
+        for pos in range(start, end, 16384):
+            rows = order[pos : min(end, pos + 16384)]
+            gradient = incidence[rows] @ basis
+            stamps[k] += gradient.T @ (weights[rows, None] * gradient)
+    coeff, stamps = _pack(coeff, stamps, [i for i, x in enumerate(specs) if x[0] == "metal"])
     return Reduced(
         list(graph.ports),
         list(graph.taps),
@@ -163,8 +226,11 @@ def project(graph, hz, models):
         graph.cells,
         coeff,
         stamps,
-        basis.T @ rhs,
+        drive,
         graph.warnings,
+        [b for b, _ in graph.bridges],
+        graph.boundaries,
+        graph.subgrid,
     )
 
 

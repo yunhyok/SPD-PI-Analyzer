@@ -38,7 +38,7 @@ from . import __version__, api
 from .plot import Responses, frequency
 from .theme import apply_theme, button, label, row
 
-LIMITS = "2.5D 메시와 분포 RLC 근사 해석입니다. 고주파 공진 위치와 크기에 오차가 있을 수 있습니다."
+LIMITS = "전원면·GND 2.5D 메시와 분포 RLC 근사 해석입니다. 고주파 공진 위치와 피크 높이를 확인하세요."
 
 
 def hertz(text):

@@ -11,6 +11,7 @@ from scipy import sparse
 from scipy.sparse.linalg import splu
 from threadpoolctl import threadpool_limits
 
+from . import ground, reference
 from .cuda import MAX_N, Cuda, CudaError
 from .fields import coupling
 from .geometry import plan
@@ -82,69 +83,98 @@ def _response(engine, system, check):
     return z
 
 
-def _interface(local, pairs, modes, nports, hz, engine, update):
-    """Solve (I - Y Ztt) It = Y Ztp Ip at the interfaces, leaving internal nodes local."""
-    taps = {name: i for i, name in enumerate(t for _, names, _ in local for t in names)}
-    nt = len(taps)
-    z = np.zeros((len(hz), nports, nports), complex)
-    row, col, values = coupling(modes, pairs, taps, hz)
-    rr, cc, tt, ii, jj, tp = [], [], [], [], [], []
-    for ports, names, response in local:
-        n = len(ports)
-        z[:, np.array(ports)[:, None], ports] = response[:, :n, :n]
-        if not names:
-            continue
-        idx = [taps[t] for t in names]
-        rr.extend(np.repeat(idx, len(idx)))
-        cc.extend(np.tile(idx, len(idx)))
-        tt.append(response[:, n:, n:].reshape(len(hz), -1))
-        ii.extend(np.repeat(idx, n))
-        jj.extend(np.tile(ports, len(idx)))
-        tp.append(response[:, n:, :n].reshape(len(hz), -1))
+def _couple(tt, tp, row, col, values, engine):
+    """Eliminate inter-plane electric and magnetic coupling currents."""
+    rows, cols, blocks = tt
+    nt = tp.shape[1]
     if not nt:
-        return z
-    ports = (np.array(ii), np.array(jj))
-    self_block = (np.array(rr), np.array(cc))
-    tt = np.hstack(tt)
-    tp = np.hstack(tp)
+        return 0.0
     if nt <= MAX_N:
-        for block in _blocks(len(hz), nt + nports):
-            update(86 + int(9 * block.start / len(hz)), f"평면 결합 · {block.stop}/{len(hz)}")
-            shape = (block.stop - block.start, nt, nt)
-            y = np.zeros(shape, complex)
-            y[:, row, col] = y[:, col, row] = values[block]
-            ztt = np.zeros(shape, complex)
-            ztt[:, self_block[0], self_block[1]] = tt[block]
-            ztp = np.zeros((*shape[:2], nports), complex)
-            ztp[:, ports[0], ports[1]] = tp[block]
-            x = engine.solve(np.eye(nt) - y @ ztt, y @ ztp)
-            z[block] += ztp.transpose(0, 2, 1) @ x
-    else:
-        # Large layouts have few overlapping neighbours per rail. Keep this fill sparse.
-        shape = (nt, nt)
-        eye = sparse.eye(nt, format="csc")
+        shape = (len(tp), nt, nt)
+        y = np.zeros(shape, complex)
+        y[:, row, col] = y[:, col, row] = values
+        ztt = np.zeros(shape, complex)
+        ztt[:, rows, cols] = blocks
+        x = engine.solve(np.eye(nt) - y @ ztt, y @ tp)
+        return tp.transpose(0, 2, 1) @ x
+    eye = sparse.eye(nt, format="csc")
 
-        def close(k):
-            y = sparse.csr_matrix((values[k], (row, col)), shape=shape)
-            y = y + y.T
-            ztt = sparse.csc_matrix((tt[k], self_block), shape=shape)
-            ztp = sparse.csr_matrix((tp[k], ports), shape=(nt, nports))
-            try:
-                result = splu((eye - y @ ztt).tocsc()).solve((y @ ztp).toarray())
-            except RuntimeError as exc:
-                raise ValueError(f"층간 결합 행렬 확인 필요 · {hz[k]:g} Hz") from exc
-            z[k] += ztp.T @ result
+    def close(k):
+        y = sparse.csr_matrix((values[k], (row, col)), shape=(nt, nt))
+        y = y + y.T
+        ztt = sparse.csc_matrix((blocks[k], (rows, cols)), shape=(nt, nt))
+        try:
+            x = splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
+        except RuntimeError as exc:
+            raise ValueError("층간 결합 행렬 확인 필요") from exc
+        return tp[k].T @ x
 
-        step = max(1, min(engine.threads, 16))
-        for first in range(0, len(hz), step):
-            end = min(first + step, len(hz))
-            update(86 + int(9 * first / len(hz)), f"평면 결합 · {end}/{len(hz)}")
-            list(engine.pool.map(close, range(first, end)))
+    return np.stack(list(engine.pool.map(close, range(len(tp)))))
+
+
+def _interface(local, pairs, modes, nports, hz, engine, update, ground):
+    """Close power-plane modes, then eliminate the shared GND voltage unknowns."""
+    taps = {t: i for i, t in enumerate(t for _, names, _, _ in local for t in names)}
+    nt = len(taps)
+    ng = ground.drive.shape[1] if ground is not None else 0
+    row, col, values = coupling(modes, pairs, taps, hz)
+    rr, cc, tt, systems = [], [], [], []
+    first = 0
+    for ports, names, response, shunts in local:
+        p = np.asarray(ports)
+        t = np.array([taps[x] for x in names], int)
+        end = len(p) + len(t)
+        if len(t):
+            rr.extend(np.repeat(t, len(t)))
+            cc.extend(np.tile(t, len(t)))
+            tt.append(response[:, len(p) : end, len(p) : end].reshape(len(hz), -1))
+        systems.append((p, t, response, slice(first, first + len(shunts))))
+        first += len(shunts)
+    tt = np.hstack(tt) if tt else np.empty((len(hz), 0))
+    rr, cc = np.array(rr, int), np.array(cc, int)
+    z = np.empty((len(hz), nports, nports), complex)
+    size = nports + ng
+    step = max(
+        1, min(128, (128 * 1024**2) // (16 * (size * size + nt * (size + (nt if nt <= MAX_N else 0)))))
+    )
+    for start in range(0, len(hz), step):
+        stop = min(len(hz), start + step)
+        update(86 + int(9 * start / len(hz)), f"전원면·GND 연립 풀이 · {stop}/{len(hz)}")
+        block = slice(start, stop)
+        out = np.zeros((stop - start, size, size), complex)
+        tp = np.zeros((stop - start, nt, size), complex)
+        if ng:
+            # N is the physical current sink at the port's negative terminal.
+            out[:, nports:, :nports] = -ground.drive[:nports].T
+            out[:, nports:, nports:] = -(
+                ground.coefficients[block] @ ground.stamps.reshape(-1, ng * ng)
+            ).reshape(-1, ng, ng)
+        for p, t, response, span in systems:
+            r = response[block]
+            n = len(p)
+            m = n + len(t)
+            out[:, p[:, None], p] = r[:, :n, :n]
+            tp[:, t[:, None], p] = r[:, n:m, :n]
+            if not ng or span.start == span.stop:
+                continue
+            h = ground.drive[nports + span.start : nports + span.stop]
+            y = ground.shunts[block, span]
+            by = y[:, :, None] * h
+            mapped = r[:, :, m:] @ by
+            out[:, nports:, p] += mapped[:, :n].transpose(0, 2, 1)
+            tp[:, t, nports:] = mapped[:, n:m]
+            out[:, nports:, nports:] += by.transpose(0, 2, 1) @ (mapped[:, m:] - h)
+        out += _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
+        z[block] = out[:, :nports, :nports]
+        if ng:
+            current = out[:, nports:, :nports]
+            v = engine.solve(-out[:, nports:, nports:], current)
+            z[block] += current.transpose(0, 2, 1) @ v
     return z
 
 
-def _assemble(local, pairs, modes, nports, hz, z0, engine, update):
-    z = _interface(local, pairs, modes, nports, hz, engine, update)
+def _assemble(local, pairs, modes, nports, hz, z0, engine, update, ground=None):
+    z = _interface(local, pairs, modes, nports, hz, engine, update, ground)
     s = np.empty_like(z)
     eye = np.eye(nports) * z0
     for block in _blocks(len(hz), nports):
@@ -164,18 +194,19 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
     if 32 * len(hz) * n**2 > available * 0.40:
         raise ValueError("결과 행렬에 필요한 메모리가 부족합니다. 해석점 수를 줄여 주세요.")
     largest = max(sum(len(net.nodes) for net in j.nets.values()) for j in jobs)
-    memory_workers = max(1, int(available * 0.55 / (220 * 1024**2 + largest * 10500)))
+    memory_workers = max(1, int(available * 0.55 / (300 * 1024**2 + largest * 22500)))
     count = min(cpus, len(jobs), memory_workers, 61)
     if pool is None or sum(len(net.nodes) for job in jobs for net in job.nets.values()) < 1500:
         count = 1
     if jobs[0].reference:
-        warnings.append("기준면 등전위 근사 · 짧은 비아 및 귀환 비아를 찾지 못한 구간은 간격 추정")
+        warnings.append("GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값")
         warnings.append(
-            "2.5D 삼각형 메시 · 미세 홀은 면적률, 층간 결합은 중첩 영역의 저차 공간 모드 적용"
+            "2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용"
         )
     local = []
     modes = []
-    before = after = cells = 0
+    before = after = cells = boundaries = subgrid = 0
+    network = ref_model = None
     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
         engine = Engine(stack, backend, cpus, warnings)
         models = {k: model.impedance(hz) for k, model in circuit.models.items()}
@@ -191,6 +222,8 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
                 pending.add(pool.submit(prepare, task, hz, models))
 
         if pool:
+            if jobs[0].reference:
+                reference_task = pool.submit(ground.build, layout, circuit, jobs[0].reference, hz[-1])
             for _ in range(count):
                 submit()
         try:
@@ -207,22 +240,49 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
                 else:
                     system = prepare(next(queue), hz, models)
                 update(
-                    30 + int(55 * len(local) / len(jobs)),
+                    30 + int(43 * len(local) / len(jobs)),
                     f"주파수 응답 · {len(local) + 1}/{len(jobs)} 회로 · {engine.device}",
                 )
                 before += system.size
                 after += len(system.drive)
                 cells += system.cells
+                boundaries += system.boundaries
+                subgrid += system.subgrid
                 warnings.extend(sorted(system.warnings))
                 modes.extend(system.modes)
-                local.append((system.ports, system.taps, _response(engine, system, check)))
+                local.append(
+                    (system.ports, system.taps, _response(engine, system, check), system.bridges)
+                )
         finally:
             for future in pending:
                 future.cancel()
-        z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update)
+        local.sort(key=lambda item: min(item[0]))
+        if jobs[0].reference:
+            update(73, "GND 메시 및 비아 연결")
+            if pool:
+                while not reference_task.done():
+                    check()
+                    wait([reference_task], timeout=0.25)
+                network = reference_task.result()
+            else:
+                network = ground.build(layout, circuit, jobs[0].reference, hz[-1])
+            warnings.extend(sorted(network.warnings))
+            boundaries += network.boundaries
+            subgrid += network.subgrid
+            update(75, f"GND 전압 분포 계산 · {network.cells:,}개 삼각형")
+            ref_model = reference.reduce_network(network, local, hz, models, check, engine.pool)
+        z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update, ref_model)
     details = (
         f"활성 소자 {len(circuit.parts):,}개 · 모델 {len(models):,}개 · 도체층 {len(layout.layers)}개",
-        f"삼각형 {cells:,}개 · 결합 평면 쌍 {len(pairs):,}개 · 회로 자유도 {before:,} → {after:,}",
+        f"전원면 삼각형 {cells:,}개 · 결합 평면 쌍 {len(pairs):,}개 · 회로 자유도 {before:,} → {after:,}",
+        *(
+            (
+                f"GND 삼각형 {network.cells:,}개 · 자유도 {network.size:,} → {ref_model.drive.shape[1]:,}",
+                f"미세 홀 경계 {boundaries:,}개 · 국부 전류 집중 근사 {subgrid:,}개",
+            )
+            if network
+            else ()
+        ),
         f"CPU 추출 {count}개 프로세스 · 스레드 상한 {cpus}개 · {engine.device}",
         f"CUDA로 계산한 선형계 {engine.gpu_count:,}개",
     )

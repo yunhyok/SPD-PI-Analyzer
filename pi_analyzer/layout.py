@@ -87,6 +87,8 @@ class Sheet:
     gap: float = 0.0
     split: float = 1.0
     contacts: dict = field(default_factory=dict)
+    apertures: np.ndarray = field(default_factory=lambda: np.empty((0, 4)))
+    returns: list = field(default_factory=list)
 
 
 @dataclass
@@ -232,26 +234,30 @@ def _sheet(data, layer, objects):
     if not positives:
         return None
     region = sh.union_all(positives)
-    # Model small anti-pads by copper fraction to avoid resolving every drill in the sheet mesh.
+    # Retain the location and record of every small opening for local refinement.
     threshold = region.area / 2500
     holes = []
-    area = 0.0
+    small = []
     for offset in objects[1]:
         line = record(data, offset)
         if line[:6].lower() == "circle":
-            radius = length(line.split()[-1])
+            x, y, radius = map(length, line.split()[-3:])
             if pi * radius**2 < threshold:
-                area += pi * radius**2
+                small.append((x, y, pi * radius**2, offset))
                 continue
         hole = _shape(line)
         if hole.area < threshold:
-            area += hole.area
+            if hole.area:
+                p = hole.centroid
+                small.append((p.x, p.y, hole.area, offset))
         else:
             holes.append(hole)
     if holes:
         region = region.difference(sh.union_all(holes))
     if region.area > 0:
-        return Sheet(layer, region, max(0.05, 1 - area / region.area))
+        apertures = np.asarray(small, dtype=float).reshape(-1, 4)
+        area = apertures[:, 2].sum()
+        return Sheet(layer, region, max(0.05, 1 - area / region.area), apertures=apertures)
 
 
 def _surface(path, layer, objects):

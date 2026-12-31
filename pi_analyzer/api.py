@@ -139,7 +139,9 @@ def write_touchstone(path, result):
             "w", prefix=".pi-", dir=path.parent, delete=False, encoding="ascii", errors="backslashreplace"
         ) as f:
             tmp = Path(f.name)
-            f.write(f"! SPD PI Analyzer {__version__} | 2.5D mesh and distributed RLC approximation\n")
+            f.write(
+                f"! SPD PI Analyzer {__version__} | 2.5D power/ground mesh and distributed RLC approximation\n"
+            )
             for i, name in enumerate(result.names, 1):
                 f.write(f"! Port[{i}] = {' '.join(name.split())}\n")
             f.write(f"# Hz S RI R {result.z0:.16g}\n")
