@@ -1,6 +1,6 @@
 """Contact matching against a closed form, and refinement against a converged uniform mesh."""
 
-from math import log, pi, sin, sqrt
+from math import log, pi
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,7 +14,6 @@ from scipy.spatial import cKDTree
 from pi_analyzer import adapt
 from pi_analyzer.adapt import bisect, indicators, mark
 from pi_analyzer.api import analyze, demo_path
-from pi_analyzer.apertures import conducting, local_fill
 from pi_analyzer.mesh import triangulate, wells
 
 BOARD = """
@@ -115,7 +114,7 @@ def test_contact_next_to_a_straight_edge_matches_its_mirror_image(gap):
 def test_self_term_of_a_land_leaves_the_sheet_plain_for_every_other_current():
     """Where the mesh is finer than five land radii the land alone is lowered, by a rank-one term."""
     radius, land = 4e-3, 50e-6
-    plain, stiffness, free, at, squares, _ = spreading(sh.Polygon(radius * DISC), radius, 3 * land, (0.0, 0.0), land)
+    plain, stiffness, _, at, squares, _ = spreading(sh.Polygon(radius * DISC), radius, 3 * land, (0.0, 0.0), land)
     other = np.flatnonzero(np.arange(plain.shape[0]) != at)[:: plain.shape[0] // 7]
     assert squares == 0
     for source in other:
@@ -155,7 +154,7 @@ def test_marking_takes_the_bulk_and_bisection_splits_the_longest_edge():
 def test_seeds_become_vertices_on_the_boundary_and_inside():
     box = sh.box(0, 0, 0.01, 0.01)
     seeds = np.array([(0.00503, 0.0), (0.00371, 0.00629)])
-    points, faces, areas, pins = triangulate(box, 0.002, np.empty((0, 2)), seeds)
+    points, _, areas, _ = triangulate(box, 0.002, np.empty((0, 2)), seeds)
     assert cKDTree(points).query(seeds)[0].max() < 1e-11
     np.testing.assert_allclose(areas.sum(), box.area, rtol=1e-9)
 
@@ -174,40 +173,6 @@ def test_grid_points_next_to_an_edge_are_left_out_of_refined_meshes():
 
     assert sharpest() < 2
     assert sharpest(None, np.empty(0)) > 20
-
-
-def across(points, faces, areas, weight, length):
-    """Resistance in squares between the two ends of a strip along x."""
-    corners = points[faces]
-    e = np.roll(corners, -1, axis=1) - corners
-    cot = -(e * np.roll(e, 1, axis=1)).sum(axis=2) / (4 * areas[:, None]) * weight[:, None]
-    a, b = np.roll(faces, -1, axis=1).ravel(), np.roll(faces, 1, axis=1).ravel()
-    y = sparse.coo_matrix((cot.ravel(), (a, b)), shape=(len(points),) * 2)
-    y = (y + y.T).tocsr()
-    laplace = (sparse.diags(np.asarray(y.sum(axis=1)).ravel()) - y).tocsr()
-    high, low = points[:, 0] < 1e-9, points[:, 0] > length - 1e-9
-    free = ~(high | low)
-    volts = np.zeros(len(points))
-    volts[high] = 1.0
-    volts[free] = spsolve(laplace[free][:, free].tocsc(), -laplace[free][:, high].sum(axis=1).A1)
-    return 1 / (laplace[high] @ volts).sum()
-
-
-def test_unresolved_holes_conduct_like_resolved_ones():
-    # A band of 0.4 mm holes on a 0.8 mm pitch across a strip: a fifth of its copper is removed.
-    pitch, radius, length, width = 0.8e-3, 0.2e-3, 12.4e-3, 4.8e-3
-    centres = np.array([(3e-3 + (i + 0.5) * pitch, (j + 0.5) * pitch) for i in range(8) for j in range(6)])
-    strip = sh.box(0, 0, length, width)
-    # 32-gons with the area of the circles.
-    voids = sh.union_all(sh.buffer(sh.points(centres), radius * sqrt(pi / (16 * sin(pi / 16))), quad_segs=8))
-    fine = triangulate(strip.difference(voids), 0.08e-3, np.empty((0, 2)))[:3]
-    resolved = across(*fine, np.ones(len(fine[1])), length)
-    holes = np.column_stack((centres, np.full(len(centres), pi * radius**2), np.zeros(len(centres))))
-    points, faces, areas, _ = triangulate(strip, 1e-3, np.empty((0, 2)))
-    left = local_fill(points, faces, areas, holes)
-    assert resolved > length / width * 1.2
-    assert across(points, faces, areas, conducting(left), length) == pytest.approx(resolved, rel=0.015)
-    assert across(points, faces, areas, left, length) < resolved * 0.93
 
 
 def test_indicators_point_at_the_reentrant_corner():

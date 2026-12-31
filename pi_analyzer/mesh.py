@@ -11,7 +11,7 @@ import shapely as sh
 from scipy import sparse
 from scipy.spatial import Delaunay, cKDTree
 
-from .apertures import conducting, local_fill, perforate, rings
+from .apertures import local_fill, perforate, rings
 from .fields import _modes, attach
 
 MU = 4e-7 * pi
@@ -47,7 +47,9 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
         interior = outside(interior[near > h * 0.22])
         if clear is not None:
             # A grid point just inside a long straight edge makes a flat triangle with it.
-            interior = interior[sh.distance(sh.points(interior), polygon.boundary) > 0.3 * h]
+            edges = sh.STRtree(sh.get_parts(polygon.boundary))
+            close = edges.query(sh.points(interior), predicate="dwithin", distance=0.3 * h)[0]
+            interior = np.delete(interior, close, axis=0)
     fixed = np.vstack((given, interior))
     extra = outside(rings(polygon, h, fixed))
     points, ids = np.unique(np.vstack((fixed, extra)).round(12), axis=0, return_inverse=True)
@@ -328,16 +330,13 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
         ia = np.roll(faces, -1, axis=1).ravel()
         ib = np.roll(faces, 1, axis=1).ravel()
         solid = cot.ravel().copy()
-        # The 0.3 mesh keeps the local conducting area and counts the detour of the current around
-        # unresolved holes in the skin loss alone. Refined meshes apply it to the whole sheet impedance.
-        fill = fraction if graph.seeds is None else conducting(fraction)
-        cot *= fill[:, None]
+        cot *= fraction[:, None]
         # Local plane-pair voltage is relative to the facing sheet. GND carries the residual current.
         share = 1.0 if graph.is_ground else 0.0
         faces_dc = 1 + (1 - share) * sheet.split
         r = faces_dc / (layer.t * layer.sigma)
         ell = MU * sheet.gap * (1 - 0.5 * share)
-        crowding = 2.0 - np.average(fraction, weights=areas) if graph.seeds is None else 1.0
+        crowding = 2.0 - np.average(fraction, weights=areas)
         skin = MU * layer.sigma * (layer.t * (2 - share) * sheet.split * crowding / faces_dc) ** 2
         key = ("metal", round(ell / r, 16), round(skin, 16))
         if graph.is_ground:
@@ -362,7 +361,7 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
                 graph.tri_edges.append((key, ids[extra[0]], ids[extra[1]], extra[2] / r))
             else:
                 graph.edges[key].extend(zip(ids[extra[0]], ids[extra[1]], extra[2] / r))
-            graph.meshes.append((points, faces, cot, fill, ids, key, r, covered[faces].any(axis=1)))
+            graph.meshes.append((points, faces, cot, fraction, ids, key, r, covered[faces].any(axis=1)))
         for node, p, count in zip(all_pins[inside], pins, squares):
             graph.copper(node, int(ids[p]), r * count, ell * count, skin)
         if graph.is_ground:

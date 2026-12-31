@@ -221,6 +221,34 @@ def coefficients(law, hz, models):
     return np.column_stack((coeff[:, other], coeff[:, metal] @ v.T))
 
 
+def _span(columns):
+    """Orthonormal basis of voltage snapshots, cut where the reduced solves lose precision."""
+    snapshots = np.column_stack(columns)
+    norms = np.linalg.norm(snapshots, axis=0)
+    u, s, _ = np.linalg.svd(snapshots[:, norms > 0] / norms[norms > 0], full_matrices=False)
+    # CSR matmul flattens dense inputs in row order on every stamp.
+    return np.ascontiguousarray(u[:, s > 1e-12 * s[0]])
+
+
+def _galerkin(basis, incidence, weights, types, count):
+    """A real positive semidefinite stamp per frequency function. The scalars keep the frequency."""
+    stamps = np.zeros((count, basis.shape[1], basis.shape[1]))
+    order = np.argsort(types, kind="stable")
+    end = 0
+    for k, members in enumerate(np.bincount(types)):
+        start, end = end, end + members
+        for pos in range(start, end, 16384):
+            rows = order[pos : min(end, pos + 16384)]
+            gradient = incidence[rows] @ basis
+            stamps[k] += gradient.T @ (weights[rows, None] * gradient)
+    return stamps
+
+
+# Change of the reduced response that still calls for a snapshot, and how many may be added.
+SETTLED = 1.0e-4
+ADDED = 64
+
+
 def project(graph, hz, models, threads=1, check=halted):
     if not graph.edges:
         raise ValueError("해석 가능한 도체 또는 소자 경로가 없습니다.")
@@ -230,8 +258,8 @@ def project(graph, hz, models, threads=1, check=halted):
     size, _count = rhs.shape
     if size <= 64:
         basis = np.eye(size)
+        stamps = _galerkin(basis, incidence, weights, types, len(specs))
     else:
-        basis = [np.ones((size, 1))]
         grid = samples(hz)
         primary = len(graph.ports) + len(graph.taps)
         # Select the strongest independent return drives by shunt admittance.
@@ -240,7 +268,7 @@ def project(graph, hz, models, threads=1, check=halted):
         )
         extra = primary + np.argsort(-strengths, kind="stable")[: (6 if size > 15000 else 10)]
 
-        def snapshot(k):
+        def snapshot(k, every=False):
             check()
             y = coeff[k, types] * weights
             nodal = incidence.T @ incidence.multiply(y[:, None])
@@ -248,37 +276,70 @@ def project(graph, hz, models, threads=1, check=halted):
                 lu = factor(nodal)
             except ValueError as exc:
                 raise ValueError(f"{exc} · {hz[k]:g} Hz") from exc
-            probe = rhs[:, :primary]
-            if k == grid[-1] or k == grid[0]:
+            probe = rhs if every else rhs[:, :primary]
+            if not every and (k == grid[-1] or k == grid[0]):
                 probe = np.column_stack((probe, rhs[:, extra]))
             voltage = lu.solve(probe.astype(complex))
             if not np.isfinite(voltage).all():
                 raise ValueError(f"전압 계산 실패 · {hz[k]:g} Hz")
             return voltage.real, voltage.imag
 
-        # SuperLU releases the interpreter lock. Each frequency is an independent factorization.
+        def response(basis, stamps):
+            """All drives of the reduced model at the watched frequencies."""
+            drive = basis.T @ rhs
+            step = max(1, 2**25 // (16 * len(drive) ** 2))
+
+            def solve(part):
+                check()
+                nodal = (coeff[part] @ stamps.reshape(len(stamps), -1)).reshape(len(part), *drive.shape[:1] * 2)
+                return drive.T @ np.linalg.solve(nodal, drive)
+
+            return np.concatenate(list(pool.map(solve, [watch[i : i + step] for i in range(0, len(watch), step)])))
+
+        # SuperLU and LAPACK release the interpreter lock. Each frequency is independent.
         with ThreadPoolExecutor(concurrent(size, threads, len(grid))) as pool:
-            for pair in pool.map(snapshot, grid):
-                basis.extend(pair)
-        snapshots = np.column_stack(basis)
-        norms = np.linalg.norm(snapshots, axis=0)
-        scaled = snapshots[:, norms > 0] / norms[norms > 0]
-        u, s, _ = np.linalg.svd(scaled, full_matrices=False)
-        basis = u[:, s > 1e-12 * s[0]]
-        del snapshots, scaled, u
+            taken = [[np.ones((size, 1))], *pool.map(snapshot, grid)]
+            basis = _span([part for parts in taken for part in parts])
+            # A plane with more modes in the band than its few drives span is wrong between the
+            # snapshots, and nothing in the reduced model shows it. Snapshots of every drive are
+            # therefore added where the response still moves, starting from the change that half
+            # of the snapshots make.
+            # shortcut: rails reduced to more than 320 unknowns are not checked and none grows past
+            # 768, the dense solves of a check would rival the sweep; revisit when a rail with
+            # over 20 ports and taps is wrong between its snapshots
+            checked = basis.shape[1] <= 320
+            if checked:
+                half = sorted({0, *range(1, len(taken), 2), len(taken) - 1})
+                coarse = _span([part for k in half for part in taken[k]])
+            del taken
+            stamps = _galerkin(basis, incidence, weights, types, len(specs))
+            if checked:
+                reach = min(len(hz), 1025, max(65, 2**32 // basis.shape[1] ** 3))
+                watch = np.unique(np.linspace(0, len(hz) - 1, reach).round().astype(int))
+                added = []
+                before = response(coarse, _galerkin(coarse, incidence, weights, types, len(specs)))
+                while True:
+                    after = response(basis, stamps)
+                    scale = np.sqrt(abs(np.einsum("fii->fi", after)))
+                    bound = scale[:, :, None] * scale[:, None, :]
+                    change = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
+                    # Return bridges act through the GND network, which is itself reduced to a percent.
+                    change[:, primary:] *= 0.01
+                    change[:, :primary, primary:] *= 0.01
+                    change = change.max(axis=(1, 2))
+                    change[np.isin(watch, added)] = 0.0
+                    if change.max() < SETTLED or len(added) == ADDED or basis.shape[1] > 768:
+                        break
+                    added.append(watch[change.argmax()])
+                    basis = _span([basis, *snapshot(added[-1], True)])
+                    stamps = _galerkin(basis, incidence, weights, types, len(specs))
+                    before = after
+                    # A pass costs about as many dense solves as the first one, however the model grows.
+                    while len(watch) >= 130 and len(watch) * basis.shape[1] ** 3 > 2**32:
+                        watch, before = watch[::2], before[::2]
+                if change.max() >= SETTLED:
+                    graph.warnings.add("전원망 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 권장")
     drive = basis.T @ rhs
-    # CSR matmul flattens dense inputs in row order on every stamp.
-    basis = np.ascontiguousarray(basis)
-    # Each stamp is real positive semidefinite. Keep all frequency dependence in the scalars.
-    stamps = np.zeros((len(specs), basis.shape[1], basis.shape[1]))
-    order = np.argsort(types, kind="stable")
-    end = 0
-    for k, count in enumerate(np.bincount(types)):
-        start, end = end, end + count
-        for pos in range(start, end, 16384):
-            rows = order[pos : min(end, pos + 16384)]
-            gradient = incidence[rows] @ basis
-            stamps[k] += gradient.T @ (weights[rows, None] * gradient)
     stamps, pack = _pack(coeff, stamps, [i for i, x in enumerate(specs) if x[0] == "metal"])
     law = (list(specs), pack)
     return Reduced(

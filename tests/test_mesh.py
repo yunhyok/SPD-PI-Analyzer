@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import shapely as sh
 
+from pi_analyzer import reduce
 from pi_analyzer.api import analyze, demo_path
 from pi_analyzer.fields import _normalize, coupling
 from pi_analyzer.geometry import Graph, _microvias, pair_planes
@@ -62,6 +63,66 @@ P1 PositiveTerminal Node1 NegativeTerminal Node2
     assert errors[1] <= errors[0] < 0.005
     z = analyze(path, hz, backend="cpu", workers=1).z[:, 0, 0]
     assert abs(hz[np.argmax(abs(z))] / f10 - 1) <= errors[0]
+
+
+def test_snapshots_are_added_until_a_large_plane_with_one_port_is_right_between_them(tmp_path):
+    path = tmp_path / "plane.spd"
+    path.write_text(
+        """
+.Package $Board
+.Shape Supply
+Box1::P+ 0mm 0mm 160mm 100mm
+.EndShape
+.Shape Return
+Box2::G+ 0mm 0mm 160mm 100mm
+.EndShape
+Signal$A Thickness = 18u Conductivity = 5.8e7 Shape = Supply
+Medium$Gap Thickness = 0.2mm Permittivity = 4 LossTangent = 0.002
+Signal$B Thickness = 18u Conductivity = 5.8e7 Shape = Return
+Node1::P X = 31mm Y = 23mm Layer = Signal$A
+Node2::G X = 31mm Y = 23mm Layer = Signal$B
+.Port
+P1 PositiveTerminal Node1 NegativeTerminal Node2
+.EndPort
+.EndPackage
+""",
+        encoding="ascii",
+    )
+    hz = np.geomspace(1e7, 3e9, 161)
+
+    def worst(added):
+        """Largest error of the reduced port impedance in the upper band, and the warnings."""
+        seen = []
+
+        def keep(graph, *rest):
+            seen.append((graph, project(graph, *rest)))
+            return seen[-1][1]
+
+        def coarse(poly, pitch, contacts, *rest):
+            return triangulate(poly, 2.5 * pitch, contacts, *rest)
+
+        with (
+            patch.object(reduce, "project", keep),
+            patch.object(reduce, "ADDED", added),
+            patch("pi_analyzer.mesh.triangulate", side_effect=coarse),
+        ):
+            warnings = analyze(path, hz, backend="cpu", workers=1, mesh="uniform").warnings
+        graph, system = seen[-1]
+        specs, incidence, weights, types, rhs = reduce._index(graph)
+        errors = []
+        for k in range(len(hz) - 40, len(hz)):
+            y = np.array([reduce.admittance(key, 2j * np.pi * hz[k : k + 1], {})[0] for key in specs])
+            nodal = incidence.T @ incidence.multiply((y[types] * weights)[:, None])
+            full = rhs[:, 0] @ reduce.factor(nodal).solve(rhs[:, 0].astype(complex))
+            small = np.einsum("g,gij->ij", system.coefficients[k], system.stamps)
+            small = system.drive[:, 0] @ np.linalg.solve(small, system.drive[:, 0])
+            errors.append(abs(small / full - 1))
+        return max(errors), [w for w in warnings if w.startswith("전원망 축소 모델")]
+
+    error, warned = worst(0)
+    assert error > 0.5 and warned
+    error, warned = worst(reduce.ADDED)
+    assert error < 1e-6 and not warned
 
 
 def test_linear_field_energy_and_charge():

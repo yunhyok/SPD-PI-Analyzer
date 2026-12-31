@@ -88,16 +88,6 @@ def local_fill(points, faces, areas, holes):
     return np.clip(1 - removed / areas, 0.02, 1.0)
 
 
-def conducting(fraction):
-    """Sheet conductance left where unresolved round holes leave the copper area `fraction`.
-
-    Current detours around every hole, so the sheet conducts as (1 - phi) / (1 + phi) and not as
-    its copper area 1 - phi: Maxwell's result for dilute discs, which Rayleigh's series for a
-    square array follows up to a term in phi**4.
-    """
-    return fraction / (2 - fraction)
-
-
 def electric_fill(sheet, gap):
     """Approximate fringing charge within an opening using the decay length of a gap mode."""
     if not len(sheet.apertures):
