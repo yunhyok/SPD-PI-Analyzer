@@ -374,7 +374,7 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
             skin = MU * metal.sigma * ((outer**2 - inner**2) / (2 * outer)) ** 2
             # A plated through via may contact several power planes between its endpoints.
             steps = [(0.0, i), (1.0, j)]
-            for middle in plane_layers:
+            for middle in sorted(plane_layers):
                 if (pad_name, middle) not in job.pads:
                     continue
                 t = (job.layers[middle].z - metal.z) / (job.layers[other].z - metal.z)
