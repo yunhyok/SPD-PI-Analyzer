@@ -69,7 +69,15 @@ def hierarchy(matrix, direct=None):
             pass
     import pyamg
 
-    mg = pyamg.ruge_stuben_solver(matrix, max_coarse=2300, max_levels=15)
+    # Aggregates smoothed along the strong couplings take a third to two thirds of the steps
+    # that classical coarsening does on stacked sheets. pyamg starts its estimate of a spectral
+    # radius from the global random state, which would make two runs differ.
+    state = np.random.get_state()
+    np.random.seed(0)
+    try:
+        mg = pyamg.smoothed_aggregation_solver(matrix, strength="evolution", max_coarse=2300, max_levels=15)
+    finally:
+        np.random.set_state(state)
     levels = []
     for level in mg.levels[:-1]:
         a = level.A

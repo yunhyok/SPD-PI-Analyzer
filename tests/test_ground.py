@@ -257,9 +257,9 @@ def test_trial_fields_iterate_until_the_residual_is_gone():
     x = _trial(levels, lu, f, lambda: None, warn=said.append)
     assert levels and not said
     np.testing.assert_allclose(x, exact, atol=1.0e-6 * abs(exact).max())
-    # Two dozen steps, the earlier limit, leave nearly a tenth of the field missing, and say so now.
-    short = _trial(levels, lu, f, lambda: None, warn=said.append, steps=24)
-    assert said and np.linalg.norm(short - exact) > 0.05 * np.linalg.norm(exact)
+    # Three steps, the limit of 0.3, leave percents of the field missing, and say so now.
+    short = _trial(levels, lu, f, lambda: None, warn=said.append, steps=3)
+    assert said and np.linalg.norm(short - exact) > 0.01 * np.linalg.norm(exact)
 
 
 def test_return_patterns_are_kept_while_their_energy_shows():
