@@ -133,7 +133,7 @@ def _trial(levels, lu, b, check, lock=None, warn=None, steps=200):
     return x
 
 
-def _sources(load, levels, lu, negative, importance, limit, warn):
+def _sources(load, levels, lu, negative, importance, limit, spread, warn):
     if load.shape[1] <= limit:
         return np.eye(load.shape[1])
     # Rank return-current patterns in the coarse mesh energy norm. Keep every port group.
@@ -150,13 +150,23 @@ def _sources(load, levels, lu, negative, importance, limit, warn):
     # A deterministic randomized range finder avoids a dense contact-by-contact impedance matrix.
     rng = np.random.default_rng(13437)
     sketch = rng.standard_normal((h.shape[1], min(h.shape[1], width + 16)))
+
+    def solve(b):
+        x = np.empty_like(b)
+
+        def block(i):
+            x[:, i : i + 8] = lu.solve(b[:, i : i + 8])
+
+        spread(block, b.shape[1])
+        return x
+
     for _ in range(2):
-        sketch = np.linalg.qr(h.T @ lu.solve(h @ sketch), mode="reduced")[0]
-    gram = sketch.T @ (h.T @ lu.solve(h @ sketch))
+        sketch = np.linalg.qr(h.T @ solve(h @ sketch), mode="reduced")[0]
+    gram = sketch.T @ (h.T @ solve(h @ sketch))
     energy, v = np.linalg.eigh((gram + gram.T) / 2)
     # A pattern left out with more than this share of the largest energy shows in the impedance.
     felt = energy > 1.0e-4 * energy[-1]
-    if felt[: len(felt) - width].any():
+    if warn and felt[: len(felt) - width].any():
         warn("GND 귀환 전류 패턴 일부 생략 · 귀환 경로가 많은 포트의 임피던스 오차 가능")
     width = max(8, min(width, int(felt.sum())))
     directions = importance @ (sketch @ v[:, -width:])
@@ -184,7 +194,19 @@ def basis(matrix, f, negative, importance, check, limit=96, pool=None, warn=None
     if sub.shape[0]:
         levels, lu = hierarchy(sub)
         check()
-        q = _sources(load, levels, lu, negative, importance, limit, warn)
+        # Free memory bounds the dense work arrays in flight, the pool bounds the threads.
+        count = psutil.virtual_memory().available // (len(labels) * 3200)
+
+        def spread(task, width):
+            """Run a task on every block of eight columns. The blocks do not depend on the threads."""
+            if pool and count > 1:
+                for start in range(0, width, 8 * count):
+                    list(pool.map(task, range(start, min(start + 8 * count, width), 8)))
+            else:
+                for i in range(0, width, 8):
+                    task(i)
+
+        q = _sources(load, levels, lu, negative, importance, limit, spread, warn)
         u = np.zeros((len(labels), q.shape[1] + len(other)))
         lock = Lock()
 
@@ -194,14 +216,7 @@ def basis(matrix, f, negative, importance, check, limit=96, pool=None, warn=None
             b = load @ q[:, part]
             u[keep, part] = _trial(levels, lu, b, check, lock, warn)
 
-        # Limit concurrent dense work arrays on smaller machines.
-        count = min(4, psutil.virtual_memory().available // (len(labels) * 3200))
-        if pool and levels and count > 1:
-            for start in range(0, q.shape[1], 8 * count):
-                list(pool.map(solve_fields, range(start, min(start + 8 * count, q.shape[1]), 8)))
-        else:
-            for i in range(0, q.shape[1], 8):
-                solve_fields(i)
+        spread(solve_fields, q.shape[1])
     else:
         u = np.zeros((len(labels), len(other)))
     for j, group in enumerate(other):

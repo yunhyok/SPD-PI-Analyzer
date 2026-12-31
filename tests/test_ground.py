@@ -1,6 +1,7 @@
 """Independent checks of reference conductors, sub-element voids and shared returns."""
 
 from concurrent.futures import ThreadPoolExecutor
+from threading import get_ident
 from types import SimpleNamespace
 
 import numpy as np
@@ -213,7 +214,7 @@ def test_ground_slot_and_differential_transfer(tmp_path):
     assert np.all(abs(slotted[:, 1, 1] - 0.025) > abs(plain[:, 1, 1] - 0.025))
 
 
-def test_parallel_return_fields_equal_serial():
+def test_parallel_return_fields_equal_serial(monkeypatch):
     n = 20100
     matrix = sparse.diags([-1.0, 2.0, -1.0], [-1, 0, 1], shape=(n, n), format="csr")
     negative = np.array([0, 250, 500])
@@ -223,9 +224,18 @@ def test_parallel_return_fields_equal_serial():
     )
     args = (matrix, f, negative, sparse.eye(40, format="csr"), lambda: None)
     reference = basis(*args, limit=18)
+    threads = set()
+
+    def trial(*call):
+        threads.add(get_ident())
+        return _trial(*call)
+
+    monkeypatch.setattr("pi_analyzer.reference._trial", trial)
     with ThreadPoolExecutor(3) as pool:
         parallel = basis(*args, limit=18, pool=pool)
-    np.testing.assert_allclose(parallel, reference, atol=1.0e-10)
+    # The exact factor of a mesh this small serves every thread, in the same blocks of eight columns.
+    assert threads and get_ident() not in threads
+    np.testing.assert_array_equal(parallel, reference)
 
 
 def test_trial_fields_iterate_until_the_residual_is_gone():

@@ -4,6 +4,7 @@ import ctypes as ct
 import sys
 from pathlib import Path
 from threading import get_ident
+from time import perf_counter
 
 import numpy as np
 
@@ -13,6 +14,8 @@ _BATCH_BYTES = 128 * 1024**2
 
 class CudaError(RuntimeError):
     """Caller can retry on the CPU without reassembling the original matrices."""
+
+    status = 0  # CUresult of the driver call that failed
 
 
 class Cuda:
@@ -35,7 +38,9 @@ class Cuda:
             reason = ct.c_char_p()
             self.lib.cuGetErrorName(status, ct.byref(reason))
             label = reason.value.decode(errors="replace") if reason.value else str(status)
-            raise CudaError(f"{name} · {label}")
+            error = CudaError(f"{name} · {label}")
+            error.status = status
+            raise error
 
     def __enter__(self):
         if self.context:
@@ -72,9 +77,13 @@ class Cuda:
             self._call("cuModuleGetFunction", ct.byref(self.assemble), module, b"assemble")
             self._call("cuModuleGetFunction", ct.byref(self.kernel), module, b"solve")
             self._call("cuModuleGetFunction", ct.byref(self.verify), module, b"verify")
+            free, total = ct.c_size_t(), ct.c_size_t()
+            self._call("cuMemGetInfo_v2", ct.byref(free), ct.byref(total))
         except CudaError:
             self.close()
             raise
+        # Most of the free device memory, less a reserve for the desktop, and never under the old fixed size.
+        self.budget = max(2 * _BATCH_BYTES, min(free.value * 6 // 10, free.value - 512 * 1024**2))
         return self
 
     def close(self):
@@ -88,21 +97,50 @@ class Cuda:
         self.close()
 
     def _reserve(self, count, n, k, extra=0):
+        """Systems that one launch may hold, and how many of them the first launch takes."""
         if not self.context or self.owner != get_ident():
             raise CudaError("현재 스레드에 활성 CUDA 컨텍스트 없음")
         # Untouched A/B, elimination scratch A/B and one verification flag.
         per_matrix = 2 * 16 * n * (n + k)
-        step = min(count, 65535, (2 * _BATCH_BYTES - extra) // per_matrix)
-        if step <= 0:
-            raise CudaError("CUDA 작업 메모리 한도 초과")
-        size = extra + step * per_matrix + 4
-        if size > self.capacity:
+        while True:
+            # A launch has one block per system, and the kernels index its entries with 32-bit integers.
+            step = min(count, 65535, (self.budget - extra) // per_matrix, (2**31 - 128) // (n * (n + k)))
+            if step <= 0:
+                raise CudaError("CUDA 작업 메모리 한도 초과")
+            size = extra + step * per_matrix + 4
+            if size <= self.capacity:
+                break
             if self.capacity:
                 self._call("cuMemFree_v2", self.buffer)
                 self.capacity = 0
-            self._call("cuMemAlloc_v2", ct.byref(self.buffer), ct.c_size_t(size))
-            self.capacity = size
-        return step
+            try:
+                self._call("cuMemAlloc_v2", ct.byref(self.buffer), ct.c_size_t(size))
+            except CudaError as exc:
+                # Another program took the memory in between. Halve the request down to the old fixed size.
+                if exc.status != 2 or self.budget <= 2 * _BATCH_BYTES:
+                    raise
+                self.budget = max(2 * _BATCH_BYTES, self.budget // 2)
+            else:
+                self.capacity = size
+                break
+        return step, min(step, max(1, (2 * _BATCH_BYTES - extra) // per_matrix))
+
+    def _paced(self, count, step, size, check=None):
+        """Slices of the systems, one launch each. A launch grows while it is quick and shrinks once it is slow."""
+        start = 0
+        while start < count:
+            if check:
+                check()
+            block = slice(start, min(count, start + size))
+            began = perf_counter()
+            yield block
+            elapsed = perf_counter() - began
+            start = block.stop
+            # The display watchdog of Windows resets a device that stays busy for two seconds.
+            if elapsed > 0.25:
+                size = max(1, int(size * 0.25 / elapsed))
+            elif elapsed < 0.1:
+                size = min(step, 2 * size)
 
     def _upload(self, address, array):
         data = np.ascontiguousarray(array)
@@ -119,19 +157,20 @@ class Cuda:
         ):
             raise CudaError(f"CUDA 입력 오류 · complex128, 최대 {MAX_N}차 정방 행렬 필요")
         n, k = b.shape[1:]
-        step = self._reserve(len(a), n, k)
         result = np.empty(b.shape, dtype=np.complex128)
-        for start in range(0, len(a), step):
-            block = slice(start, start + step)
+        for block in self._paced(len(a), *self._reserve(len(a), n, k)):
             self._upload(self.buffer, a[block])
             self._upload(ct.c_uint64(self.buffer.value + a[block].nbytes), b[block])
             self._solve(self.buffer, result[block])
         return result
 
     def solve_reduced(
-        self, coefficients: np.ndarray, stamps: np.ndarray, drive: np.ndarray
+        self, coefficients: np.ndarray, stamps: np.ndarray, drive: np.ndarray, check=None
     ) -> np.ndarray:
-        """Solve (sum_g coefficients[f,g] * stamps[g]) X[f] = drive directly on device."""
+        """Solve (sum_g coefficients[f,g] * stamps[g]) X[f] = drive directly on device.
+
+        `check` runs before every launch and may raise to stop a long sweep.
+        """
         if not (
             isinstance(coefficients, np.ndarray)
             and coefficients.dtype == np.complex128
@@ -152,7 +191,7 @@ class Cuda:
         n, k = drive.shape
         # Align the double2 workspace after the two real-valued inputs.
         extra = (coefficients.nbytes + stamps.nbytes + drive.nbytes + 15) & ~15
-        step = self._reserve(count, n, k, extra)
+        pace = self._reserve(count, n, k, extra)
         matrices = ct.c_uint64(self.buffer.value + coefficients.nbytes)
         current = ct.c_uint64(matrices.value + stamps.nbytes)
         primary = ct.c_uint64(self.buffer.value + extra)
@@ -160,9 +199,9 @@ class Cuda:
         self._upload(matrices, stamps)
         self._upload(current, drive)
         result = np.empty((count, n, k), dtype=np.complex128)
-        for start in range(0, count, step):
-            x = result[start : start + step]
-            weights = ct.c_uint64(self.buffer.value + start * groups * 16)
+        for block in self._paced(count, *pace, check):
+            x = result[block]
+            weights = ct.c_uint64(self.buffer.value + block.start * groups * 16)
             self._launch(
                 self.assemble,
                 (len(x) * n * max(n, k) + 127) // 128,

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from math import log2
+from math import isqrt, log2
 
 import numpy as np
 import psutil
 from scipy import sparse
 from scipy.sparse.linalg import splu
+from threadpoolctl import threadpool_limits
 
 from .adapt import refine
 from .fields import skin_tanh
@@ -43,6 +44,8 @@ def watch(event):
     """Pool initializer. A worker then stops its rail group once the analysis is cancelled."""
     global _halt
     _halt = event
+    # A spawned worker does not inherit the caller's limit, and BLAS threads only slow SuperLU down.
+    threadpool_limits(limits=1, user_api="blas")
 
 
 def halted():
@@ -181,6 +184,40 @@ def _index(graph):
     return groups, incidence, weights, types, drive
 
 
+def span(a, threads=1, check=halted):
+    """Orthonormal basis of the columns of a tall matrix, down to 1e-12 of its largest singular value.
+
+    Row blocks of a fixed height are reduced by QR in threads, so the result does not depend on
+    their number. The stacked triangles carry the singular values and turn each Q into its
+    share of the left singular vectors.
+    """
+    rows, cols = a.shape
+    # shortcut: the stacked triangles are decomposed on one thread (about cols/height of the work), reduce them as a tree when a rail has more cores than blocks
+    height = cols * max(2, isqrt(rows // cols))
+    cuts = list(range(0, rows, height))
+    if len(cuts) > 1 and rows - cuts[-1] < cols:
+        cuts.pop()
+    parts = [slice(i, j) for i, j in zip(cuts, [*cuts[1:], rows])]
+
+    def triangle(part):
+        check()
+        return np.linalg.qr(a[part])
+
+    with ThreadPoolExecutor(threads) as pool:
+        q, r = zip(*pool.map(triangle, parts))
+        w, s, _ = np.linalg.svd(np.vstack(r), full_matrices=False)
+        w = w[:, s > 1e-12 * s[0]]
+        basis = np.empty((rows, w.shape[1]))
+        at = np.cumsum([0, *map(len, r)])
+
+        def lift(i):
+            check()
+            basis[parts[i]] = q[i] @ w[at[i] : at[i + 1]]
+
+        list(pool.map(lift, range(len(parts))))
+    return basis
+
+
 def samples(hz):
     """Logarithmic sampling plus extra snapshots near high-frequency modes."""
     goals = np.r_[np.geomspace(hz[0], hz[-1], 11), np.linspace(hz[0], hz[-1], 7)]
@@ -221,26 +258,32 @@ def coefficients(law, hz, models):
     return np.column_stack((coeff[:, other], coeff[:, metal] @ v.T))
 
 
-def _span(columns):
-    """Orthonormal basis of voltage snapshots, cut where the reduced solves lose precision."""
-    snapshots = np.column_stack(columns)
-    norms = np.linalg.norm(snapshots, axis=0)
-    u, s, _ = np.linalg.svd(snapshots[:, norms > 0] / norms[norms > 0], full_matrices=False)
-    # CSR matmul flattens dense inputs in row order on every stamp.
-    return np.ascontiguousarray(u[:, s > 1e-12 * s[0]])
-
-
-def _galerkin(basis, incidence, weights, types, count):
+def _galerkin(basis, incidence, weights, types, count, threads, check):
     """A real positive semidefinite stamp per frequency function. The scalars keep the frequency."""
+    # CSR matmul flattens dense inputs in row order on every stamp.
+    basis = np.ascontiguousarray(basis)
     stamps = np.zeros((count, basis.shape[1], basis.shape[1]))
     order = np.argsort(types, kind="stable")
+    chunks = []
     end = 0
     for k, members in enumerate(np.bincount(types)):
         start, end = end, end + members
-        for pos in range(start, end, 16384):
-            rows = order[pos : min(end, pos + 16384)]
-            gradient = incidence[rows] @ basis
-            stamps[k] += gradient.T @ (weights[rows, None] * gradient)
+        chunks.extend((k, order[pos : min(end, pos + 16384)]) for pos in range(start, end, 16384))
+
+    def product(chunk):
+        check()
+        rows = chunk[1]
+        gradient = incidence[rows] @ basis
+        return gradient.T @ (weights[rows, None] * gradient)
+
+    # A chunk in flight holds two dense blocks of its rows. Sums are taken in the order of the chunks.
+    room = psutil.virtual_memory().available * 0.25 // (2 * 8 * 16384 * basis.shape[1] + 1)
+    width = int(max(1, min(threads, room)))
+    with ThreadPoolExecutor(width) as pool:
+        for first in range(0, len(chunks), width):
+            wave = chunks[first : first + width]
+            for (k, _), part in zip(wave, pool.map(product, wave)):
+                stamps[k] += part
     return stamps
 
 
@@ -258,7 +301,7 @@ def project(graph, hz, models, threads=1, check=halted):
     size, _count = rhs.shape
     if size <= 64:
         basis = np.eye(size)
-        stamps = _galerkin(basis, incidence, weights, types, len(specs))
+        stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
     else:
         grid = samples(hz)
         primary = len(graph.ports) + len(graph.taps)
@@ -267,8 +310,12 @@ def project(graph, hz, models, threads=1, check=halted):
             [abs(b.total * admittance(b.spec, jw, models)).max() for b, _ in graph.bridges]
         )
         extra = primary + np.argsort(-strengths, kind="stable")[: (6 if size > 15000 else 10)]
+        ends = grid[0], grid[-1]
+        # A constant, then the real and the imaginary voltages of every sample side by side.
+        at = np.cumsum([1, *(2 * (primary + len(extra) * (k in ends)) for k in grid)])
+        snapshots = np.ones((size, at[-1]))
 
-        def snapshot(k, every=False):
+        def voltages(k, probe):
             check()
             y = coeff[k, types] * weights
             nodal = incidence.T @ incidence.multiply(y[:, None])
@@ -276,13 +323,20 @@ def project(graph, hz, models, threads=1, check=halted):
                 lu = factor(nodal)
             except ValueError as exc:
                 raise ValueError(f"{exc} · {hz[k]:g} Hz") from exc
-            probe = rhs if every else rhs[:, :primary]
-            if not every and (k == grid[-1] or k == grid[0]):
-                probe = np.column_stack((probe, rhs[:, extra]))
             voltage = lu.solve(probe.astype(complex))
             if not np.isfinite(voltage).all():
                 raise ValueError(f"전압 계산 실패 · {hz[k]:g} Hz")
-            return voltage.real, voltage.imag
+            return voltage
+
+        def snapshot(item):
+            start, k = item
+            probe = rhs[:, :primary]
+            if k in ends:
+                probe = np.column_stack((probe, rhs[:, extra]))
+            voltage = voltages(k, probe)
+            half = voltage.shape[1]
+            snapshots[:, start : start + half] = voltage.real
+            snapshots[:, start + half : start + 2 * half] = voltage.imag
 
         def response(drive, stamps):
             """All drives of a reduced model at the watched frequencies."""
@@ -297,8 +351,17 @@ def project(graph, hz, models, threads=1, check=halted):
 
         # SuperLU and LAPACK release the interpreter lock. Each frequency is independent.
         with ThreadPoolExecutor(concurrent(size, threads, len(grid))) as pool:
-            taken = [[np.ones((size, 1))], *pool.map(snapshot, grid)]
-            basis = _span([part for parts in taken for part in parts])
+            list(pool.map(snapshot, zip(at, grid)))
+            # The constant, every second sample and the last one, for the check below.
+            half = np.zeros(at[-1], bool)
+            half[0] = True
+            for i in sorted({*range(0, len(grid), 2), len(grid) - 1}):
+                half[at[i] : at[i + 1]] = True
+            norms = np.linalg.norm(snapshots, axis=0)
+            if not norms.all():
+                snapshots, half, norms = snapshots[:, norms > 0], half[norms > 0], norms[norms > 0]
+            snapshots /= norms
+            basis = span(snapshots, threads, check)
             # A plane with more modes in the band than its few drives span is wrong between the
             # snapshots, and nothing in the reduced model shows it. Snapshots of every drive are
             # therefore added where the response still moves, starting from the change that half
@@ -309,10 +372,9 @@ def project(graph, hz, models, threads=1, check=halted):
             checked = basis.shape[1] <= 320
             if checked:
                 # Half of the snapshots, in the coordinates of the model that all of them span.
-                half = sorted({0, *range(1, len(taken), 2), len(taken) - 1})
-                inner = _span([basis.T @ part for k in half for part in taken[k]])
-            del taken
-            stamps = _galerkin(basis, incidence, weights, types, len(specs))
+                inner = span((basis.T @ snapshots)[:, half], threads, check)
+            del snapshots
+            stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
             if checked:
                 reach = min(len(hz), 1025, max(65, 2**32 // basis.shape[1] ** 3))
                 watch = np.unique(np.linspace(0, len(hz) - 1, reach).round().astype(int))
@@ -331,8 +393,11 @@ def project(graph, hz, models, threads=1, check=halted):
                     if change.max() < SETTLED or len(added) == ADDED or basis.shape[1] > 768:
                         break
                     added.append(watch[change.argmax()])
-                    basis = _span([basis, *snapshot(added[-1], True)])
-                    stamps = _galerkin(basis, incidence, weights, types, len(specs))
+                    voltage = voltages(added[-1], rhs)
+                    fresh = np.column_stack((voltage.real, voltage.imag))
+                    norms = np.linalg.norm(fresh, axis=0)
+                    basis = span(np.column_stack((basis, fresh[:, norms > 0] / norms[norms > 0])), threads, check)
+                    stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
                     before = after
                     # A pass costs about as many dense solves as the first one, however the model grows.
                     while len(watch) >= 130 and len(watch) * basis.shape[1] ** 3 > 2**32:
