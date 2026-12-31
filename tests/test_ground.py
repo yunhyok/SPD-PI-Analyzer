@@ -10,6 +10,7 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
 from pi_analyzer import ground
+from pi_analyzer.adapt import MODES
 from pi_analyzer.apertures import local_fill, perforate
 from pi_analyzer.api import analyze
 from pi_analyzer.circuits import read_circuits
@@ -44,16 +45,17 @@ Far PositiveTerminal Node1 NegativeTerminal Node3
 """
 
 
-def test_negative_terminal_and_reference_mesh_against_nodal_solution(tmp_path):
+@pytest.mark.parametrize("mesh", ["uniform", "adaptive"])
+def test_negative_terminal_and_reference_mesh_against_nodal_solution(tmp_path, mesh):
     path = tmp_path / "return.spd"
     path.write_text(BOARD, encoding="ascii")
     hz = np.array([1e3, 5e8, 2e9])
-    result = analyze(path, hz, backend="cpu", workers=1)
+    result = analyze(path, hz, backend="cpu", workers=1, mesh=mesh)
     circuit = read_circuits(path)
     layout = read_layout(path, circuit, lambda *_: None)
     jobs, _ = plan(layout, circuit)
-    g = ground.build(layout, circuit, jobs[0].reference, hz[-1])
-    assert g.cells > 100
+    g = ground.build(layout, circuit, jobs[0].reference, hz[-1], MODES[mesh])
+    assert g.cells > 100 and (g.refinement[0] > 0) == (mesh == "adaptive")
     near, far = g.negative
     assert near != far
     keep = np.arange(g.size) != near
@@ -73,7 +75,7 @@ def test_negative_terminal_and_reference_mesh_against_nodal_solution(tmp_path):
         "Far PositiveTerminal Node1 NegativeTerminal Node3\nNear PositiveTerminal Node1 NegativeTerminal Node2",
     )
     path.write_text(reverse, encoding="ascii")
-    flipped = analyze(path, hz, backend="cpu", workers=1)
+    flipped = analyze(path, hz, backend="cpu", workers=1, mesh=mesh)
     np.testing.assert_allclose(flipped.z[:, ::-1, ::-1], result.z, atol=1e-9)
 
 
@@ -184,12 +186,13 @@ def test_metal_stamp_reduction_retains_complex_admittance():
 def test_amg_trial_including_zero_drive():
     n = 20100
     a = sparse.diags(np.array([-1.0, 2.2, -1.0]), [-1, 0, 1], shape=(n, n), format="csr")
-    levels, lu = hierarchy(a)
+    levels, lu = hierarchy(a, direct=False)
     f = np.zeros((n, 3))
     f[n // 2, 1], f[n // 3, 2] = 1.0, -1.0
     x = _trial(levels, lu, f, lambda: None)
     assert levels and np.isfinite(x).all()
-    assert np.linalg.norm(a @ x - f) < 1.0e-3
+    assert np.linalg.norm(a @ x - f) < 1.0e-5
+    assert not hierarchy(a)[0]
 
 
 def test_ground_slot_and_differential_transfer(tmp_path):

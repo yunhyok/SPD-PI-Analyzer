@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import log2
 from threading import Lock
 
 import numpy as np
 import psutil
 from scipy import sparse
-from scipy.sparse.linalg import splu
 
-from .reduce import admittance
+from .reduce import admittance, factor
 
 
 @dataclass
@@ -55,9 +55,13 @@ def metric(ground, coeff):
     return (sparse.diags(np.asarray(adj.sum(axis=1)).ravel()) - adj).tocsr()
 
 
-def hierarchy(matrix):
-    if matrix.shape[0] < 20000:
-        return [], splu(matrix.tocsc(), permc_spec="MMD_AT_PLUS_A")
+def hierarchy(matrix, direct=None):
+    """An exact factor while it fits in memory. Its fill on a planar mesh grows as n log n."""
+    n = matrix.shape[0]
+    if direct is None:
+        direct = n < 20000 or 100 * n * log2(n) < 0.25 * psutil.virtual_memory().available
+    if direct:
+        return [], factor(matrix)
     import pyamg
 
     mg = pyamg.ruge_stuben_solver(matrix, max_coarse=2300, max_levels=15)
@@ -67,7 +71,7 @@ def hierarchy(matrix):
         # Weighted Jacobi with a row bound is stable for signed cotangent weights.
         d = 1.45 / np.asarray(abs(a).sum(axis=1)).ravel()
         levels.append((a, level.P, level.R, d[:, None]))
-    return levels, splu(mg.levels[-1].A.tocsc(), permc_spec="MMD_AT_PLUS_A")
+    return levels, factor(mg.levels[-1].A)
 
 
 def _cycle(levels, lu, b, lock):
@@ -83,18 +87,21 @@ def _cycle(levels, lu, b, lock):
     return x
 
 
-def _trial(levels, lu, b, check, lock=None):
+def _trial(levels, lu, b, check, lock=None, steps=24):
     if not levels:
         return lu.solve(b)
     if lock is None:
         lock = Lock()
-    # Three preconditioned conjugate-gradient steps per block generate trial fields.
+    # Preconditioned conjugate gradients, to a residual that no longer shows in the impedance.
     a = levels[0][0]
     residual = b
     x = np.zeros_like(b)
     direction = previous = None
-    for step in range(3):
+    target = 1.0e-6 * np.linalg.norm(b, axis=0)
+    for step in range(steps):
         check()
+        if np.all(np.linalg.norm(residual, axis=0) <= target):
+            break
         z = _cycle(levels, lu, residual, lock)
         energy = np.einsum("ij,ij->j", residual, z)
         if step:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import itertools
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -195,8 +196,11 @@ class Bridge:
 
 
 class Graph:
-    def __init__(self, is_ground=False):
+    def __init__(self, is_ground=False, seeds=None):
         self.is_ground = is_ground
+        # None keeps the uniform mesh. A mapping of extra vertices per sheet selects h-adaptation.
+        self.seeds = seeds
+        self.meshes = []
         self.surfaces = defaultdict(list)
         self.tri_edges = []
         self.bridges = []
@@ -212,6 +216,17 @@ class Graph:
         self.ports = {}
         self.warnings = set()
         self.cells = 0
+
+    def fork(self, seeds):
+        """The wires of this graph, to be meshed again. Rows are shared, containers are not."""
+        g = copy.copy(self)
+        g.seeds, g.meshes = seeds, []
+        g.parent = self.parent.copy()
+        g.edges = defaultdict(list, {k: v.copy() for k, v in self.edges.items()})
+        g.taps = defaultdict(list, {k: v.copy() for k, v in self.taps.items()})
+        g.surfaces, g.tri_edges = defaultdict(list), []
+        g.bridges, g.modes, g.warnings = self.bridges.copy(), self.modes.copy(), self.warnings.copy()
+        return g
 
     def bridge(self, spec, ids, weights, pins=(), sites=None, total=None, sheet=None):
         if total is None:
@@ -289,7 +304,7 @@ def _microvias(g, groups, job=None, stray=None):
                 g.copper(u, v, r, inductances[a], skin * skin_factors[a] ** 2)
 
 
-def _net(data, job, name, net, g, nodes, max_hz):
+def _net(data, job, name, net, g, nodes, max_hz, calls=None):
     by_layer = defaultdict(list)
     lands = defaultdict(list)
     unique = {}
@@ -452,14 +467,27 @@ def _net(data, job, name, net, g, nodes, max_hz):
                 ports.add((x, y))
     launches = sorted(ports)
     for sheet in net.sheets:
-        planar(g, name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz, data, launches)
+        if calls is None:
+            planar(g, name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz, data, launches)
+        else:
+            calls.append((name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz, launches))
 
 
-def extract(job, max_hz=2e9):
+def sheets(job, base, calls, seeds):
+    """Mesh the sheets of a wired graph with the given extra vertices."""
+    g = base.fork(seeds)
+    with job.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
+        for *args, launches in calls:
+            planar(g, *args, data, launches)
+    return g
+
+
+def extract(job, max_hz=2e9, calls=None):
+    """The network of one rail group. With `calls`, the sheets are left for `sheets` to mesh."""
     g, nodes = Graph(), {}
     with job.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
         for name, net in job.nets.items():
-            _net(data, job, name, net, g, nodes, max_hz)
+            _net(data, job, name, net, g, nodes, max_hz, calls)
 
     def terminal(group):
         ids = [nodes[k][3] for k in group]

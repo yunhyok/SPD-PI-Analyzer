@@ -57,9 +57,11 @@ P1 PositiveTerminal Node1 NegativeTerminal Node2
             return triangulate(poly, pitch * scale, contacts)
 
         with patch("pi_analyzer.mesh.triangulate", side_effect=refine):
-            z = analyze(path, hz, backend="cpu", workers=1).z[:, 0, 0]
+            z = analyze(path, hz, backend="cpu", workers=1, mesh="uniform").z[:, 0, 0]
         errors.append(abs(hz[np.argmax(abs(z))] / f10 - 1))
     assert errors[1] <= errors[0] < 0.005
+    z = analyze(path, hz, backend="cpu", workers=1).z[:, 0, 0]
+    assert abs(hz[np.argmax(abs(z))] / f10 - 1) <= errors[0]
 
 
 def test_linear_field_energy_and_charge():

@@ -8,10 +8,18 @@ from math import log1p, pi
 from mmap import ACCESS_READ, mmap
 
 import numpy as np
+from scipy import sparse
 from scipy.spatial import cKDTree
 
+from .adapt import refine
 from .geometry import Graph, Task, _net
+from .geometry import sheets as mesh_sheets
 from .mesh import MU
+from .reduce import admittance, halted
+from .reference import basis, metric
+
+# Radius of the access via that is assumed under a reference pad without copper.
+LAND = 25e-6
 
 
 @dataclass
@@ -25,13 +33,44 @@ class Ground:
     boundaries: int
     subgrid: int
     warnings: set
+    # Refinement passes, the last measured change, the starting cell count, and whether it settled.
+    refinement: tuple = (0, None, 0, True)
 
     def indices(self, layer, xy):
         tree, ids = self.surfaces[layer]
         return ids[tree.query(xy)[1]]
 
 
-def build(layout, circuit, reference, max_hz):
+def _fields(ground, meshes, max_hz, check):
+    """Return currents from each port sink to the part pads and to the sheet area it can reach."""
+    coeff = [0.0 if e[0][0] == "part" else abs(admittance(e[0], 2j * pi * max_hz, None)) for e in ground.edges]
+    matrix = metric(ground, coeff)
+    # A current that had to leave an island through its gauge node would be a false singularity.
+    island = sparse.csgraph.connected_components(matrix, directed=False)[1]
+    area = np.zeros(ground.size)
+    for points, faces, _, _, ids, *_ in meshes:
+        u, v = (points[faces[:, 1:]] - points[faces[:, 0, None]]).transpose(1, 0, 2)
+        np.add.at(area, ids[faces], (np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) / 6)[:, None])
+    sinks = np.unique(ground.negative)
+    pads = np.setdiff1d(np.fromiter(ground.pins.values(), int), sinks)
+    rows, cols, values = [], [], []
+    for sink in sinks:
+        for nodes, weights in ((pads, np.ones(len(pads))), (np.flatnonzero(area), area[area > 0])):
+            reached = island[nodes] == island[sink]
+            nodes, weights = nodes[reached], weights[reached]
+            if len(nodes):
+                column = len(set(cols))
+                rows.extend((sink, *nodes))
+                cols.extend([column] * (len(nodes) + 1))
+                values.extend((1.0, *(-weights / weights.sum())))
+    load = sparse.csr_matrix((values, (rows, cols)), shape=(ground.size, len(set(cols))))
+    field = basis(matrix, load, ground.negative, None, check, limit=load.shape[1])
+    field = field[:, : load.shape[1]]
+    energy = np.maximum((load.T @ field).diagonal(), 1e-300)
+    return field, energy, {e[0]: c for e, c in zip(ground.edges, coeff)}
+
+
+def build(layout, circuit, reference, max_hz, mesh=None, check=halted, note=None):
     """Triangulate the reference, connect its traces, via barrels and actual terminal pads."""
     net = layout.nets[reference]
     returns = tuple(s.layer for s in net.sheets)
@@ -49,8 +88,49 @@ def build(layout, circuit, reference, max_hz):
     )
     g = Graph(is_ground=True)
     nodes = {}
+    calls = None if mesh is None else []
     with job.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
-        _net(data, job, reference, net, g, nodes, max_hz)
+        _net(data, job, reference, net, g, nodes, max_hz, calls)
+    if mesh is None:
+        return _network(layout, circuit, reference, net, g, nodes)[0]
+    g.access = []
+    tolerance, passes = mesh
+    seeds, last, change = {}, None, None
+    for step in range(passes + 1):
+        check()
+        ground, meshes, bare = _network(layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds), nodes)
+        if step == 0:
+            if bare:
+                # An estimated access via becomes a contact with its own land, so that its
+                # spreading term no longer follows the mesh. Mesh once more with these.
+                for i, layer, xy, r, ell in bare:
+                    g.access.append((i, g.new(), r, ell))
+                    g.drills[g.access[-1][1]] = LAND
+                    next(c for c in calls if c[1].layer == layer)[3].append((*xy, g.access[-1][1]))
+                ground, meshes, _ = _network(
+                    layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds), nodes
+                )
+            coarse = ground.cells
+            budget = max(4 * coarse, coarse + 20000)
+        settled = False
+        if step == passes or ground.cells > budget:
+            break
+        field, energy, scale = _fields(ground, meshes, max_hz, check)
+        if last is not None:
+            change = float(np.max(abs(energy - last) / energy))
+            settled = change < tolerance
+        if note:
+            note(step, ground.cells, change)
+        if settled:
+            break
+        last = energy
+        if not refine(seeds, meshes, [field[m[4]] for m in meshes], [scale[m[5]] / energy for m in meshes]):
+            break
+    ground.refinement = step, change, coarse, settled
+    return ground
+
+
+def _network(layout, circuit, reference, net, g, nodes):
     pins = {key: nodes[key][3] for key, (name, _) in layout.terminals.items() if name == reference}
     sheets = {}
     for layer, patches in g.surfaces.items():
@@ -64,6 +144,13 @@ def build(layout, circuit, reference, max_hz):
         for i, j, _ in group:
             connected.add(g.root(i))
             connected.add(g.root(j))
+    for i, contact, r, ell in getattr(g, "access", ()):
+        # The contact is missing when its vertex fell outside the copper that was meshed again.
+        if g.root(contact) in connected:
+            g.copper(i, contact, r, ell, 0.0)
+            connected.add(g.root(i))
+            g.warnings.add("도체 연결이 없는 GND 패드에 인접층 접근 비아 추정")
+    bare = []
     for key, i in pins.items():
         if g.root(i) in connected:
             continue
@@ -75,11 +162,10 @@ def build(layout, circuit, reference, max_hz):
         h = abs(metal.z - layout.layers[other].z)
         if gap > 2.1e-3 or not h:
             raise ValueError(f"GND 단자 도체 연결 확인 필요 · {key}")
-        r = 25e-6
-        g.copper(
-            i, int(ids[j]), h / (pi * r * r * metal.sigma), MU * h / (2 * pi) * log1p(0.25e-3 / r), 0.0
-        )
+        barrel = h / (pi * LAND**2 * metal.sigma), MU * h / (2 * pi) * log1p(0.25e-3 / LAND)
+        g.copper(i, int(ids[j]), *barrel, 0.0)
         g.warnings.add("도체 연결이 없는 GND 패드에 인접층 접근 비아 추정")
+        bare.append((i, other, tree.data[j], *barrel))
     for p in circuit.ports:
         for t in p.negative[1:]:
             g.tie(pins[p.negative[0]], pins[t])
@@ -91,7 +177,7 @@ def build(layout, circuit, reference, max_hz):
             if s.layer in sheets and other in sheets:
                 a, b = [sheets[k][1][sheets[k][0].query(sites)[1]] for k in (s.layer, other)]
                 g.edges["cap", loss].extend(zip(a, b, np.full(len(a), c / len(a))))
-    del nodes, connected
+    del connected
     roots = np.fromiter((g.root(i) for i in range(len(g.parent))), np.int32)
     base = np.cumsum(roots == np.arange(len(roots)), dtype=np.int32) - 1
     idx = base[roots] - 1
@@ -116,14 +202,8 @@ def build(layout, circuit, reference, max_hz):
     pins = {k: idx[i] for k, i in pins.items()}
     negative = np.array([pins[p.negative[0]] for p in circuit.ports])
     surfaces = {layer: (tree, idx[ids]) for layer, (tree, ids) in sheets.items()}
-    return Ground(
-        surfaces,
-        pins,
-        negative,
-        bundles,
-        int(idx.max() + 1),
-        g.cells,
-        g.boundaries,
-        g.subgrid,
-        g.warnings,
+    meshes = [(*m[:4], idx[m[4]], *m[5:]) for m in g.meshes]
+    network = Ground(
+        surfaces, pins, negative, bundles, int(idx.max() + 1), g.cells, g.boundaries, g.subgrid, g.warnings
     )
+    return network, meshes, bare

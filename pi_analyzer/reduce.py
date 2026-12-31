@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from math import log2
 
 import numpy as np
+import psutil
 from scipy import sparse
 from scipy.sparse.linalg import splu
 
+from .adapt import refine
 from .fields import skin_tanh
-from .geometry import extract
+from .geometry import extract, sheets
 
 
 @dataclass
@@ -26,6 +30,43 @@ class Reduced:
     bridges: list
     boundaries: int
     subgrid: int
+    # Refinement passes, the last measured change, the starting cell count, and whether it settled.
+    refinement: tuple = (0, None, 0, True)
+
+
+_halt = None
+
+
+def watch(event):
+    """Pool initializer. A worker then stops its rail group once the analysis is cancelled."""
+    global _halt
+    _halt = event
+
+
+def halted():
+    if _halt is not None and _halt.is_set():
+        raise InterruptedError("해석을 취소했습니다.")
+
+
+# Fractions of the top frequency at which refinement is steered and its convergence is read.
+PROBES = (1.0, 0.7, 0.4, 0.2, 0.1, 0.01)
+
+
+def factor(matrix):
+    """Sparse LU of a nodal matrix, which is structurally symmetric with a dominant diagonal.
+
+    SuperLU then orders and predicts fill from A'+A. Row pivoting stays at threshold one.
+    """
+    try:
+        return splu(matrix.tocsc(), permc_spec="MMD_AT_PLUS_A", options={"SymmetricMode": True})
+    except RuntimeError as exc:
+        raise ValueError("회로 행렬이 특이합니다") from exc
+
+
+def concurrent(size, threads, count):
+    """Factorizations that fit in free memory at once. Fill of a planar mesh grows as n log n."""
+    need = 160 * size * log2(size + 2)
+    return max(1, min(threads, count, int(psutil.virtual_memory().available * 0.5 // need)))
 
 
 def admittance(spec, jw, models):
@@ -80,6 +121,7 @@ def _index(graph):
     keep[list(active.values())] = False
     index = np.full(n, -1, int)
     index[keep] = np.arange(keep.sum())
+    graph.unknown = index[roots]
     real = np.isin(cluster[a], list(active))
     types = categories[real]
     weights = branches[real, 2]
@@ -165,7 +207,7 @@ def _pack(coeff, stamps, metal):
     return np.column_stack((coeff[:, other], weights)), packed
 
 
-def project(graph, hz, models):
+def project(graph, hz, models, threads=1, check=halted):
     if not graph.edges:
         raise ValueError("해석 가능한 도체 또는 소자 경로가 없습니다.")
     specs, incidence, weights, types, rhs = _index(graph)
@@ -183,21 +225,27 @@ def project(graph, hz, models):
             [abs(b.total * admittance(b.spec, jw, models)).max() for b, _ in graph.bridges]
         )
         extra = primary + np.argsort(-strengths, kind="stable")[: (6 if size > 15000 else 10)]
-        for k in grid:
+
+        def snapshot(k):
+            check()
             y = coeff[k, types] * weights
             nodal = incidence.T @ incidence.multiply(y[:, None])
             try:
-                lu = splu(nodal.tocsc(), permc_spec="MMD_AT_PLUS_A")
-                probe = rhs[:, :primary]
-                if k == grid[-1] or k == grid[0]:
-                    probe = np.column_stack((probe, rhs[:, extra]))
-                voltage = lu.solve(probe.astype(complex))
-                del lu
-            except RuntimeError as exc:
-                raise ValueError(f"회로 행렬이 특이합니다 · {hz[k]:g} Hz") from exc
+                lu = factor(nodal)
+            except ValueError as exc:
+                raise ValueError(f"{exc} · {hz[k]:g} Hz") from exc
+            probe = rhs[:, :primary]
+            if k == grid[-1] or k == grid[0]:
+                probe = np.column_stack((probe, rhs[:, extra]))
+            voltage = lu.solve(probe.astype(complex))
             if not np.isfinite(voltage).all():
                 raise ValueError(f"전압 계산 실패 · {hz[k]:g} Hz")
-            basis.extend([voltage.real, voltage.imag])
+            return voltage.real, voltage.imag
+
+        # SuperLU releases the interpreter lock. Each frequency is an independent factorization.
+        with ThreadPoolExecutor(concurrent(size, threads, len(grid))) as pool:
+            for pair in pool.map(snapshot, grid):
+                basis.extend(pair)
         snapshots = np.column_stack(basis)
         norms = np.linalg.norm(snapshots, axis=0)
         scaled = snapshots[:, norms > 0] / norms[norms > 0]
@@ -234,8 +282,66 @@ def project(graph, hz, models):
     )
 
 
-def prepare(job, hz, models):
+def _probe(graph, hz, models, threads, check):
+    """Port impedance and the port voltages on every node at a few frequencies."""
+    specs, incidence, weights, types, rhs = _index(graph)
+    ports = rhs[:, : len(graph.ports)]
+    coeff = np.stack([admittance(key, 2j * np.pi * hz, models) for key in specs], axis=1)
+
+    def solve(row):
+        check()
+        nodal = incidence.T @ incidence.multiply((row[types] * weights)[:, None])
+        return factor(nodal).solve(ports.astype(complex))
+
+    with ThreadPoolExecutor(concurrent(len(rhs), threads, len(hz))) as pool:
+        volts = list(pool.map(solve, coeff))
+    return list(specs), abs(coeff), np.array([ports.T @ v for v in volts]), volts
+
+
+def refined(job, hz, models, tolerance, passes, threads=1, check=halted, note=None):
+    """Refine the sheets of one rail group until the probed port impedance settles."""
+    grid = sorted({int(np.argmin(abs(hz - f))) for f in hz[-1] * np.array(PROBES)})
+    local = {k: v[grid] for k, v in models.items()}
+    calls = []
+    base = extract(job, hz[-1], calls)
+    seeds, last, change = {}, None, None
+    for step in range(passes + 1):
+        check()
+        graph = sheets(job, base, calls, seeds)
+        if step == 0:
+            coarse = graph.cells
+            budget = max(4 * coarse, coarse + 20000)
+        # A rail without sheets has nothing to refine.
+        settled = not graph.meshes
+        if step == passes or settled or graph.cells > budget:
+            break
+        specs, coeff, z, volts = _probe(graph, hz[grid], local, threads, check)
+        if last is not None:
+            change = max(np.linalg.norm(a - b) / np.linalg.norm(a) for a, b in zip(z, last))
+            settled = change < tolerance
+        if note:
+            note(step, graph.cells, change)
+        if settled:
+            break
+        last = z
+        energy = np.maximum(abs(np.einsum("kii->ki", z)), 1e-300)
+        fields, scales = [], []
+        for mesh in graph.meshes:
+            u = graph.unknown[mesh[4]]
+            fields.append(np.hstack([np.where(u[:, None] >= 0, v[u], 0) for v in volts]))
+            scales.append((coeff[:, specs.index(mesh[5]), None] / energy).ravel())
+        if not refine(seeds, graph.meshes, fields, scales):
+            break
+    return graph, (step, change, coarse, settled)
+
+
+def prepare(job, hz, models, mesh=None, threads=1, check=halted, note=None):
     try:
-        return project(extract(job, hz[-1]), hz, models)
+        if mesh is None:
+            return project(extract(job, hz[-1]), hz, models, threads, check)
+        graph, refinement = refined(job, hz, models, *mesh, threads, check, note)
+        system = project(graph, hz, models, threads, check)
+        system.refinement = refinement
+        return system
     except (KeyError, IndexError, ValueError) as exc:
         raise ValueError(f"{job.name} · {exc}") from exc

@@ -12,6 +12,7 @@ from scipy.sparse.linalg import splu
 from threadpoolctl import threadpool_limits
 
 from . import ground, reference
+from .adapt import MODES
 from .cuda import MAX_N, Cuda, CudaError
 from .fields import coupling
 from .geometry import plan
@@ -186,7 +187,7 @@ def _assemble(local, pairs, modes, nports, hz, z0, engine, update, ground=None):
     return z, s
 
 
-def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
+def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive"):
     warnings = list(layout.warnings)
     jobs, pairs = plan(layout, circuit)
     available = psutil.virtual_memory().available
@@ -194,6 +195,8 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
     if 32 * len(hz) * n**2 > available * 0.40:
         raise ValueError("결과 행렬에 필요한 메모리가 부족합니다. 해석점 수를 줄여 주세요.")
     largest = max(sum(len(net.nodes) for net in j.nets.values()) for j in jobs)
+    # shortcut: refined sheets are assumed to triple a rail group's memory, measure when a board shows otherwise
+    largest *= 1 if MODES[mesh] is None else 3
     memory_workers = max(1, int(available * 0.55 / (300 * 1024**2 + largest * 22500)))
     count = min(cpus, len(jobs), memory_workers, 61)
     if pool is None or sum(len(net.nodes) for job in jobs for net in job.nets.values()) < 1500:
@@ -206,6 +209,7 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
     local = []
     modes = []
     before = after = cells = boundaries = subgrid = 0
+    refinements = []
     network = ref_model = None
     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
         engine = Engine(stack, backend, cpus, warnings)
@@ -213,17 +217,30 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
         update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
         if count == 1:
             pool = None
+        # Threads left over by the rail groups in flight factorize their frequency samples.
+        threads = max(1, cpus // count)
         queue = iter(jobs)
         pending = set()
+
+        def note(label, percent):
+            def report(step, count, change):
+                text = f"{label} 메시 적응 {step}회 · 삼각형 {count:,}개"
+                if change is not None:
+                    text += f" · 변화 {100 * change:.1f}% (목표 {100 * MODES[mesh][0]:g}%)"
+                update(percent(), text)
+
+            return report
 
         def submit():
             task = next(queue, None)
             if task:
-                pending.add(pool.submit(prepare, task, hz, models))
+                pending.add(pool.submit(prepare, task, hz, models, MODES[mesh], threads))
 
         if pool:
             if jobs[0].reference:
-                reference_task = pool.submit(ground.build, layout, circuit, jobs[0].reference, hz[-1])
+                reference_task = pool.submit(
+                    ground.build, layout, circuit, jobs[0].reference, hz[-1], MODES[mesh]
+                )
             for _ in range(count):
                 submit()
         try:
@@ -238,7 +255,11 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
                     system = finished.result()
                     submit()
                 else:
-                    system = prepare(next(queue), hz, models)
+                    task = next(queue)
+                    system = prepare(
+                        task, hz, models, MODES[mesh], threads, check,
+                        note(task.name, lambda: 30 + int(43 * len(local) / len(jobs))),
+                    )
                 update(
                     30 + int(43 * len(local) / len(jobs)),
                     f"주파수 응답 · {len(local) + 1}/{len(jobs)} 회로 · {engine.device}",
@@ -248,6 +269,7 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
                 cells += system.cells
                 boundaries += system.boundaries
                 subgrid += system.subgrid
+                refinements.append(system.refinement)
                 warnings.extend(sorted(system.warnings))
                 modes.extend(system.modes)
                 local.append(
@@ -265,13 +287,32 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
                     wait([reference_task], timeout=0.25)
                 network = reference_task.result()
             else:
-                network = ground.build(layout, circuit, jobs[0].reference, hz[-1])
+                network = ground.build(
+                    layout, circuit, jobs[0].reference, hz[-1], MODES[mesh], check, note("GND", lambda: 74)
+                )
             warnings.extend(sorted(network.warnings))
             boundaries += network.boundaries
             subgrid += network.subgrid
             update(75, f"GND 전압 분포 계산 · {network.cells:,}개 삼각형")
             ref_model = reference.reduce_network(network, local, hz, models, check, engine.pool)
         z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update, ref_model)
+    refinement = ()
+    if MODES[mesh]:
+
+        def summary(label, rows):
+            changes = [change for _, change, _, _ in rows if change is not None]
+            return (
+                f"{label} 세분화 {max(row[0] for row in rows)}회 · 시작 삼각형 {sum(row[2] for row in rows):,}개"
+                f" · 마지막 변화 {f'{100 * max(changes):.2f}%' if changes else '측정 없음'}"
+            )
+
+        target = f"{100 * MODES[mesh][0]:g}%"
+        refinement = (
+            f"적응형 메시 · 목표 변화 {target} · {summary('전원면', refinements)}"
+            + (f" · {summary('GND', [network.refinement])}" if network else ""),
+        )
+        if not all(row[3] for row in (*refinements, *([network.refinement] if network else ()))):
+            warnings.append(f"적응형 메시 · 목표 변화 {target}에 도달하기 전에 세분화 한도 도달 · 결과 확인 필요")
     details = (
         f"활성 소자 {len(circuit.parts):,}개 · 모델 {len(models):,}개 · 도체층 {len(layout.layers)}개",
         f"전원면 삼각형 {cells:,}개 · 결합 평면 쌍 {len(pairs):,}개 · 회로 자유도 {before:,} → {after:,}",
@@ -283,6 +324,7 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
             if network
             else ()
         ),
+        *refinement,
         f"CPU 추출 {count}개 프로세스 · 스레드 상한 {cpus}개 · {engine.device}",
         f"CUDA로 계산한 선형계 {engine.gpu_count:,}개",
     )

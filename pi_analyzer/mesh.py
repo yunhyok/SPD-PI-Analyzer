@@ -8,6 +8,7 @@ from math import log, pi, sqrt
 
 import numpy as np
 import shapely as sh
+from scipy import sparse
 from scipy.spatial import Delaunay, cKDTree
 
 from .apertures import local_fill, perforate, rings
@@ -17,8 +18,11 @@ MU = 4e-7 * pi
 EPS = 8.8541878128e-12
 
 
-def triangulate(polygon, pitch, contacts):
-    """Make a P1 mesh with a vertex at every distinct contact, recovering all ring edges."""
+def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
+    """Make a P1 mesh with a vertex at every distinct contact and seed, recovering all ring edges.
+
+    With the radius `clear` of every contact, no other free vertex is placed inside these circles.
+    """
     xmin, ymin, xmax, ymax = polygon.bounds
     h = max(pitch, sqrt((xmax - xmin) * (ymax - ymin) / 30000), max(xmax - xmin, ymax - ymin) / 30000)
     boundary = sh.get_rings(sh.segmentize(polygon, h))
@@ -27,11 +31,21 @@ def triangulate(polygon, pitch, contacts):
     x, y = np.meshgrid(np.arange(xmin + h / 2, xmax, h), np.arange(ymin + h / 2, ymax, h))
     keep = sh.contains_xy(polygon, x, y)
     interior = np.column_stack((x[keep], y[keep]))
+
+    def outside(free):
+        if clear is None or not len(free) or not len(contacts):
+            return free
+        near = cKDTree(contacts).sparse_distance_matrix(cKDTree(free), clear.max(), output_type="coo_matrix")
+        inside = np.zeros(len(free), bool)
+        inside[near.col[near.data < clear[near.row]]] = True
+        return free[~inside]
+
+    given = np.vstack((xy, contacts) if seeds is None else (xy, contacts, outside(seeds)))
     if len(interior):
-        near = cKDTree(np.vstack((xy, contacts))).query(interior)[0]
-        interior = interior[near > h * 0.22]
-    fixed = np.vstack((xy, contacts, interior))
-    extra = rings(polygon, h, fixed)
+        near = cKDTree(given).query(interior)[0]
+        interior = outside(interior[near > h * 0.22])
+    fixed = np.vstack((given, interior))
+    extra = outside(rings(polygon, h, fixed))
     points, ids = np.unique(np.vstack((fixed, extra)).round(12), axis=0, return_inverse=True)
     pins = ids[len(xy) : len(xy) + len(contacts)]
     edges = np.column_stack((ids[start], ids[start + 1]))
@@ -95,6 +109,152 @@ def triangulate(polygon, pitch, contacts):
     return points, faces, area, pins
 
 
+def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
+    """Series squares and self-term edges of every contact, matched to the radial field of its land.
+
+    The discrete problem on the rings around a land is solved with the outer ring held at the
+    potential of a line source in an unbounded sheet, -ln(distance / land) / (2 pi), plus that
+    of its mirror image in the nearest copper edge. The land then sits at minus its series
+    squares, which is Peaceman's equivalent radius for an arbitrary stencil. Where that is
+    negative the mesh puts the land too high by v squares. With k the row of the land in the
+    stiffness matrix K and W its diagonal, K + v / (1 - v W) k k^T lowers the potential of the
+    land under its own current by exactly v and leaves every other entry of the inverse as it
+    is (Sherman-Morrison with K^-1 k a unit vector), so a land stays plain copper for the
+    current of other contacts. Next to a straight edge the patch is that of a half plane. At
+    any other edge, and at a land of several vertices, it stops with the first ring that
+    touches, which is where one mirror image still describes the field.
+
+    `weights` are those of solid copper and `fill` the conductance around every land relative
+    to it. Returns the squares, the extra edges and the vertices the patches cover.
+    """
+    n, count = len(points), len(pins)
+    squares, surplus, total = np.zeros(count), np.zeros(count), np.ones(count)
+    if not count:
+        none = np.empty(0, int)
+        return squares, (none, none, squares), np.zeros(n, bool)
+    owner, lands_at = np.full(n, -1), np.zeros(n, int)
+    for index, row in enumerate(tied):
+        owner[row] = index
+        lands_at[row] += 1
+    half = sparse.csr_matrix((weights, (a, b)), shape=(n, n))
+    w = (half + half.T).tocsr()
+    w.eliminate_zeros()
+    keys = np.minimum(a, b).astype(np.int64) * n + np.maximum(a, b)
+    edge, sides = np.unique(keys, return_counts=True)
+    tail, head = edge[sides == 1] // n, edge[sides == 1] % n
+    rim = np.zeros(n, bool)
+    rim[tail] = rim[head] = True
+    # The nearest point of the copper edge, among the edges with the closest midpoints.
+    centre, tail, span = points[pins][:, None], points[tail], points[head] - points[tail]
+    near = cKDTree(tail + span / 2).query(points[pins], k=min(8, len(tail)))[1].reshape(count, -1)
+    along = ((centre - tail[near]) * span[near]).sum(axis=2) / (span[near] ** 2).sum(axis=2)
+    foot = tail[near] + np.clip(along, 0, 1)[..., None] * span[near]
+    best = np.arange(count), np.linalg.norm(foot - centre, axis=2).argmin(axis=1)
+    foot, tangent = foot[best], span[near[best]] / np.linalg.norm(span[near[best]], axis=1)[:, None]
+    mirror = 2 * foot - points[pins]
+    # A land that straddles the edge is half a land on the edge of a half plane.
+    reach = np.maximum(np.linalg.norm(mirror - points[pins], axis=1), lands)
+    # Overlapping lands are one conductor. They are tied and get no correction.
+    clean = np.array([np.all(lands_at[row] == 1) for row in tied], bool)
+    cluster = np.flatnonzero((owner >= 0) & clean[owner])
+    level = sparse.csr_matrix((np.ones(len(cluster), bool), (cluster, owner[cluster])), shape=(n, count))
+    wide = np.array([len(row) > 1 for row in tied], bool)
+    link = w.astype(bool)
+    seen, shells = level, [level.tocoo()]
+    for _ in range(rings):
+        level = (link @ level).astype(bool) > seen
+        seen = (seen + level).astype(bool)
+        shells.append(level.tocoo())
+    vertex = np.concatenate([shell.row for shell in shells])
+    land = np.concatenate([shell.col for shell in shells])
+    ring = np.repeat(np.arange(rings + 1), [shell.nnz for shell in shells])
+    # One image holds while the edge stays within 20 degrees of the line of its nearest part,
+    # seen from the foot, and no copper lies behind that line.
+    offset = points[vertex] - foot[land]
+    off = tangent[land, 0] * offset[:, 1] - tangent[land, 1] * offset[:, 0]
+    inward = points[pins] - foot
+    behind = -off * np.sign(tangent[:, 0] * inward[:, 1] - tangent[:, 1] * inward[:, 0])[land]
+    slack = 0.36 * np.linalg.norm(offset, axis=1) + 1e-9
+    astray = (rim[vertex] & (abs(off) > slack)) | (behind > slack)
+    crowded = (ring > 0) & (owner[vertex] >= 0) & wide[owner[vertex]]
+    depth = np.zeros(count, int)
+    np.maximum.at(depth, land, ring)
+    clean &= depth > 0
+    np.minimum.at(depth, land[astray], np.maximum(ring[astray] - 1, 1))
+    np.minimum.at(depth, land[crowded], ring[crowded])
+    keep = clean[land] & (ring <= depth[land])
+    vertex, land, ring = vertex[keep], land[keep], ring[keep]
+    covered = np.zeros(n, bool)
+    covered[vertex[ring < depth[land]]] = True
+    covered[owner >= 0] = True
+    # Local numbering of a patch: the land is 0, then its other vertices in sorted order.
+    away = ring > 0
+    order = np.lexsort((vertex[away], land[away]))
+    far_vertex, far_land, far_ring = vertex[away][order], land[away][order], ring[away][order]
+    lookup = far_land.astype(np.int64) * n + far_vertex
+    start = np.searchsorted(far_land, np.arange(count + 1))
+    local = 1 + np.arange(len(lookup)) - start[far_land]
+    inner = far_ring < depth[far_land]
+    row_vertex = np.r_[vertex[~away], far_vertex[inner]]
+    row_land = np.r_[land[~away], far_land[inner]]
+    row_local = np.r_[np.zeros((~away).sum(), int), local[inner]]
+    spans = np.diff(w.indptr)[row_vertex]
+    at = np.arange(spans.sum()) - np.repeat(np.cumsum(spans) - spans, spans) + np.repeat(w.indptr[row_vertex], spans)
+    to, conductance = w.indices[at], w.data[at]
+    of, i = np.repeat(row_land, spans), np.repeat(row_local, spans)
+    j = np.where(owner[to] == of, 0, 1 + np.searchsorted(lookup, of.astype(np.int64) * n + to) - start[of])
+    size = np.diff(start) + 1
+    radius = np.linalg.norm(points[far_vertex] - points[pins[far_land]], axis=1) / lands[far_land]
+    image = np.linalg.norm(points[far_vertex] - mirror[far_land], axis=1) / reach[far_land]
+    held = -(np.log(np.maximum(radius, 1e-300)) + np.log(np.maximum(image, 0.5))) / (2 * pi)
+    todo = np.flatnonzero(clean)
+    # Dense patches in batches of bounded memory.
+    while len(todo):
+        m = int(size[todo[0]])
+        batch = todo[: max(1, 2**22 // m**2)]
+        batch = batch[size[batch] <= 2 * m] if size[batch].max() > 2 * m else batch
+        todo = np.setdiff1d(todo, batch, assume_unique=True)
+        m = int(size[batch].max())
+        slot = np.full(count, -1)
+        slot[batch] = np.arange(len(batch))
+        use = slot[of] >= 0
+        flat = (slot[of[use]] * m + i[use]) * m
+        matrix = (
+            np.bincount(flat + i[use], conductance[use], minlength=len(batch) * m * m)
+            - np.bincount(flat + j[use], conductance[use], minlength=len(batch) * m * m)
+        ).reshape(len(batch), m, m)
+        total[batch] = matrix[:, 0, 0]
+        rhs = np.zeros((len(batch), m))
+        rhs[:, 0] = 1.0
+        fixed = np.ones((len(batch), m), bool)
+        fixed[:, 0] = False
+        edge_ring = (slot[far_land] >= 0) & inner
+        fixed[slot[far_land[edge_ring]], local[edge_ring]] = False
+        outer = (slot[far_land] >= 0) & ~inner
+        rhs[slot[far_land[outer]], local[outer]] = held[outer]
+        rows, cols = np.nonzero(fixed)
+        matrix[rows, cols, cols] = 1.0
+        value = np.linalg.solve(matrix, rhs[..., None])[:, 0, 0]
+        squares[batch] = np.maximum(-value, 0.0)
+        surplus[batch] = np.maximum(value, 0.0)
+    squares = squares / fill
+    # shortcut: the surplus is capped where the land nearly fills its star, exact below 0.9 / W
+    surplus = np.minimum(surplus, 0.9 / total)
+    beta = fill * surplus / (1 - surplus * total)
+    leaving = (i == 0) & (j > 0) & (beta[of] > 0)
+    pair, group = np.unique(of[leaving].astype(np.int64) * n + to[leaving], return_inverse=True)
+    weight = np.bincount(group, conductance[leaving], minlength=len(pair))
+    well, outside = pair // n, pair % n
+    first = np.searchsorted(well, np.arange(count + 1))
+    extra = [(pins[well], outside, beta[well] * total[well] * weight)]
+    for index in np.flatnonzero(np.diff(first)):
+        nodes, shares = outside[first[index] : first[index + 1]], weight[first[index] : first[index + 1]]
+        p, q = np.triu_indices(len(nodes), 1)
+        extra.append((nodes[p], nodes[q], -beta[index] * shares[p] * shares[q]))
+    extra = tuple(np.concatenate(column) for column in zip(*extra))
+    return squares, extra, covered
+
+
 def patches(xy, count):
     """Spatial partitions for the voltage and current exchange with the return network."""
 
@@ -142,7 +302,13 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
             or not sh.intersects_xy(outline, *all_xy[inside].T).all()
         ):
             outline = poly
-        points, faces, areas, pins = triangulate(outline, pitch, all_xy[inside])
+        # The logarithmic singularity of a 2-D injection is cut off at the contact land.
+        lands = np.array([graph.drills.get(node, 40e-6) for node in all_pins[inside]])
+        seeds = None if graph.seeds is None else graph.seeds.get(len(graph.meshes))
+        if graph.seeds is None:
+            points, faces, areas, pins = triangulate(outline, pitch, all_xy[inside])
+        else:
+            points, faces, areas, pins = triangulate(outline, pitch, all_xy[inside], seeds, 1.25 * lands)
         graph.cells += len(faces)
         first = len(graph.parent)
         graph.parent.extend(range(first, first + len(points)))
@@ -157,6 +323,7 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
         cot = -(e * np.roll(e, 1, axis=1)).sum(axis=2) / (4 * areas[:, None])
         ia = np.roll(faces, -1, axis=1).ravel()
         ib = np.roll(faces, 1, axis=1).ravel()
+        solid = cot.ravel().copy()
         # Keep the local conducting area and account for disk polarization in skin loss.
         cot *= fraction[:, None]
         # Local plane-pair voltage is relative to the facing sheet. GND carries the residual current.
@@ -172,20 +339,26 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
             graph.tri_edges.append((key, ids[ia], ids[ib], cot.ravel() / r))
         else:
             graph.edges[key].extend(zip(ids[ia], ids[ib], cot.ravel() / r))
-        # The logarithmic singularity of a 2-D injection is cut off at the contact land.
-        contacts = [(node, p) for node, p in zip(all_pins[inside], pins) if node in graph.drills]
-        if contacts:
-            site = np.array([p for _, p in contacts])
-            sizes = [graph.drills[node] for node, _ in contacts]
-            for p, row in zip(site, cKDTree(points).query_ball_point(points[site], sizes)):
+        tied = cKDTree(points).query_ball_point(points[pins], lands) if len(pins) else []
+        for node, p, land, row in zip(all_pins[inside], pins, lands, tied):
+            if node in graph.drills or graph.seeds is not None:
                 for q in row:
                     if p != q:
                         graph.tie(int(ids[p]), int(ids[q]))
-        for node, p in zip(all_pins[inside], pins):
-            radius = sqrt(mass[p] / pi)
-            contact = graph.drills.get(node, 40e-6)
-            squares = log(max(1.0, 0.35 * radius / contact)) / (2 * pi)
-            graph.copper(node, int(ids[p]), r * squares, ell * squares, skin)
+        if graph.seeds is None:
+            squares = [
+                log(max(1.0, 0.35 * sqrt(mass[p] / pi) / land)) / (2 * pi) for p, land in zip(pins, lands)
+            ]
+        else:
+            star = [np.bincount(np.r_[ia, ib], np.tile(w, 2), len(points))[pins] for w in (cot.ravel(), solid)]
+            squares, extra, covered = wells(points, ia, ib, solid, pins, lands, tied, star[0] / star[1])
+            if graph.is_ground:
+                graph.tri_edges.append((key, ids[extra[0]], ids[extra[1]], extra[2] / r))
+            else:
+                graph.edges[key].extend(zip(ids[extra[0]], ids[extra[1]], extra[2] / r))
+            graph.meshes.append((points, faces, cot, fraction, ids, key, r, covered[faces].any(axis=1)))
+        for node, p, count in zip(all_pins[inside], pins, squares):
+            graph.copper(node, int(ids[p]), r * count, ell * count, skin)
         if graph.is_ground:
             continue
         weight = mass / shape.area

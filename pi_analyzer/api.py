@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import os
 import tempfile
 from concurrent.futures import ProcessPoolExecutor
@@ -12,8 +13,10 @@ import numpy as np
 import psutil
 
 from . import __version__
+from .adapt import MODES
 from .circuits import read_circuits
 from .layout import read_layout
+from .reduce import watch
 from .solver import solve
 
 
@@ -79,11 +82,23 @@ def analyze(
     z0=None,
     backend="auto",
     workers=0,
+    mesh="adaptive",
+    peaks=False,
     progress=lambda percent, text: None,
     cancelled=lambda: False,
 ):
+    """Multiport Z and S of the power network in `path`.
+
+    `mesh` is "uniform" (the 0.3 mesh and contact rule), "adaptive" or "fine". With `peaks`,
+    frequencies are added where a resonance peak is narrower than the spacing of
+    `frequencies`, so `Result.frequencies` can hold more points than were asked for.
+    """
+    halt = None
+
     def check():
         if cancelled():
+            if halt is not None:
+                halt.set()
             raise InterruptedError("해석을 취소했습니다.")
 
     def update(percent, text):
@@ -94,6 +109,8 @@ def analyze(
     hz = np.array(frequencies, dtype=float, copy=True)
     if backend not in ("auto", "cpu", "cuda") or not isinstance(workers, int) or not 0 <= workers <= 128:
         raise ValueError("연산 장치 또는 CPU 작업 수 확인 필요")
+    if mesh not in MODES:
+        raise ValueError("메시 방식 확인 필요 · uniform, adaptive, fine")
     update(1, "회로 및 포트 읽기")
     stamp = path.stat()
     c = read_circuits(path)
@@ -102,11 +119,15 @@ def analyze(
     update(5, "도면 읽기")
     cpus = workers or psutil.cpu_count(logical=False) or os.cpu_count() or 1
     limit = min(cpus, 61, max(1, psutil.virtual_memory().available // (512 * 1024**2)))
-    pool = ProcessPoolExecutor(limit) if limit > 1 and stamp.st_size > 8 * 1024**2 else None
+    pool = None
+    if limit > 1 and stamp.st_size > 8 * 1024**2:
+        context = multiprocessing.get_context()
+        halt = context.Event()
+        pool = ProcessPoolExecutor(limit, mp_context=context, initializer=watch, initargs=(halt,))
     try:
         board = read_layout(path, c, update, pool)
         update(27, "평면 정전용량 및 결합 추출")
-        z, s, warnings, details = solve(board, c, hz, z0, backend, cpus, update, check, pool)
+        z, s, warnings, details = solve(board, c, hz, z0, backend, cpus, update, check, pool, mesh)
     except (KeyError, IndexError) as exc:
         raise ValueError(f"필수 도체 정보 누락 · {exc}") from exc
     finally:
