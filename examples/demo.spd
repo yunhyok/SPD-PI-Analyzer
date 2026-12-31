@@ -1,0 +1,96 @@
+Title Two-rail power distribution network - synthetic example, SI dimensions
+.Package $Board
+.Shape Return
+Box1::GND+ 0mm 0mm 40mm 26mm
+.EndShape
+.Shape Core
+Box2::VCORE+ 1mm 1mm 38mm 24mm
+Circle1::VCORE- 17mm 12mm 1mm
+.EndShape
+.Shape IO
+Box3::VIO+ 1mm 4mm 33mm 18mm
+.EndShape
+.Shape Back
+Box4::GND+ 0mm 0mm 40mm 26mm
+.EndShape
+Signal$Top Thickness = 35u Material = Cu Width = 0.2mm
+Medium$A Thickness = 90u Material = FR4
+Signal$L2 Thickness = 18u Material = Cu Width = 0.2mm
+Patch1 Shape = Return Layer = Signal$L2
+Medium$B Thickness = 75u Material = FR4
+Signal$L3 Thickness = 18u Material = Cu Width = 0.2mm
+Patch2 Shape = Core Layer = Signal$L3
+Medium$C Thickness = 450u Material = FR4
+Signal$L4 Thickness = 18u Material = Cu Width = 0.2mm
+Patch3 Shape = IO Layer = Signal$L4
+Medium$D Thickness = 90u Material = FR4
+Signal$Bottom Thickness = 35u Material = Cu Width = 0.2mm
+Patch4 Shape = Back Layer = Signal$Bottom
+.PadStackDef MicroVia 75u 50u Material = Cu
+.EndPadStackDef
+Node1!!1::VCORE X = 7mm Y = 12mm Layer = Signal$Top
+Node2!!1::VCORE X = 32mm Y = 15mm Layer = Signal$Top
+Node3!!1::VIO X = 20mm Y = 13mm Layer = Signal$Top
+Node4!!2::GND X = 7mm Y = 13mm Layer = Signal$Top
+Node5!!2::GND X = 32mm Y = 16mm Layer = Signal$Top
+Node6!!2::GND X = 20mm Y = 14mm Layer = Signal$Top
+Node7::VCORE X = 7mm Y = 12mm Layer = Signal$L3
+Node8::VCORE X = 32mm Y = 15mm Layer = Signal$L3
+Node9::VIO X = 20mm Y = 13mm Layer = Signal$L4
+Via1::VCORE UpperNode = Node1!!1 LowerNode = Node7 PadStack = MicroVia
+Via2::VCORE UpperNode = Node2!!1 LowerNode = Node8 PadStack = MicroVia
+Via3::VIO UpperNode = Node3!!1 LowerNode = Node9 PadStack = MicroVia
+Node10!!1::VCORE X = 8mm Y = 8mm Layer = Signal$Top
+Node11!!2::GND X = 9mm Y = 8mm Layer = Signal$Top
+Node12!!1::VCORE X = 29mm Y = 17mm Layer = Signal$Top
+Node13!!2::GND X = 30mm Y = 17mm Layer = Signal$Top
+Node14!!1::VIO X = 16mm Y = 18mm Layer = Signal$Top
+Node15!!2::GND X = 17mm Y = 18mm Layer = Signal$Top
+Node16::VCORE X = 8mm Y = 8mm Layer = Signal$L3
+Node17::VCORE X = 29mm Y = 17mm Layer = Signal$L3
+Node18::VIO X = 16mm Y = 18mm Layer = Signal$L4
+Via4::VCORE UpperNode = Node10!!1 LowerNode = Node16 PadStack = MicroVia
+Via5::VCORE UpperNode = Node12!!1 LowerNode = Node17 PadStack = MicroVia
+Via6::VIO UpperNode = Node14!!1 LowerNode = Node18 PadStack = MicroVia
+.EndPackage
+.Material
+.MetalModel Cu
+20 5.8e7
+.EndMetalModel
+.DielectricModel FR4
+1000 4.1 0.014
+.EndDielectricModel
+.EndMaterial
+.PartialCkt Bypass ExtNode = 1 2
+C1 1 n1 100n
+L1 n1 n2 0.28n
+R1 n2 2 15m
+.EndPartialCkt
+.PartialCkt Bulk ExtNode = 1 2
+C1 1 n1 4.7u
+L1 n1 n2 0.48n
+R1 n2 2 8m
+.EndPartialCkt
+.Connect C1 Bypass Usage = 0b1000
+1 $Board.Node10!!1::VCORE
+2 $Board.Node11!!2::GND
+.EndC
+.Connect C2 Bulk Usage = 0b1000
+1 $Board.Node12!!1::VCORE
+2 $Board.Node13!!2::GND
+.EndC
+.Connect C3 Bypass Usage = 0b1000
+1 $Board.Node14!!1::VIO
+2 $Board.Node15!!2::GND
+.EndC
+.FrequencySweep 10kHz 1GHz 60 Log
+.ReferenceImpedance2 = 1
+.Port
+Port1_CPU::VCORE PositiveTerminal $Board.Node1!!1::VCORE
++ NegativeTerminal $Board.Node4!!2::GND
+Port2_MEMORY::VCORE PositiveTerminal $Board.Node2!!1::VCORE
++ NegativeTerminal $Board.Node5!!2::GND
+Port3_IO::VIO PositiveTerminal $Board.Node3!!1::VIO
++ NegativeTerminal $Board.Node6!!2::GND
+.EndPort
+.End

@@ -1,0 +1,27 @@
+SPD PI Analyzer for Windows x64
+
+Qt 6.12.1, PySide6-Essentials 6.12.1 and Shiboken6 6.12.1
+Copyright The Qt Company Ltd. and contributors.
+These dynamically linked libraries are used under GNU LGPL v3.
+See LGPL-3.0-only.txt and GPL-3.0-only.txt. You may replace these libraries,
+relink the application, and reverse engineer it to debug library modifications.
+Unmodified Qt libraries are distributed as separate files in _internal.
+Source and build information for the corresponding versions are available at
+https://download.qt.io/archive/qt/6.12/6.12.1/submodules/
+https://github.com/qt/qtbase/tree/v6.12.1
+https://github.com/qt/qtsvg/tree/v6.12.1
+https://github.com/qt/qtimageformats/tree/v6.12.1
+https://github.com/qtproject/pyside-pyside-setup/tree/v6.12.1
+https://doc.qt.io/qtforpython-6/gettingstarted/building_from_source/index.html
+https://doc.qt.io/qt-6/licenses-used-in-qt.html
+
+Python 3.12.10 by the Python Software Foundation and contributors.
+See Python.txt and the subfolders for additional licenses and notices.
+NumPy and SciPy include OpenBLAS and runtime components.
+Shapely includes GEOS. See shapely/LICENSE_GEOS and https://libgeos.org/.
+Additional packages include pyqtgraph, psutil, threadpoolctl and colorama.
+PyInstaller bootloader license and exception are included under pyinstaller.
+The Python and Qt binaries include Microsoft runtime components.
+Optional acceleration uses the system's NVIDIA driver. The bundled kernel
+is built from pi_analyzer/solve.cu. No NVIDIA driver or toolkit is bundled.
+All product names and trademarks belong to their respective owners.
