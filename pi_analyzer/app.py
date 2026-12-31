@@ -1,5 +1,7 @@
 """Windows desktop front end. File access and analysis stay off the GUI thread."""
 
+import ctypes as ct
+import errno
 import re
 import sys
 import threading
@@ -7,14 +9,13 @@ import time
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QSize, QStandardPaths, Qt, QThread, Signal, Slot
+from PySide6.QtCore import QEvent, QSize, QStandardPaths, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QFrame,
@@ -35,8 +36,9 @@ from PySide6.QtWidgets import (
 )
 
 from . import __version__, api
+from .adapt import MODES
 from .plot import Responses, frequency
-from .theme import apply_theme, button, label, row
+from .theme import Impedance, apply_theme, button, label, row
 
 LIMITS = "전원면·GND 2.5D 메시와 분포 RLC 근사 해석입니다. 고주파 공진 위치와 피크 높이를 확인하세요."
 
@@ -50,6 +52,39 @@ def hertz(text):
         if 0 < value <= 1e12:
             return value
     raise ValueError("0보다 크고 1 THz 이하인 주파수를 입력하세요. 예) 100 kHz, 1M, 2.5 GHz, 1e8")
+
+
+def duration(seconds, digits=1):
+    minutes, rest = divmod(int(seconds), 60)
+    return f"{minutes}분 {rest:02d}초" if minutes else f"{seconds:.{digits}f}초"
+
+
+def explain(exc):
+    """Text of a failed job. The operating system and numpy word theirs in English."""
+    system = isinstance(exc, OSError)
+    # Windows reports exhausted memory and an exhausted page file as 8, 14 and 1455.
+    if isinstance(exc, MemoryError) or (
+        system and (exc.errno == errno.ENOMEM or getattr(exc, "winerror", None) in (8, 14, 1455))
+    ):
+        return "메모리가 부족합니다. 해석점 수나 메시 수렴 단계를 낮추거나 다른 프로그램을 닫고 다시 실행하세요."
+    # Only an error that names a file is about one. A worker that cannot start names none.
+    if system and (exc.filename2 or exc.filename):
+        reason = (
+            "파일 또는 폴더를 찾을 수 없습니다. 이동·삭제 여부를 확인하세요."
+            if isinstance(exc, FileNotFoundError)
+            else "파일을 읽거나 쓸 수 없습니다. 권한, 저장 공간, 다른 프로그램의 사용 여부를 확인하세요."
+        )
+        return f"{reason}\n{exc.filename2 or exc.filename}"
+    return str(exc) or type(exc).__name__
+
+
+def cuda_driver():
+    """Whether the driver library that pi_analyzer.cuda loads is there. Opens no device."""
+    try:
+        ct.WinDLL("nvcuda.dll", winmode=0x800)
+    except (AttributeError, OSError):
+        return False
+    return True
 
 
 class Job(QThread):
@@ -80,11 +115,6 @@ class Filename(QLabel):
         super().resizeEvent(event)
 
 
-class Impedance(QDoubleSpinBox):
-    def textFromValue(self, value):
-        return self.locale().toString(value, "g", 10)
-
-
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -100,12 +130,31 @@ class MainWindow(QMainWindow):
         self._workspace()
         self.progress = QProgressBar()
         self.progress.setFixedWidth(158)
+        self.elapsed = label("", "muted")
+        self.statusBar().addPermanentWidget(self.elapsed)
         self.statusBar().addPermanentWidget(self.progress)
         self.progress.hide()
+        # The worker can be silent for many seconds. This clock still moves.
+        self.clock = QTimer(self, interval=1000, timeout=self._tick)
         self.statusBar().showMessage("파일 읽기와 해석, 저장을 이 PC에서 처리합니다.")
         self._enable()
+        # Below this the port names and the chart are too small to read. The layout sets the width.
+        self.setMinimumHeight(560)
         size = self.screen().availableGeometry().size()
         self.resize(min(1360, round(size.width() * 0.94)), min(860, round(size.height() * 0.91)))
+
+    def event(self, event):
+        # Menus send an empty status tip, which would erase the completion and save messages.
+        if event.type() == QEvent.Type.StatusTip and not event.tip():
+            return True
+        return super().event(event)
+
+    def eventFilter(self, field, event):
+        # The wheel belongs to the panel under the pointer unless the setting is being edited.
+        if event.type() == QEvent.Type.Wheel and not field.hasFocus():
+            event.ignore()
+            return True
+        return super().eventFilter(field, event)
 
     def _menus(self):
         def action(menu, title, shortcut, fn):
@@ -122,7 +171,9 @@ class MainWindow(QMainWindow):
         files.addSeparator()
         action(files, "종료", "Alt+F4", self.close)
         analysis = self.menuBar().addMenu("해석(&A)")
-        self.solve_action = action(analysis, "해석 실행", "Ctrl+Return", self.run_analysis)
+        self.solve_action = action(analysis, "해석 실행", "Ctrl+Enter", self.run_analysis)
+        # Enter is the keypad key. Return is the one on the main block.
+        self.solve_action.setShortcuts([QKeySequence("Ctrl+Enter"), QKeySequence("Ctrl+Return")])
         self.cancel_action = action(analysis, "해석 취소", "Esc", self.cancel)
         self.find_action = action(
             analysis, "포트 검색", "Ctrl+F", lambda: self.responses.search.setFocus()
@@ -130,6 +181,12 @@ class MainWindow(QMainWindow):
         self.details_action = action(analysis, "해석 정보", "Ctrl+I", self.details)
         help_menu = self.menuBar().addMenu("도움말(&H)")
         action(help_menu, "사용 방법", "F1", self._help)
+        # Next to the results at no cost in height. The welcome page has its own copy.
+        caution = label(LIMITS, "muted")
+        caution.setContentsMargins(0, 5, 10, 5)
+        caution.hide()
+        self.menuBar().setCornerWidget(caution)
+        self.pages.currentChanged.connect(lambda page: caution.setVisible(page == 1))
 
     def _welcome(self):
         home = QWidget()
@@ -193,6 +250,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(splitter, 1)
         self._settings(splitter)
         self.responses = Responses()
+        for field in (self.responses.mode, self.responses.source, self.responses.target):
+            # By default the wheel itself gives focus, and the filter then lets it through.
+            field.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            field.installEventFilter(self)
         splitter.addWidget(self.responses)
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([282, 950])
@@ -201,7 +262,7 @@ class MainWindow(QMainWindow):
     def _settings(self, splitter):
         scroller = QScrollArea()
         scroller.setWidgetResizable(True)
-        scroller.setMinimumWidth(265)
+        scroller.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         panel = QFrame()
         panel.setObjectName("panel")
         scroller.setWidget(panel)
@@ -220,6 +281,7 @@ class MainWindow(QMainWindow):
             field.textChanged.connect(self._enable)
         self.scale = QComboBox()
         self.scale.addItems(["로그", "선형"])
+        self.scale.setToolTip("주파수 간격")
         self.scale.currentIndexChanged.connect(self._enable)
         self.points = QSpinBox()
         self.points.setRange(2, 10001)
@@ -227,10 +289,28 @@ class MainWindow(QMainWindow):
         self.z0 = Impedance()
         self.z0.setDecimals(12)
         self.z0.setRange(0.001, 10000)
+        # A fixed step of 1 would leave 1 Ω for the 0.001 Ω minimum in one click.
+        self.z0.setStepType(Impedance.StepType.AdaptiveDecimalStepType)
         self.z0.valueChanged.connect(self._enable)
+        self.mesh = QComboBox()
+        for mode, rule in MODES.items():
+            self.mesh.addItem("세분화 없음" if rule is None else f"변화 {100 * rule[0]:g}% 이내", mode)
+        self.mesh.setCurrentIndex(self.mesh.findData("adaptive"))
+        self.mesh.setToolTip(
+            "포트 임피던스 변화가 이 값 이내가 될 때까지 메시 세분 · 측정이나 기준 해석 대비 정확도 아님"
+        )
+        self.mesh.currentIndexChanged.connect(self._enable)
         self.backend = QComboBox()
         self.backend.addItems(["자동", "CPU", "CUDA"])
         self.backend.setToolTip("CUDA 연산에는 호환 NVIDIA GPU와 드라이버가 필요합니다.")
+        if not cuda_driver():
+            # Offered without a driver, it fails only after the run has started.
+            self.backend.setItemText(2, "CUDA · 드라이버 없음")
+            self.backend.model().item(2).setEnabled(False)
+            # The longer text must not widen the panel. The form stretches the box to fit it.
+            self.backend.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
         self.workers = QSpinBox()
         self.workers.setRange(0, 128)
         self.workers.setSpecialValueText("자동")
@@ -241,11 +321,13 @@ class MainWindow(QMainWindow):
             group.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
             group.setVerticalSpacing(9)
             group.setHorizontalSpacing(10)
-            for title, field in fields:
-                field.setAccessibleName(title)
-                field.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-                field.setMinimumHeight(30)
-                group.addRow(title, field)
+            for title, *row_fields in fields:
+                for field in row_fields:
+                    field.setAccessibleName(title)
+                    field.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+                    field.setMinimumHeight(30)
+                    field.installEventFilter(self)
+                group.addRow(title, row(*row_fields))
             side.addLayout(group)
 
         self.controls = (
@@ -254,6 +336,7 @@ class MainWindow(QMainWindow):
             self.scale,
             self.points,
             self.z0,
+            self.mesh,
             self.backend,
             self.workers,
             self.reset_button,
@@ -262,11 +345,12 @@ class MainWindow(QMainWindow):
             [
                 ("시작 주파수", self.start),
                 ("종료 주파수", self.stop),
-                ("주파수 간격", self.scale),
-                ("해석점 수", self.points),
+                ("해석점 수", self.points, self.scale),
                 ("기준 Z₀ (Ω)", self.z0),
+                ("메시 수렴", self.mesh),
             ]
         )
+        self.scale.setAccessibleName("주파수 간격")
         rule = QFrame()
         rule.setObjectName("rule")
         rule.setFixedHeight(1)
@@ -285,21 +369,41 @@ class MainWindow(QMainWindow):
         self.compute.hide()
         side.addWidget(self.compute)
         side.addStretch()
-        note = label(LIMITS, "muted")
-        note.setWordWrap(True)
-        side.addWidget(note)
         self.info_button = button("해석 정보", self.details)
         self.info_button.setToolTip("입력 정보, 계산 내역 및 주의 사항 · Ctrl+I")
         side.addWidget(self.info_button)
+        # Room for the vertical scroll bar in any font, or a short window gets a horizontal one too.
+        bar = scroller.verticalScrollBar().sizeHint().width()
+        scroller.setMinimumWidth(max(265, panel.minimumSizeHint().width() + bar))
 
     def _settings_key(self):
+        def parsed(text):
+            try:
+                return hertz(text)
+            except ValueError:
+                return text
+
         return (
-            self.start.text(),
-            self.stop.text(),
+            parsed(self.start.text()),
+            parsed(self.stop.text()),
             self.points.value(),
             self.scale.currentIndex(),
+            self.mesh.currentData(),
             self.z0.value(),
         )
+
+    def _rereference(self):
+        """Convert S from the kept Z when only the reference impedance differs. True when it did."""
+        r, key = self.result, self._settings_key()
+        # shortcut: converted on the GUI thread, so a large result still needs a run, use a Job if missed
+        if key[:-1] != self.last_settings[:-1] or len(r.frequencies) * len(r.names) ** 3 >= 5e7:
+            return False
+        eye = np.eye(len(r.names)) * key[-1]
+        self.result = type(r)(**{**vars(r), "s": np.linalg.solve(r.z + eye, r.z - eye), "z0": key[-1]})
+        self.last_settings = key
+        self.responses.result = self.result
+        self.responses._update()
+        return True
 
     def _enable(self):
         idle = self.job is None
@@ -307,6 +411,8 @@ class MainWindow(QMainWindow):
         solving = not idle and self.job.cancellable
         cancel = solving and not self.job.stop.is_set()
         stale = self.result is not None and self.last_settings != self._settings_key()
+        # A new reference impedance alone is no reason to analyze again.
+        stale = stale and not self._rereference()
         for item in (
             self.open_action,
             self.demo_action,
@@ -329,6 +435,7 @@ class MainWindow(QMainWindow):
         self.go.setVisible(not solving)
         self.cancel_button.setVisible(solving)
         self.cancel_button.setEnabled(cancel)
+        self.cancel_button.setText("취소하는 중…" if solving and not cancel else "해석 취소  ·  Esc")
         self.cancel_action.setEnabled(cancel)
         if self.info is not None:
             if stale:
@@ -353,7 +460,12 @@ class MainWindow(QMainWindow):
         self.progress.setRange(0, 0)
         self.progress.show()
         self.statusBar().showMessage(message)
+        self.started = time.monotonic()
+        self.clock.start()
         self.job.start()
+
+    def _tick(self):
+        self.elapsed.setText(f"경과 {duration(round(time.monotonic() - self.started), 0)}")
 
     @Slot(int, str)
     def _progress(self, value, message):
@@ -361,20 +473,24 @@ class MainWindow(QMainWindow):
             self.progress.setRange(0, 100)
             self.progress.setValue(value)
             self.statusBar().showMessage(message)
+            self.responses.waiting(message)
 
     @Slot()
     def _finish(self):
         job = self.job
         self.job = None
+        self.clock.stop()
+        self.elapsed.clear()
         self.progress.hide()
         job.deleteLater()
         if self.closing:
             self.close()
             return
+        self.responses.waiting()
         if job.stop.is_set() or isinstance(job.error, InterruptedError):
             self.statusBar().showMessage("해석을 취소했습니다.")
         elif job.error is not None:
-            self._error(str(job.error) or type(job.error).__name__)
+            self._error(explain(job.error))
         else:
             job.done(job.value)
         self._enable()
@@ -473,8 +589,8 @@ class MainWindow(QMainWindow):
         frequencies = sweep(start, stop, self.points.value())
         backend = ("auto", "cpu", "cuda")[self.backend.currentIndex()]
         path, workers, z0 = self.path, self.workers.value(), self.z0.value()
+        mesh, level = self.mesh.currentData(), self.mesh.currentText()
         settings = self._settings_key()
-        started = time.monotonic()
 
         def solve(job):
             return api.analyze(
@@ -483,6 +599,8 @@ class MainWindow(QMainWindow):
                 z0=z0,
                 backend=backend,
                 workers=workers,
+                mesh=mesh,
+                peaks=True,
                 progress=job.progress.emit,
                 cancelled=job.stop.is_set,
             )
@@ -490,11 +608,13 @@ class MainWindow(QMainWindow):
         def done(result):
             self.result = result
             self.last_settings = settings
+            self.ran = time.monotonic() - self.started, log, len(frequencies), level
             self.responses.set_result(result, log)
             self._notes()
+            # The core may have added frequencies at narrow peaks, so the result says what was solved.
+            f = result.frequencies
             self.statusBar().showMessage(
-                f"해석 완료 · {time.monotonic() - started:.1f}초 · {frequency(frequencies[0])} – "
-                f"{frequency(frequencies[-1])} · 전체 S 행렬을 저장할 수 있습니다."
+                f"해석 완료 · {duration(self.ran[0])} · {frequency(f[0])} – {frequency(f[-1])} · {len(f)}개 주파수"
             )
 
         self._run("해석 준비 중…", solve, done, cancellable=True)
@@ -532,9 +652,18 @@ class MainWindow(QMainWindow):
             != QMessageBox.StandardButton.Yes
         ):
             return
+
+        def write(_):
+            try:
+                api.write_touchstone(path, result)
+            except OSError as exc:
+                # The core fails on its temporary file, and a full disk names no file at all.
+                exc.filename, exc.filename2 = str(path), None
+                raise
+
         self._run(
             "Touchstone 저장 중…",
-            lambda _: api.write_touchstone(path, result),
+            write,
             lambda _: self.statusBar().showMessage(f"Touchstone 저장 완료 · {path}"),
         )
 
@@ -542,7 +671,10 @@ class MainWindow(QMainWindow):
         warnings = list(self.info.warnings)
         self.compute.setVisible(self.result is not None)
         if self.result is not None:
-            self.compute.setText("\n".join(self.result.details[-2:]))
+            # The core adds and reorders detail lines, so a line is known by how it starts.
+            starts = "사용 자원", "CPU 추출"
+            used = [d for start in starts for d in self.result.details if d.startswith(start)]
+            self.compute.setText("\n".join([f"해석 시간 {duration(self.ran[0])}", *used[:1]]))
             warnings.extend(self.result.warnings)
         self.warnings = list(dict.fromkeys(warnings))
         self.info_button.setText(
@@ -571,12 +703,17 @@ class MainWindow(QMainWindow):
             lines.extend(["", "주의 사항", *(f"• {note}" for note in self.warnings)])
         if self.result is not None:
             r = self.result
+            seconds, log, asked, level = self.ran
+            count = len(r.frequencies)
             lines.extend(
                 [
                     "",
                     "완료된 해석",
                     f"{len(r.names)}개 포트 · 기준 임피던스 {r.z0:g} Ω",
-                    f"{frequency(r.frequencies[0])} – {frequency(r.frequencies[-1])} · {len(r.frequencies)}개 주파수",
+                    f"{frequency(r.frequencies[0])} – {frequency(r.frequencies[-1])} · "
+                    f"{'로그' if log else '선형'} 간격 · {count}개 주파수"
+                    + (f" (요청 {asked}개)" if count != asked else ""),
+                    f"해석 시간 {duration(seconds)} · 메시 수렴 {level}",
                     *r.details,
                 ]
             )
@@ -591,12 +728,14 @@ class MainWindow(QMainWindow):
                 "포트와 모델이 준비된 SPD 파일 하나를 선택하세요. Ctrl+D로 예제를 열 수 있습니다.\n\n"
                 "2. 전체 포트 해석   Ctrl+Enter\n"
                 "주파수는 Hz, kHz, MHz, GHz 또는 지수 표기법으로 입력하세요. 단위 생략 시 Hz입니다. "
-                "해석점 수에는 시작과 종료 주파수가 포함됩니다. Esc로 해석을 취소할 수 있습니다. "
-                "해석 후 Ctrl+I로 주의 사항과 계산 내역을 확인하세요.\n\n"
+                "해석점 수에는 시작과 종료 주파수가 포함됩니다. 좁은 공진 피크 주변에는 해석점이 추가될 수 있습니다. "
+                "메시 수렴은 세분화 전후 포트 임피던스 변화의 목표이며, 측정이나 기준 해석 대비 정확도가 아닙니다. "
+                "Esc로 해석을 취소할 수 있습니다. 해석 후 Ctrl+I로 주의 사항과 계산 내역을 확인하세요.\n\n"
                 "3. 그래프 읽기\n"
                 "입력 포트 j를 지정하면 선택한 응답 포트 i의 Z(i, j) 또는 S(i, j)를 표시합니다. "
                 "자체 응답은 i와 j가 같은 대각 원소입니다. 목록에서 더블클릭하면 해당 곡선만 표시합니다. "
-                "Ctrl+F로 포트를 검색하세요. 최소·최대 값 위에 마우스를 올리면 주파수를 확인할 수 있습니다.\n\n"
+                "Ctrl+F로 포트를 검색하세요. |Z|의 최대는 가장 높은 공진 피크와 그 주파수이며, "
+                "피크가 없으면 해석 범위의 최댓값입니다. 목표 값을 입력하고 Enter를 누르면 |Z| 그래프에 목표 임피던스 선을 표시합니다.\n\n"
                 "휠로 확대하고 드래그로 이동하세요. 클릭하면 가까운 해석점에 커서가 고정됩니다. "
                 "Alt+← 또는 Alt+→로 해석점을 한 칸씩 이동하세요. 다시 클릭하면 고정이 풀립니다. "
                 "로그 축의 0, −∞ dB, 0의 위상은 곡선에서 제외됩니다.\n\n"
