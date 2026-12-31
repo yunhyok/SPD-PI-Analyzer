@@ -305,11 +305,11 @@ def solve(
                 network = ground.build(
                     layout, circuit, jobs[0].reference, hz[-1], MODES[mesh], check, note("GND", lambda: 74)
                 )
-            warnings.extend(sorted(network.warnings))
             boundaries += network.boundaries
             subgrid += network.subgrid
             update(75, f"GND 전압 분포 계산 · {network.cells:,}개 삼각형")
             ref_model = reference.reduce_network(network, local, hz, models, check, engine.pool)
+            warnings.extend(sorted(network.warnings))
         z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update, ref_model)
         # The reduced systems hold at any frequency of the band, so a peak costs a few more solves.
         systems.sort(key=lambda system: min(system.ports))

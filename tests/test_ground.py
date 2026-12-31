@@ -17,8 +17,9 @@ from pi_analyzer.circuits import read_circuits
 from pi_analyzer.geometry import Graph, plan
 from pi_analyzer.layout import Layer, Sheet, read_layout
 from pi_analyzer.mesh import planar, triangulate
-from pi_analyzer.reduce import _pack, admittance, coefficients, project
+from pi_analyzer.reduce import _pack, admittance, coefficients, factor, project
 from pi_analyzer.reference import _trial, basis, hierarchy
+from pi_analyzer.reference import project as return_model
 from pi_analyzer.returns import loop_factor, loop_matrix, microvia_factors
 
 BOARD = """
@@ -224,5 +225,80 @@ def test_parallel_return_fields_equal_serial():
     reference = basis(*args, limit=18)
     with ThreadPoolExecutor(3) as pool:
         parallel = basis(*args, limit=18, pool=pool)
-    assert parallel.shape == (n, 18)
     np.testing.assert_allclose(parallel, reference, atol=1.0e-10)
+
+
+def test_trial_fields_iterate_until_the_residual_is_gone():
+    # Four sheets with holes, of very different conductance and joined by six vias a pair.
+    rng = np.random.default_rng(3)
+    centres = np.column_stack((rng.uniform(0.002, 0.058, 150), rng.uniform(0.002, 0.038, 150)))
+    plate = sh.box(0, 0, 0.06, 0.04).difference(sh.union_all(sh.buffer(sh.points(centres), 0.5e-3, quad_segs=4)))
+    points, faces, areas, _ = triangulate(plate, 0.6e-3, np.empty((0, 2)))
+    corners = points[faces]
+    e = np.roll(corners, -1, axis=1) - corners
+    cot = -(e * np.roll(e, 1, axis=1)).sum(axis=2) / (4 * areas[:, None])
+    y = sparse.coo_matrix((cot.ravel(), (np.roll(faces, -1, axis=1).ravel(), np.roll(faces, 1, axis=1).ravel())))
+    y = (y + y.T).tocsr()
+    sheet = sparse.diags(np.asarray(y.sum(axis=1)).ravel()) - y
+    blocks = [[None] * 4 for _ in range(4)]
+    for i, conductance in enumerate((1.0, 1000.0, 0.01, 30.0)):
+        blocks[i][i] = conductance * sheet
+    for i in range(3):
+        vias = rng.choice(len(points), 6, replace=False)
+        link = sparse.coo_matrix((np.full(6, 1000.0), (vias, vias)), shape=sheet.shape)
+        blocks[i][i], blocks[i + 1][i + 1] = blocks[i][i] + link, blocks[i + 1][i + 1] + link
+        blocks[i][i + 1] = blocks[i + 1][i] = -link
+    a = sparse.bmat(blocks).tocsr()[1:][:, 1:]
+    f = np.zeros((a.shape[0], 3))
+    f[a.shape[0] // 2, 1], f[3 * a.shape[0] // 4, 2] = 1.0, -1.0
+    exact = factor(a.tocsc()).solve(f)
+    levels, lu = hierarchy(a, direct=False)
+    said = []
+    x = _trial(levels, lu, f, lambda: None, warn=said.append)
+    assert levels and not said
+    np.testing.assert_allclose(x, exact, atol=1.0e-6 * abs(exact).max())
+    # Two dozen steps, the earlier limit, leave nearly a tenth of the field missing, and say so now.
+    short = _trial(levels, lu, f, lambda: None, warn=said.append, steps=24)
+    assert said and np.linalg.norm(short - exact) > 0.05 * np.linalg.norm(exact)
+
+
+def test_return_patterns_are_kept_while_their_energy_shows():
+    # A lossy line: contacts a few cells apart do not share their return current.
+    n = 4000
+    matrix = sparse.diags([-1.0, 2.5, -1.0], [-1, 0, 1], shape=(n, n), format="csr")
+    negative = np.array([0, 250, 500])
+    for weights, kept in ((np.where(np.arange(120) % 12 == 5, 1.0, 1.0e-4), 10), (np.ones(300), 256)):
+        contacts = np.r_[negative, np.linspace(710, n - 1, len(weights), dtype=int)]
+        f = sparse.csr_matrix(
+            (np.ones(len(contacts)), (contacts, np.arange(len(contacts)))), shape=(n, len(contacts))
+        )
+        said = []
+        u = basis(matrix, f, negative, sparse.diags(weights, format="csr"), lambda: None, limit=18, warn=said.append)
+        # Two port groups besides the gauge, then the patterns that carry energy, 256 at most.
+        assert u.shape == (n, 2 + kept)
+        assert bool(said) == (kept < len(weights) and weights.min() == 1.0)
+
+
+def test_ground_model_holds_at_both_ends_of_the_sweep():
+    # Two copper paths side by side. The current divides by resistance at 1 kHz, by inductance at 2 GHz.
+    n = 40
+    along, rungs = np.arange(n - 1), np.arange(0, n, 3)
+    edges = [
+        (("metal", 1.0e-9, 0.0), along, along + 1, np.ones(n - 1)),
+        (("metal", 1.0e-11, 0.0), n + along, n + along + 1, np.full(n - 1, 0.2)),
+        (("metal", 1.0e-10, 0.0), rungs, n + rungs, np.full(len(rungs), 5.0)),
+    ]
+    net = SimpleNamespace(edges=edges, size=2 * n, negative=np.array([0, n // 2, n - 1]), warnings=set())
+    hz = np.geomspace(1.0e3, 2.0e9, 25)
+    model = return_model(net, [], hz, {}, sparse.csr_matrix((0, 0)), lambda: None)
+    for k, h in enumerate(hz):
+        a = sparse.csr_matrix((net.size, net.size), dtype=complex)
+        for key, i, j, w in edges:
+            a += sparse.coo_matrix((w * admittance(key, 2j * np.pi * h, {}), (i, j)), shape=a.shape)
+        a = a + a.T
+        y = (sparse.diags(np.asarray(a.sum(axis=1)).ravel()) - a).tocsc()[1:][:, 1:]
+        full = spsolve(y, np.eye(net.size)[1:][:, net.negative[1:]])[net.negative[1:] - 1]
+        nodal = np.einsum("i,ijk->jk", model.coefficients[k], model.stamps)
+        reduced = model.drive @ np.linalg.solve(nodal, model.drive.T)
+        np.testing.assert_allclose(reduced[1:, 1:], full, rtol=2.0e-3)
+    assert not net.warnings
