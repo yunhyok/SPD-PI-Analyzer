@@ -1,19 +1,22 @@
 """Exercise the desktop workflow without displaying windows or reading local designs."""
 
+import ctypes as ct
 import os
+import re
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
-from PySide6.QtGui import QDragEnterEvent, QDropEvent, QFontDatabase
+from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QFontDatabase, QStatusTipEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QFileDialog, QScrollArea
 
 from pi_analyzer import api
-from pi_analyzer.app import MainWindow, apply_theme, hertz
-from pi_analyzer.plot import values
+from pi_analyzer.app import LIMITS, MainWindow, apply_theme, duration, hertz
+from pi_analyzer.plot import IDLE, frequency, peak, values
 
 
 @pytest.fixture(scope="module")
@@ -48,6 +51,31 @@ def finish(window):
     assert window.job.wait(30000)
     QApplication.processEvents()
     assert window.job is None
+
+
+def solved(window, monkeypatch, frequencies=None, **fields):
+    """Run the analysis on a made-up network and return what the core was asked for."""
+    asked = {}
+
+    def solve(path, requested, **opts):
+        asked.update(opts)
+        f = requested if frequencies is None else frequencies
+        n = len(window.info.names)
+        result = {
+            "z": np.broadcast_to(np.eye(n, dtype=complex), (len(f), n, n)),
+            "z0": opts["z0"],
+            "frequencies": f,
+            "names": window.info.names,
+            "warnings": (),
+            "details": ("CPU",),
+            **fields,
+        }
+        return SimpleNamespace(s=result["z"] / 2, **result)
+
+    monkeypatch.setattr(api, "analyze", solve)
+    window.go.click()
+    finish(window)
+    return asked
 
 
 def test_frequency_parser():
@@ -134,6 +162,201 @@ def test_sweep_plot_export_and_stale_result(window, tmp_path, monkeypatch):
     assert calls[-1][1] is w.result
 
 
+def test_mesh_level_and_frequencies_added_by_the_core(window, monkeypatch):
+    w = window
+    details = (
+        "CUDA로 계산한 선형계 0개",
+        "CPU 추출 2개 프로세스 · 스레드 상한 4개 · CPU",
+        "나중에 추가될 항목",
+        "사용 자원 · RAM 최대 1.1 GB",
+    )
+    asked = solved(w, monkeypatch, np.linspace(1e3, 1e6, 7), details=details)
+    assert asked["mesh"] == "adaptive" and asked["peaks"] is True
+    assert len(w.responses.x) == 7 and "7개 주파수" in w.summary.text()
+    assert "7개 주파수" in w.statusBar().currentMessage()
+    assert w.compute.text().splitlines()[1] == details[3]
+    shown = []
+    monkeypatch.setattr(w, "_text_dialog", lambda title, text: shown.append(text))
+    w.details()
+    assert all(line in shown[0].splitlines() for line in details)
+    assert "선형 간격 · 7개 주파수 (요청 5개)" in shown[0]
+    assert re.search(r"해석 시간 \d+\.\d초 · 메시 수렴 변화 2% 이내", shown[0])
+    w.mesh.setCurrentIndex(w.mesh.findData("fine"))
+    assert not w.save_button.isEnabled()
+    assert solved(w, monkeypatch, details=details[:2])["mesh"] == "fine" and w.save_button.isEnabled()
+    assert w.compute.text().splitlines()[1] == details[1]
+
+
+def test_same_frequency_typed_differently_and_new_reference(window, monkeypatch):
+    w = window
+    solved(w, monkeypatch)
+    for text in ("1e6", "1000 kHz", " 1 mhz "):
+        w.stop.setText(text)
+        assert w.save_button.isEnabled()
+    w.stop.setText("2 MHz")
+    assert not w.save_button.isEnabled()
+    w.stop.setText("1 MHz")
+    w.z0.setValue(50)
+    assert w.save_button.isEnabled() and w.result.z0 == 50 and "50 Ω" in w.summary.text()
+    np.testing.assert_allclose(w.result.s[:, 0, 0], (1 - 50) / (1 + 50))
+    assert w.responses.result is w.result
+    w.stop.setText("2 MHz")
+    w.z0.setValue(20)
+    assert w.result.z0 == 50  # the sweep differs as well, so the result is of other conditions
+    w.stop.setText("1 MHz")
+    assert w.save_button.isEnabled() and w.result.z0 == 20
+    w.result.names *= 200  # as if it had 800 ports: too much to convert between two key presses
+    w.z0.setValue(75)
+    assert not w.save_button.isEnabled() and w.result.z0 == 20
+
+
+def test_progress_clock_and_cancel_label(window, monkeypatch):
+    assert (duration(9.96), duration(75.4), duration(3, 0)) == ("10.0초", "1분 15초", "3초")
+    sent = threading.Event()
+
+    def solve(*args, **opts):
+        opts["progress"](30, "VCORE 메시 적응 1회 · 삼각형 965개")
+        sent.set()
+        assert window.job.stop.wait(3)
+        raise InterruptedError
+
+    monkeypatch.setattr(api, "analyze", solve)
+    window.run_analysis()
+    assert sent.wait(3)
+    QApplication.processEvents()
+    assert window.responses.empty.text() == "VCORE 메시 적응 1회 · 삼각형 965개"
+    assert window.clock.isActive() and window.cancel_button.text() == "해석 취소  ·  Esc"
+    window._tick()
+    assert re.fullmatch(r"경과 \d+초", window.elapsed.text())
+    window.cancel_button.click()
+    assert window.cancel_button.text() == "취소하는 중…" and not window.cancel_button.isEnabled()
+    finish(window)
+    assert window.cancel_button.text() == "해석 취소  ·  Esc" and not window.clock.isActive()
+    assert window.elapsed.text() == "" and window.responses.empty.text() == IDLE
+
+
+def test_failures_are_explained_in_korean(window, monkeypatch):
+    shown = []
+    monkeypatch.setattr(window, "_error", shown.append)
+    for error in (
+        FileNotFoundError(2, "No such file or directory", "보드.spd"),
+        PermissionError(13, "Permission denied", "결과.s4p"),
+        MemoryError("Unable to allocate 116. TiB for an array"),
+    ):
+
+        def fail(*args, error=error, **opts):
+            raise error
+
+        monkeypatch.setattr(api, "analyze", fail)
+        window.go.click()
+        finish(window)
+    assert "보드.spd" in shown[0] and "결과.s4p" in shown[1] and "메모리" in shown[2]
+    assert not re.search("[A-Za-z]{4}", "".join(shown))
+    assert window.go.isEnabled()
+
+
+def test_keyboard_wheel_and_qt_texts(window, app, monkeypatch):
+    w = window
+    solved(w, monkeypatch)
+    w.resize(1024, 560)
+    w.activateWindow()
+    app.processEvents()
+    bar = w.findChild(QScrollArea).verticalScrollBar()
+
+    def wheel():
+        QTest.wheelEvent(w.windowHandle(), w.points.mapTo(w, w.points.rect().center()), QPoint(0, -120))
+
+    w.responses.table.setFocus()
+    wheel()
+    assert w.points.value() == 5 and bar.value() > 0
+    bar.setValue(0)
+    w.points.setFocus()
+    wheel()
+    assert w.points.value() == 4
+    w.points.setValue(5)
+    w.responses.table.setFocus()
+    QTest.keyClick(w.responses.table, Qt.Key.Key_Tab)
+    assert app.focusWidget() is w.open_button
+    stops = set()
+    for _ in range(40):
+        QTest.keyClick(app.focusWidget(), Qt.Key.Key_Tab)
+        stops.add(app.focusWidget())
+    assert w.responses.table in stops and w.go in stops
+    assert w.responses.chart not in stops and w.findChild(QScrollArea) not in stops
+    w.statusBar().showMessage("남는 안내")
+    app.sendEvent(w, QStatusTipEvent(""))
+    assert w.statusBar().currentMessage() == "남는 안내"
+    runs = []
+    w.solve_action.triggered.connect(lambda: runs.append(1))
+    for key, pad in (
+        (Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier),
+        (Qt.Key.Key_Enter, Qt.KeyboardModifier.KeypadModifier),
+    ):
+        QTest.keyClick(w, key, Qt.KeyboardModifier.ControlModifier | pad)
+        finish(w)
+    assert len(runs) == 2
+    box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+    assert box.buttons()[0].text() == "닫기"
+
+
+def test_peak_column_target_line_and_kept_zoom(window, monkeypatch):
+    assert peak(np.array([9.0, 3, 1, 5, 2, 4])) == 3  # the resonance, not the higher end of the sweep
+    assert peak(np.array([9.0, 5, 3, 2, 1])) == 0  # a slope only
+    assert peak(np.array([9.0, 8.99, 8.995, 3, 1, 2, 1.5])) == 5  # 0.06 % of ripple is no peak
+    plot = window.responses
+    z = np.zeros((5, 4, 4), complex)
+    z[:, range(4), range(4)] = np.array([9, 3, 1, 5, 2])[:, None]
+    solved(window, monkeypatch, z=z)
+    cell = plot.table.item(0, 4)
+    assert cell.text() == f"5000 · {frequency(750250, 4)}" and "9000" in cell.toolTip()
+    assert plot.table.horizontalHeaderItem(4).text() == "최대 피크 (mΩ)"
+    view = plot.chart.getViewBox()
+    plot.chart.setRange(xRange=(4e5, 9e5), yRange=(3.2, 3.6), padding=0)
+    plot.table.item(2, 0).setCheckState(Qt.CheckState.Unchecked)
+    assert view.viewRange()[1] == pytest.approx([3.2, 3.6])
+    plot.target.setValue(3000)
+    assert plot.goal.isVisible() and plot.goal.value() == pytest.approx(np.log10(3000))
+    assert view.viewRange()[1] == pytest.approx([3.2, 3.6])
+    plot.target.setValue(1e5)
+    # A line outside the view is brought into it, and the zoom along the frequency stays.
+    assert view.viewRange()[1][1] > 5 and view.viewRange()[0] == pytest.approx([4e5, 9e5])
+    plot.chart.setRange(xRange=(4e5, 9e5), yRange=(8, 9), padding=0)
+    plot.table.item(2, 0).setCheckState(Qt.CheckState.Checked)
+    # No curve crossed the kept view, so it is fitted again, to the curves and the line.
+    bottom, top = view.viewRange()[1]
+    assert bottom < 3 and top > 5
+    plot.ylog.setChecked(False)
+    assert plot.goal.value() == pytest.approx(1e5)
+    plot.mode.setCurrentIndex(1)
+    assert not plot.goal.isVisible() and plot.table.horizontalHeaderItem(4).text() == "최대 (°)"
+
+
+def test_cuda_offered_only_with_its_driver(app, monkeypatch):
+    def missing(*args, **kwargs):
+        raise OSError
+
+    widths = set()
+    for found in (False, True):
+        monkeypatch.setattr(ct, "WinDLL", (lambda *a, **kw: None) if found else missing, raising=False)
+        window = MainWindow()
+        assert window.backend.model().item(2).isEnabled() == found
+        assert window.backend.itemText(2) == ("CUDA" if found else "CUDA · 드라이버 없음")
+        widths.add(window.minimumSizeHint().width())
+    assert len(widths) == 1  # the longer text does not take width from the chart
+
+
+def test_settings_and_caution_fit_a_1366x768_display(window, app, monkeypatch):
+    solved(window, monkeypatch, details=("CPU 추출 1개 프로세스 · 스레드 상한 4개 · CPU",))
+    caution = window.menuBar().cornerWidget()
+    for size in ((1284, 662), (window.minimumSizeHint().width(), 662)):
+        window.resize(*size)
+        app.processEvents()
+        assert window.findChild(QScrollArea).verticalScrollBar().maximum() == 0
+        assert window.findChild(QScrollArea).horizontalScrollBar().maximum() == 0
+        assert caution.text() == LIMITS and caution.isVisible()
+        assert caution.width() >= caution.sizeHint().width()
+
+
 def test_cancel_and_close_wait_for_worker(window, monkeypatch):
     def solve(*args, **opts):
         assert window.job.stop.wait(3)
@@ -203,7 +426,10 @@ def test_demo_drop_analyze_and_save(app, tmp_path, monkeypatch):
     assert not errors
     result = window.result
     n = len(result.names)
-    assert result.s.shape == (9, n, n) and n > 2
+    # The core may add frequencies at narrow peaks.
+    count = len(result.frequencies)
+    assert result.s.shape == (count, n, n) and count >= 9 and n > 2
+    assert any(line.startswith("적응형 메시") for line in result.details)
     assert window.responses.table.rowCount() == n
     assert window.responses.chart.isVisible()
     output = tmp_path / f"응답.s{n}p"
@@ -214,7 +440,13 @@ def test_demo_drop_analyze_and_save(app, tmp_path, monkeypatch):
     assert not errors
     lines = output.read_text(encoding="ascii").splitlines()
     data = " ".join(line for line in lines if not line.startswith(("!", "#")))
-    rows = np.fromstring(data, sep=" ").reshape(9, -1)
+    rows = np.fromstring(data, sep=" ").reshape(count, -1)
     np.testing.assert_allclose(rows[:, 0], result.frequencies)
-    np.testing.assert_allclose((rows[:, 1::2] + 1j * rows[:, 2::2]).reshape(9, n, n), result.s)
+    np.testing.assert_allclose((rows[:, 1::2] + 1j * rows[:, 2::2]).reshape(count, n, n), result.s)
+    window.z0.setValue(50)
+    assert window.save_button.isEnabled() and window.result.z0 == 50
+    assert not np.allclose(window.result.s, result.s)
+    # Back at the reference of the run, the conversion has to give the S of the core again.
+    window.z0.setValue(result.z0)
+    np.testing.assert_allclose(window.result.s, result.s, rtol=1e-9, atol=1e-12)
     window.close()
