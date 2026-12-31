@@ -16,7 +16,7 @@ def indicators(mesh, volts, scale):
     For P1 elements the element residual is dominated by the jump of the normal current
     across the edges. `scale` weights each column in units of its own excitation energy.
     """
-    points, faces, cot, fraction, _, _, r, exempt = mesh
+    points, faces, cot, fill, _, _, r, exempt = mesh
     v = volts[faces]
     # Current leaving through the edge opposite a corner is minus twice its element residual.
     out = -2 * (
@@ -30,7 +30,7 @@ def indicators(mesh, volts, scale):
     jump = abs(gather @ out) ** 2 @ scale
     # An open copper edge carries no normal current. Its whole flux is the residual of one face.
     jump *= np.where(count == 1, 1.0, 0.5)
-    eta = jump[edge].reshape(-1, 3).sum(axis=1) / (fraction * r)
+    eta = jump[edge].reshape(-1, 3).sum(axis=1) / (fill * r)
     eta[exempt] = 0.0
     return eta
 
