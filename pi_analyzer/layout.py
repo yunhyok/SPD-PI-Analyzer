@@ -85,7 +85,8 @@ class Sheet:
     capacitance: float = 0.0
     loss: float = 0.0
     gap: float = 0.0
-    mutual: float = 0.0
+    split: float = 1.0
+    contacts: dict = field(default_factory=dict)
 
 
 @dataclass

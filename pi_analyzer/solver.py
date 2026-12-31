@@ -7,9 +7,12 @@ from contextlib import ExitStack
 
 import numpy as np
 import psutil
+from scipy import sparse
+from scipy.sparse.linalg import splu
 from threadpoolctl import threadpool_limits
 
 from .cuda import MAX_N, Cuda, CudaError
+from .fields import coupling
 from .geometry import plan
 from .reduce import prepare
 
@@ -79,32 +82,74 @@ def _response(engine, system, check):
     return z
 
 
-def _assemble(local, pairs, nports, hz, z0, engine, update):
-    """Eliminate the coupled sheet interfaces, then convert the entire open-circuit Z matrix."""
-    taps = {name: i for i, name in enumerate(sorted(t for _, names, _ in local for t in names))}
-    n = nports + len(taps)
-    c = np.zeros((len(taps), len(taps)), complex)
-    for (a, b), value in pairs.items():
-        if a not in taps or b not in taps:
-            raise ValueError("결합 평면의 연결된 노드가 없습니다. 평면과 비아를 확인하세요.")
-        c[taps[a], taps[b]] = c[taps[b], taps[a]] = value
-    z = np.empty((len(hz), nports, nports), complex)
+def _interface(local, pairs, modes, nports, hz, engine, update):
+    """Solve (I - Y Ztt) It = Y Ztp Ip at the interfaces, leaving internal nodes local."""
+    taps = {name: i for i, name in enumerate(t for _, names, _ in local for t in names)}
+    nt = len(taps)
+    z = np.zeros((len(hz), nports, nports), complex)
+    row, col, values = coupling(modes, pairs, taps, hz)
+    rr, cc, tt, ii, jj, tp = [], [], [], [], [], []
+    for ports, names, response in local:
+        n = len(ports)
+        z[:, np.array(ports)[:, None], ports] = response[:, :n, :n]
+        if not names:
+            continue
+        idx = [taps[t] for t in names]
+        rr.extend(np.repeat(idx, len(idx)))
+        cc.extend(np.tile(idx, len(idx)))
+        tt.append(response[:, n:, n:].reshape(len(hz), -1))
+        ii.extend(np.repeat(idx, n))
+        jj.extend(np.tile(ports, len(idx)))
+        tp.append(response[:, n:, :n].reshape(len(hz), -1))
+    if not nt:
+        return z
+    ports = (np.array(ii), np.array(jj))
+    self_block = (np.array(rr), np.array(cc))
+    tt = np.hstack(tt)
+    tp = np.hstack(tp)
+    if nt <= MAX_N:
+        for block in _blocks(len(hz), nt + nports):
+            update(86 + int(9 * block.start / len(hz)), f"평면 결합 · {block.stop}/{len(hz)}")
+            shape = (block.stop - block.start, nt, nt)
+            y = np.zeros(shape, complex)
+            y[:, row, col] = y[:, col, row] = values[block]
+            ztt = np.zeros(shape, complex)
+            ztt[:, self_block[0], self_block[1]] = tt[block]
+            ztp = np.zeros((*shape[:2], nports), complex)
+            ztp[:, ports[0], ports[1]] = tp[block]
+            x = engine.solve(np.eye(nt) - y @ ztt, y @ ztp)
+            z[block] += ztp.transpose(0, 2, 1) @ x
+    else:
+        # Large layouts have few overlapping neighbours per rail. Keep this fill sparse.
+        shape = (nt, nt)
+        eye = sparse.eye(nt, format="csc")
+
+        def close(k):
+            y = sparse.csr_matrix((values[k], (row, col)), shape=shape)
+            y = y + y.T
+            ztt = sparse.csc_matrix((tt[k], self_block), shape=shape)
+            ztp = sparse.csr_matrix((tp[k], ports), shape=(nt, nports))
+            try:
+                result = splu((eye - y @ ztt).tocsc()).solve((y @ ztp).toarray())
+            except RuntimeError as exc:
+                raise ValueError(f"층간 결합 행렬 확인 필요 · {hz[k]:g} Hz") from exc
+            z[k] += ztp.T @ result
+
+        step = max(1, min(engine.threads, 16))
+        for first in range(0, len(hz), step):
+            end = min(first + step, len(hz))
+            update(86 + int(9 * first / len(hz)), f"평면 결합 · {end}/{len(hz)}")
+            list(engine.pool.map(close, range(first, end)))
+    return z
+
+
+def _assemble(local, pairs, modes, nports, hz, z0, engine, update):
+    z = _interface(local, pairs, modes, nports, hz, engine, update)
     s = np.empty_like(z)
     eye = np.eye(nports) * z0
-    for block in _blocks(len(hz), n):
-        update(86 + int(13 * block.start / len(hz)), f"포트 결합 및 S 변환 · {block.stop}/{len(hz)}")
-        mat = np.zeros((block.stop - block.start, n, n), complex)
-        for ports, names, response in local:
-            idx = np.asarray(ports + [nports + taps[t] for t in names])
-            mat[:, idx[:, None], idx] = response[block]
-        impedance = mat[:, :nports, :nports]
-        if taps:
-            # Off-diagonal displacement currents compensate the grounded self stamps in each rail.
-            y = (2j * np.pi * hz[block, None, None]) * c
-            cross = mat[:, nports:, :nports]
-            A = np.eye(len(taps)) - mat[:, nports:, nports:] @ y
-            impedance += np.swapaxes(cross, 1, 2) @ y @ engine.solve(A, cross)
-        z[block] = 0.5 * (impedance + impedance.transpose(0, 2, 1))
+    for block in _blocks(len(hz), nports):
+        update(95 + int(4 * block.start / len(hz)), f"S 변환 · {block.stop}/{len(hz)}")
+        z[block] = 0.5 * (z[block] + z[block].transpose(0, 2, 1))
         s[block] = engine.solve(z[block] + eye, z[block] - eye)
     if not np.isfinite(s).all() or not np.isfinite(z).all():
         raise ValueError("해석 결과가 유한하지 않습니다. 도체 및 포트 연결을 확인하세요.")
@@ -124,11 +169,12 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
     if pool is None or sum(len(net.nodes) for job in jobs for net in job.nets.values()) < 1500:
         count = 1
     if jobs[0].reference:
-        warnings.append("기준면 등전위 근사 · 기준 비아와 배선 귀환 간격은 추정값 사용")
+        warnings.append("기준면 등전위 근사 · 짧은 비아 및 귀환 비아를 찾지 못한 구간은 간격 추정")
         warnings.append(
-            "평면 격자와 인접층 중첩 근사 · 미세 홀은 면적률, 층간 결합은 평면별 평균 전압 적용"
+            "2.5D 삼각형 메시 · 미세 홀은 면적률, 층간 결합은 중첩 영역의 저차 공간 모드 적용"
         )
     local = []
+    modes = []
     before = after = cells = 0
     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
         engine = Engine(stack, backend, cpus, warnings)
@@ -168,14 +214,15 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None):
                 after += len(system.drive)
                 cells += system.cells
                 warnings.extend(sorted(system.warnings))
+                modes.extend(system.modes)
                 local.append((system.ports, system.taps, _response(engine, system, check)))
         finally:
             for future in pending:
                 future.cancel()
-        z, s = _assemble(local, pairs, n, hz, z0, engine, update)
+        z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update)
     details = (
         f"활성 소자 {len(circuit.parts):,}개 · 모델 {len(models):,}개 · 도체층 {len(layout.layers)}개",
-        f"평면 셀 {cells:,}개 · 결합 평면 쌍 {len(pairs):,}개 · 회로 자유도 {before:,} → {after:,}",
+        f"삼각형 {cells:,}개 · 결합 평면 쌍 {len(pairs):,}개 · 회로 자유도 {before:,} → {after:,}",
         f"CPU 추출 {count}개 프로세스 · 스레드 상한 {cpus}개 · {engine.device}",
         f"CUDA로 계산한 선형계 {engine.gpu_count:,}개",
     )

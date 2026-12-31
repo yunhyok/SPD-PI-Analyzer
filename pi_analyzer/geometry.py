@@ -4,28 +4,30 @@ from __future__ import annotations
 
 import itertools
 from collections import defaultdict
-from dataclasses import dataclass
-from math import cos, hypot, log, log1p, pi, radians, sin, sqrt
+from dataclasses import dataclass, field
+from math import cos, hypot, log, log1p, pi, radians, sin
 from mmap import ACCESS_READ, mmap
 from pathlib import Path
 
 import numpy as np
-import shapely as sh
 from scipy.spatial import cKDTree
 
+from .fields import quadrature
 from .layout import Layer, Net, attrs, length, record
-
-MU = 4e-7 * pi
-EPS = 8.8541878128e-12
+from .mesh import EPS, MU, planar
+from .returns import barrels, loop_factor, spans
 
 
 def pair_planes(layout, reference):
     """Use intersecting facing copper. Each active sheet carries its own displacement current."""
     layers = layout.layers
     groups = defaultdict(list)
-    pairs = defaultdict(complex)
+    pairs = []
     for name, net in layout.nets.items():
         for sheet in net.sheets:
+            sheet.contacts = {}
+            sheet.split = 0.0
+            sheet.capacitance = sheet.loss = sheet.gap = 0.0
             groups[sheet.layer].append((name, sheet))
     ordered = sorted(groups, key=lambda k: layers[k].z)
     for top, bottom in itertools.pairwise(ordered):
@@ -37,28 +39,40 @@ def pair_planes(layout, reference):
             for v, second in groups[bottom]:
                 if u == v or not first.shape.intersects(second.shape):
                     continue
-                area = first.shape.intersection(second.shape).area * first.fill * second.fill
+                region = first.shape.intersection(second.shape)
+                area = region.area * first.fill * second.fill
                 if area <= 0:
                     continue
                 c = EPS * a.er * area / distance
                 mutual = reference is not None and reference not in (u, v)
                 if mutual:
-                    pairs[(u, top), (v, bottom)] += c * complex(1.0, -a.loss)
+                    pair = len(pairs)
+                    sites = quadrature(region)
+                    pairs.append(((u, top), (v, bottom)))
                 for name, sheet in ((u, first), (v, second)):
                     if name == reference:
                         continue
                     sheet.capacitance += c
                     sheet.loss += c * a.loss
                     sheet.gap += area / distance
+                    if sheet is first:
+                        sheet.split += area / distance
                     if mutual:
-                        sheet.mutual += c
+                        sheet.contacts[pair] = (sites, c, area / distance)
     for name, net in layout.nets.items():
         for sheet in net.sheets:
             layer = layers[sheet.layer]
             if sheet.gap:
+                side = sheet.split / sheet.gap
+                sheet.split = side**2 + (1 - side) ** 2
+                sheet.contacts = {
+                    p: (xy, cv / sheet.capacitance, hv / sheet.gap)
+                    for p, (xy, cv, hv) in sheet.contacts.items()
+                }
                 sheet.gap = sheet.shape.area * sheet.fill / sheet.gap
                 sheet.loss /= sheet.capacitance
             else:
+                sheet.split = 1.0
                 sheet.gap = return_gap(layer, layers, ordered)
     return pairs
 
@@ -82,6 +96,8 @@ class Task:
     ground: dict
     reference: str | None
     name: str
+    return_vias: dict = field(default_factory=dict)
+    neighbours: dict = field(default_factory=dict)
 
 
 def plan(layout, circuit):
@@ -123,6 +139,9 @@ def plan(layout, circuit):
         tasks[root(name)].nets[name] = layout.nets[name]
     ground = {}
     if ref is not None:
+        paths = spans(layout.layers, barrels(layout, ref))
+        for task in tasks.values():
+            task.return_vias = paths
         with layout.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
             for pin, (net, offset) in layout.terminals.items():
                 if net == ref:
@@ -152,6 +171,8 @@ class Graph:
         self.parent = [0]
         self.edges = defaultdict(list)
         self.taps = defaultdict(list)
+        self.modes = []
+        self.parallel = []
         self.ports = {}
         self.warnings = set()
         self.cells = 0
@@ -178,56 +199,32 @@ class Graph:
         # Normalize by DC conductance. Many thousands of segments share one material and cross-section.
         key = ("metal", round(inductance / r, 16), round(skin, 16))
         self.edges[key].append((i, j, 1 / r))
+        return key, len(self.edges[key]) - 1
 
 
-def _mesh(g, name, sheet, layer, locations):
-    """Rectangular finite-volume cells and logarithmic contact spreading inside a cell."""
-    x, y, pins = (np.asarray(a) for a in zip(*locations)) if locations else (np.empty(0),) * 3
-    target = max(10e-6, sqrt(sheet.shape.area / 850))
-    for polygon in sh.get_parts(sheet.shape):
-        if polygon.area <= 0:
-            continue
-        sh.prepare(polygon)
-        inside = np.flatnonzero(sh.intersects_xy(polygon, x, y))
-        if not inside.size:
-            continue
-        x0, y0, x1, y1 = polygon.bounds
-        pitch = max(target, sqrt((x1 - x0) * (y1 - y0) / 3000), max(x1 - x0, y1 - y0) / 160)
-        nx, ny = max(1, round((x1 - x0) / pitch)), max(1, round((y1 - y0) / pitch))
-        dx, dy = (x1 - x0) / nx, (y1 - y0) / ny
-        xs, ys = x0 + dx * (np.arange(nx) + 0.5), y0 + dy * (np.arange(ny) + 0.5)
-        xx, yy = np.meshgrid(xs, ys)
-        valid = sh.intersects_xy(polygon, xx, yy)
-        if not valid.any():
-            xx[0, 0], yy[0, 0] = polygon.representative_point().coords[0]
-            valid[0, 0] = True
-        cell = np.full(valid.shape, -1, dtype=int)
-        ids = [g.new() for _ in range(int(valid.sum()))]
-        cell[valid] = ids
-        g.cells += len(ids)
-        fraction = min(sheet.fill, sheet.fill * polygon.area / (len(ids) * dx * dy))
-        area_ratio = polygon.area / sheet.shape.area / len(ids)
-        r = 2 / (layer.sigma * layer.t * max(0.02, fraction))
-        ell = MU * sheet.gap / max(0.02, fraction)
-        skin = MU * layer.sigma * (layer.t / 2) ** 2
-        for i, j in zip(*np.nonzero(valid)):
-            k = int(cell[i, j])
-            if i and cell[i - 1, j] >= 0:
-                g.copper(k, int(cell[i - 1, j]), r * dy / dx, ell * dy / dx, skin)
-            if j and cell[i, j - 1] >= 0:
-                g.copper(k, int(cell[i, j - 1]), r * dx / dy, ell * dx / dy, skin)
-            if sheet.capacitance:
-                g.edges["cap", sheet.loss].append((k, 0, sheet.capacitance * area_ratio))
-            if sheet.mutual:
-                g.taps[name, sheet.layer].append((k, sheet.mutual * area_ratio))
-        tree = cKDTree(np.column_stack((xx[valid], yy[valid])))
-        dist, links = tree.query(np.column_stack((x[inside], y[inside])))
-        for index, offset, d in zip(inside, links, dist):
-            squares = log1p(max(d, 0.25 * sqrt(dx * dy)) / 40e-6) / (2 * pi)
-            g.copper(int(pins[index]), ids[offset], r * squares, ell * squares, skin)
+def _microvias(g, groups):
+    """Resolve even and odd currents in close parallel pairs. Do not pair isolated barrels."""
+    for (_layer, _other, r, ell, skin, radius, height), rows in groups.items():
+        used = set()
+        if len(rows) > 1:
+            xy = np.asarray([row[:2] for row in rows])
+            d, ix = cKDTree(xy).query(xy, k=2)
+            for a, (gap, b) in enumerate(zip(d[:, 1], ix[:, 1])):
+                if b <= a or ix[b, 1] != a or not 2 * radius <= gap <= 6.5 * radius:
+                    continue
+                mutual = ell - MU * height / (2 * pi) * log(gap / radius)
+                if not 0 < mutual < ell:
+                    continue
+                plus = g.copper(*rows[a][2:], r, ell + mutual, skin)
+                minus = g.copper(*rows[b][2:], r, ell - mutual, skin)
+                g.parallel.append((plus, minus))
+                used.update((a, b))
+        for a, (_, _, u, v) in enumerate(rows):
+            if a not in used:
+                g.copper(u, v, r, ell, skin)
 
 
-def _net(data, job, name, net, g, nodes):
+def _net(data, job, name, net, g, nodes, max_hz):
     by_layer = defaultdict(list)
     lands = defaultdict(list)
     unique = {}
@@ -260,6 +257,7 @@ def _net(data, job, name, net, g, nodes):
                     g.tie(i, j)
     gaps = {key: return_gap(layer, job.layers, job.returns) for key, layer in job.layers.items()}
     stray = defaultdict(float)
+    groups = defaultdict(list)
     plane_layers = {s.layer for s in net.sheets}
     for offset in net.lines:
         line = record(data, offset)
@@ -285,8 +283,10 @@ def _net(data, job, name, net, g, nodes):
             if not 0 <= inner < outer:
                 raise ValueError(f"비아 반경 확인 필요 · {a.get('padstack')}")
             r = distance / (metal.sigma * pi * (outer**2 - inner**2))
-            ell = MU * distance / (2 * pi) * log1p(0.25e-3 / outer)
-            skin = MU * metal.sigma * ((outer - inner) / 2) ** 2
+            factor = loop_factor(job, x, y, layer, other, outer)
+            ell = MU * distance / (2 * pi) * (factor or log1p(0.25e-3 / outer))
+            # Preserve the exact DC area and the high-frequency outer circumference.
+            skin = MU * metal.sigma * ((outer**2 - inner**2) / (2 * outer)) ** 2
             # A plated through via may contact several power planes between its endpoints.
             steps = [(0.0, i), (1.0, j)]
             for middle in plane_layers:
@@ -299,8 +299,11 @@ def _net(data, job, name, net, g, nodes):
                         unique[point] = g.new()
                         by_layer[middle].append((*point[:2], unique[point]))
                     steps.append((t, unique[point]))
-            for (ta, u), (tb, v) in itertools.pairwise(sorted(steps)):
-                g.copper(u, v, (tb - ta) * r, (tb - ta) * ell, skin)
+            if len(steps) == 2 and distance <= 4 * outer and job.reference:
+                groups[layer, other, r, ell, skin, outer, distance].append((x, y, i, j))
+            else:
+                for (ta, u), (tb, v) in itertools.pairwise(sorted(steps)):
+                    g.copper(u, v, (tb - ta) * r, (tb - ta) * ell, skin)
         else:
             if layer != other:
                 raise ValueError("서로 다른 층의 Trace · " + line.split()[0])
@@ -319,23 +322,28 @@ def _net(data, job, name, net, g, nodes):
             r = distance / (metal.sigma * width * metal.t)
             ell = MU * distance / (2 * pi) * log1p(2 * pi * gaps[layer] / (width + metal.t))
             skin = MU * metal.sigma * (metal.t / 2) ** 2
+            if job.reference:
+                # A filament at height h has a Lorentzian return profile of effective width 2*pi*h.
+                surface = width / (width + 2 * metal.t) + width / (width + 2 * pi * gaps[layer])
+                skin = MU * metal.sigma * (metal.t * max(0.5, surface)) ** 2
             g.copper(i, j, r, ell, skin)
         if job.reference and ell > 0:
             # Quasi-TEM pi section: L' C' = mu epsilon. Keep loading at both physical ends.
             cap = 0.5 * MU * EPS * metal.er * distance**2 / ell
             stray[i, metal.loss] += cap
             stray[j, metal.loss] += cap
+    _microvias(g, groups)
     for (i, loss), cap in stray.items():
         g.edges["cap", loss].append((i, 0, cap))
     for sheet in net.sheets:
-        _mesh(g, name, sheet, job.layers[sheet.layer], by_layer[sheet.layer])
+        planar(g, name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz)
 
 
-def extract(job):
+def extract(job, max_hz=2e9):
     g, nodes = Graph(), {}
     with job.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
         for name, net in job.nets.items():
-            _net(data, job, name, net, g, nodes)
+            _net(data, job, name, net, g, nodes, max_hz)
 
     def terminal(group):
         ids = [nodes[k][3] for k in group]

@@ -8,13 +8,15 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import splu
 
+from .fields import skin_tanh
 from .geometry import extract
 
 
 @dataclass
 class Reduced:
     ports: list[int]
-    taps: list[tuple[str, str]]
+    taps: list[tuple[str, str, int]]
+    modes: list
     size: int
     cells: int
     coefficients: np.ndarray
@@ -33,7 +35,7 @@ def admittance(spec, jw, models):
     tau, skin = args
     if skin:
         u = np.sqrt(jw * skin)
-        return 1 / (u / np.tanh(u) + jw * tau)
+        return 1 / (u / skin_tanh(u) + jw * tau)
     return 1 / (1 + jw * tau)
 
 
@@ -75,7 +77,7 @@ def _index(graph):
     keep[list(active.values())] = False
     index = np.full(n, -1, int)
     index[keep] = np.arange(keep.sum())
-    real = (a != b) & np.isin(cluster[a], list(active))
+    real = np.isin(cluster[a], list(active))
     types = categories[real]
     weights = branches[real, 2]
     m = len(types)
@@ -84,6 +86,18 @@ def _index(graph):
     ii = np.tile(np.arange(m), 2)
     values = np.r_[np.ones(m), -np.ones(m)]
     incidence = sparse.csr_matrix((values[valid], (ii[valid], jj[valid])), shape=(m, int(keep.sum())))
+    if graph.parallel:
+        start = dict(zip(groups, np.cumsum([0] + [len(e) for e in edges])))
+        pair = np.asarray([[start[key] + i for key, i in rows] for rows in graph.parallel])
+        pair = pair[real[pair].all(axis=1)]
+        p, q = (np.cumsum(real)[pair] - 1).T
+        diagonal = np.ones(m)
+        diagonal[p] = 1 / np.sqrt(2)
+        diagonal[q] = -1 / np.sqrt(2)
+        mix = sparse.csr_matrix(
+            (np.full(2 * len(p), 1 / np.sqrt(2)), (np.r_[p, q], np.r_[q, p])), shape=(m, m)
+        )
+        incidence = (sparse.diags(diagonal) + mix) @ incidence
     drive = np.zeros((incidence.shape[1], len(pins) + len(graph.taps)))
     for k, (u, v) in enumerate(pins):
         for p, sign in ((u, 1), (v, -1)):
@@ -93,10 +107,8 @@ def _index(graph):
         for i, c in taps:
             if index[roots[i]] >= 0:
                 drive[index[roots[i]], k] += c
-        total = drive[:, k].sum()
-        if not total:
+        if not np.any(drive[:, k]):
             raise ValueError("평면 결합 지점이 포트와 연결되지 않았습니다.")
-        drive[:, k] /= total
     return groups, incidence, weights, types, drive
 
 
@@ -142,11 +154,11 @@ def project(graph, hz, models):
         if not mask.any():
             continue
         gradient = incidence[mask] @ basis
-        gradient *= np.sqrt(weights[mask, None])
-        stamps[k] = gradient.T @ gradient
+        stamps[k] = gradient.T @ (weights[mask, None] * gradient)
     return Reduced(
         list(graph.ports),
         list(graph.taps),
+        graph.modes,
         size,
         graph.cells,
         coeff,
@@ -158,6 +170,6 @@ def project(graph, hz, models):
 
 def prepare(job, hz, models):
     try:
-        return project(extract(job), hz, models)
+        return project(extract(job, hz[-1]), hz, models)
     except (KeyError, IndexError, ValueError) as exc:
         raise ValueError(f"{job.name} · {exc}") from exc
