@@ -30,13 +30,32 @@ def _cpu(a, b):
     return x
 
 
+def _share(n):
+    """Systems of order n that one thread assembles and factorizes at a time, 64 MiB at most.
+
+    It depends on n alone. The same systems then share a product whatever the thread count,
+    so that the rounding of a result does not depend on it.
+    """
+    return max(1, min((64 * 1024**2) // (16 * n * n), 1024, max(8, 2**26 // n**3)))
+
+
+def _matrices(coefficients, stamps):
+    """Complex system matrices from the real stamps, without a complex copy of the stamps."""
+    flat = stamps.reshape(len(stamps), -1)
+    a = np.empty((len(coefficients), flat.shape[1]), complex)
+    a.real = coefficients.real @ flat
+    a.imag = coefficients.imag @ flat
+    return a.reshape(len(a), *stamps.shape[1:])
+
+
 class Engine:
-    def __init__(self, stack, backend, workers, warnings):
+    def __init__(self, stack, backend, workers, warnings, check=None):
         self.gpu = None
         self.device = "CPU"
         self.warnings = warnings
         self.gpu_count = 0
         self.threads = workers
+        self.check = check
         self.pool = stack.enter_context(ThreadPoolExecutor(workers))
         if backend != "cpu":
             try:
@@ -47,41 +66,58 @@ class Engine:
                     raise ValueError(f"CUDA를 시작할 수 없습니다 · {exc}") from exc
                 self.warnings.append(f"자동 선택 · CPU 사용 · {exc}")
 
-    def solve(self, a, b, reduced=None):
+    def solve(self, a, b, reduced=None, left=None):
+        """X of AX=B per frequency, or `left` X. With `reduced`, A is its stamps weighted by `a`."""
         n, k = b.shape[-2:]
         if self.gpu and max(k, n) <= MAX_N:
             try:
                 if reduced is None:
                     x = self.gpu.solve(a, b)
                 else:
-                    x = self.gpu.solve_reduced(a, reduced, b)
+                    x = self.gpu.solve_reduced(a, reduced, b, self.check)
                 self.gpu_count += len(a)
-                return x
+                return x if left is None else left @ x
             except CudaError as exc:
                 self.warnings.append(f"CUDA 계산 검증 실패 · 해당 구간 CPU 재계산 · {exc}")
-        if reduced is not None:
-            a = (a @ reduced.reshape(len(reduced), -1)).reshape(len(a), n, n)
-            b = np.broadcast_to(b, (len(a), n, k))
-        if n < 12 or len(a) < 4 or self.threads == 1:
-            return _cpu(a, b)
-        step = max(4, -(-len(a) // self.threads))
-        slices = [slice(i, i + step) for i in range(0, len(a), step)]
-        return np.concatenate(list(self.pool.map(lambda s: _cpu(a[s], b[s]), slices)))
+
+        def part(s):
+            if reduced is None:
+                x = _cpu(a[s], b[s])
+            else:
+                x = _cpu(_matrices(a[s], reduced), np.broadcast_to(b, (len(a[s]), n, k)))
+            return x if left is None else left @ x
+
+        share = _share(n)
+        parts = [slice(i, i + share) for i in range(0, len(a), share)]
+        run = self.pool.map if len(parts) > 1 and self.threads > 1 else map
+        return np.concatenate(list(run(part, parts)))
 
 
-def _blocks(count, n):
-    step = max(1, min(1024, (64 * 1024**2) // (16 * n * n)))
+def _batch(n, threads):
+    """Systems of order n per CPU batch: a share for every thread, within a quarter of free memory."""
+    share = _share(n)
+    # A system in flight is its matrix, the real product it is built from and a LAPACK copy.
+    room = int(psutil.virtual_memory().available * 0.25) // (40 * n * n * share)
+    return share * max(1, min(threads, room))
+
+
+def _blocks(count, step):
     for i in range(0, count, step):
         yield slice(i, min(i + step, count))
 
 
 def _response(engine, system, check):
     drive = system.drive
-    z = np.empty((len(system.coefficients), drive.shape[1], drive.shape[1]), complex)
-    for block in _blocks(len(z), len(drive)):
+    n, k = drive.shape
+    z = np.empty((len(system.coefficients), k, k), complex)
+    if engine.gpu and max(n, k) <= MAX_N:
+        # The device assembles the matrices itself. Only its solutions take host memory.
+        step = max(1, int(psutil.virtual_memory().available * 0.25) // (16 * n * k))
+    else:
+        step = _batch(n, engine.threads)
+    for block in _blocks(len(z), step):
         check()
-        x = engine.solve(system.coefficients[block], drive, system.stamps)
-        z[block] = drive.T @ x
+        z[block] = engine.solve(system.coefficients[block], drive, system.stamps, drive.T)
     return z
 
 
@@ -179,7 +215,7 @@ def _assemble(local, pairs, modes, nports, hz, z0, engine, update, ground=None):
     z = _interface(local, pairs, modes, nports, hz, engine, update, ground)
     s = np.empty_like(z)
     eye = np.eye(nports) * z0
-    for block in _blocks(len(hz), nports):
+    for block in _blocks(len(hz), _batch(nports, engine.threads)):
         update(95 + int(4 * block.start / len(hz)), f"S 변환 · {block.stop}/{len(hz)}")
         z[block] = 0.5 * (z[block] + z[block].transpose(0, 2, 1))
         s[block] = engine.solve(z[block] + eye, z[block] - eye)
@@ -198,6 +234,24 @@ def _narrow(z):
     return 1 + np.flatnonzero((top & (np.minimum(mag[:-2], mag[2:]) < 0.95 * mag[1:-1])).any(axis=1))
 
 
+def _worker(job, mesh, threads):
+    """Bytes that one rail group may take in a worker process, from what is known before meshing.
+
+    Fitted to the high-water mark of the largest rail group of 16 synthetic boards (2 to 48 ports,
+    86 to 2,630 nodes) in a fresh worker on one thread: 127 MiB + 8.8 kB per node + 6.55 MiB per
+    port + 1.21 MiB per port squared, within -16 % and +18 % (9.6 % RMS). The quarter on top covers
+    the worst miss. A tap adds snapshot columns as a port does, at most five per coupled sheet.
+    """
+    nodes = sum(len(net.nodes) for net in job.nets.values())
+    ports = len(job.ports) + 5 * sum(bool(s.contacts) for net in job.nets.values() for s in net.sheets)
+    # shortcut: 'adaptive' is budgeted at the 1.5 times it took on 16 boards although it may grow to the cap of 'fine' (5.3 times, cells times four), take the cap for both when a board refines four times
+    refined = 1.0 if MODES[mesh] is None else 1.5 if mesh == "adaptive" else 5.3
+    # shortcut: planes much larger than 140 mm or meshed finer than at 6 GHz were not measured, add their area over the pitch squared to the fit when such a board runs short
+    mib = 1.25 * (127 + 0.0088 * nodes + 6.55 * ports + 1.21 * ports**2) * refined
+    # Every further thread held up to 86 MiB of factors and stamp blocks.
+    return (mib + 90 * (threads - 1)) * 1024**2
+
+
 def solve(
     layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive", peaks=False
 ):
@@ -207,11 +261,10 @@ def solve(
     n = len(circuit.ports)
     if 32 * len(hz) * n**2 > available * 0.40:
         raise ValueError("결과 행렬에 필요한 메모리가 부족합니다. 해석점 수를 줄여 주세요.")
-    largest = max(sum(len(net.nodes) for net in j.nets.values()) for j in jobs)
-    # shortcut: refined sheets are assumed to triple a rail group's memory, measure when a board shows otherwise
-    largest *= 1 if MODES[mesh] is None else 3
-    memory_workers = max(1, int(available * 0.55 / (300 * 1024**2 + largest * 22500)))
-    count = min(cpus, len(jobs), memory_workers, 61)
+    count = min(cpus, len(jobs), 61)
+    # Fewer rail groups at a time leave each of them more threads, and those take memory too.
+    while count > 1 and count * max(_worker(job, mesh, cpus // count) for job in jobs) > 0.55 * available:
+        count -= 1
     if pool is None or sum(len(net.nodes) for job in jobs for net in job.nets.values()) < 1500:
         count = 1
     if jobs[0].reference:
@@ -225,7 +278,7 @@ def solve(
     refinements, systems = [], []
     network = ref_model = None
     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
-        engine = Engine(stack, backend, cpus, warnings)
+        engine = Engine(stack, backend, cpus, warnings, check)
         models = {k: model.impedance(hz) for k, model in circuit.models.items()}
         update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
         if count == 1:
@@ -366,6 +419,8 @@ def solve(
         )
         if not all(row[3] for row in (*refinements, *([network.refinement] if network else ()))):
             warnings.append(f"적응형 메시 · 목표 변화 {target}에 도달하기 전에 세분화 한도 도달 · 결과 확인 필요")
+    # The device is named only when it solved something. A failed start or check leaves the CPU.
+    device = engine.device if engine.gpu_count else "CPU"
     details = (
         f"활성 소자 {len(circuit.parts):,}개 · 모델 {len(models):,}개 · 도체층 {len(layout.layers)}개",
         f"전원면 삼각형 {cells:,}개 · 결합 평면 쌍 {len(pairs):,}개 · 회로 자유도 {before:,} → {after:,}",
@@ -383,7 +438,7 @@ def solve(
             if len(hz) > requested
             else ()
         ),
-        f"CPU 추출 {count}개 프로세스 · 스레드 상한 {cpus}개 · {engine.device}",
-        f"CUDA로 계산한 선형계 {engine.gpu_count:,}개",
+        f"CPU 추출 {count}개 프로세스 · 프로세스당 스레드 {threads}개 · 풀이 스레드 {cpus}개 · {device}",
+        *((f"CUDA로 계산한 선형계 {engine.gpu_count:,}개",) if engine.gpu_count else ()),
     )
     return hz, z, s, tuple(dict.fromkeys(warnings)), details
