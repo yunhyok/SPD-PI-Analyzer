@@ -302,6 +302,10 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
         if not len(inside) and poly.area < 1e-10:
             continue
         pitch = max(10e-6, min(size, sqrt(poly.area / (270 if len(inside) else 12))))
+        xmin, ymin, xmax, ymax = poly.bounds
+        # triangulate() never lays more than about 30,000 grid points over one outline.
+        if (xmax - xmin) * (ymax - ymin) > 30000 * size**2:
+            graph.warnings.add("평면 크기에 비해 최고 주파수가 높아 메시 간격 확대 · 고주파 공진 오차 가능")
         outline = poly.simplify(min(1e-6 if poly.interiors else 5e-6, pitch / 50))
         if (
             abs(outline.area - poly.area) > poly.area * 0.002

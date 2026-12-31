@@ -65,6 +65,39 @@ P1 PositiveTerminal Node1 NegativeTerminal Node2
     assert abs(hz[np.argmax(abs(z))] / f10 - 1) <= errors[0]
 
 
+def test_a_plane_too_large_for_the_wavelength_pitch_is_reported(tmp_path):
+    board = """
+.Package $Board
+.Shape Supply
+Box1::P+ 0mm 0mm SIDE SIDE
+.EndShape
+.Shape Return
+Box2::G+ 0mm 0mm SIDE SIDE
+.EndShape
+Signal$A Thickness = 18u Conductivity = 5.8e7 Shape = Supply
+Medium$Gap Thickness = 0.1mm Permittivity = 4 LossTangent = 0.02
+Signal$B Thickness = 18u Conductivity = 5.8e7 Shape = Return
+Node1::P X = 2mm Y = 10mm Layer = Signal$A
+Node2::G X = 2mm Y = 10mm Layer = Signal$B
+.Port
+P1 PositiveTerminal Node1 NegativeTerminal Node2
+.EndPort
+.EndPackage
+"""
+
+    def coarse(poly, pitch, contacts):
+        return triangulate(poly, 8 * pitch, contacts)
+
+    told = []
+    for side in ("400mm", "40mm"):
+        path = tmp_path / f"{side}.spd"
+        path.write_text(board.replace("SIDE", side), encoding="ascii")
+        with patch("pi_analyzer.mesh.triangulate", side_effect=coarse):
+            warnings = analyze(path, np.geomspace(1e6, 1e9, 5), backend="cpu", workers=1, mesh="uniform").warnings
+        told.append(any("메시 간격 확대" in w for w in warnings))
+    assert told == [True, False]
+
+
 def test_snapshots_are_added_until_a_large_plane_with_one_port_is_right_between_them(tmp_path):
     path = tmp_path / "plane.spd"
     path.write_text(
