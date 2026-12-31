@@ -284,9 +284,8 @@ def project(graph, hz, models, threads=1, check=halted):
                 raise ValueError(f"전압 계산 실패 · {hz[k]:g} Hz")
             return voltage.real, voltage.imag
 
-        def response(basis, stamps):
-            """All drives of the reduced model at the watched frequencies."""
-            drive = basis.T @ rhs
+        def response(drive, stamps):
+            """All drives of a reduced model at the watched frequencies."""
             step = max(1, 2**25 // (16 * len(drive) ** 2))
 
             def solve(part):
@@ -309,17 +308,18 @@ def project(graph, hz, models, threads=1, check=halted):
             # over 20 ports and taps is wrong between its snapshots
             checked = basis.shape[1] <= 320
             if checked:
+                # Half of the snapshots, in the coordinates of the model that all of them span.
                 half = sorted({0, *range(1, len(taken), 2), len(taken) - 1})
-                coarse = _span([part for k in half for part in taken[k]])
+                inner = _span([basis.T @ part for k in half for part in taken[k]])
             del taken
             stamps = _galerkin(basis, incidence, weights, types, len(specs))
             if checked:
                 reach = min(len(hz), 1025, max(65, 2**32 // basis.shape[1] ** 3))
                 watch = np.unique(np.linspace(0, len(hz) - 1, reach).round().astype(int))
                 added = []
-                before = response(coarse, _galerkin(coarse, incidence, weights, types, len(specs)))
+                before = response(inner.T @ (basis.T @ rhs), inner.T @ stamps @ inner)
                 while True:
-                    after = response(basis, stamps)
+                    after = response(basis.T @ rhs, stamps)
                     scale = np.sqrt(abs(np.einsum("fii->fi", after)))
                     bound = scale[:, :, None] * scale[:, None, :]
                     change = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
