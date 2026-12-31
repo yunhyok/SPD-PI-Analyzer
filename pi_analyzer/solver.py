@@ -81,6 +81,8 @@ class Engine:
                 self.warnings.append(f"CUDA 계산 검증 실패 · 해당 구간 CPU 재계산 · {exc}")
 
         def part(s):
+            if self.check:
+                self.check()
             if reduced is None:
                 x = _cpu(a[s], b[s])
             else:
@@ -111,8 +113,9 @@ def _response(engine, system, check):
     n, k = drive.shape
     z = np.empty((len(system.coefficients), k, k), complex)
     if engine.gpu and max(n, k) <= MAX_N:
-        # The device assembles the matrices itself. Only its solutions take host memory.
-        step = max(1, int(psutil.virtual_memory().available * 0.25) // (16 * n * k))
+        # The device assembles the matrices itself. Only its solutions take host memory. A block with
+        # one solution that fails its check is computed again on the CPU, so it has at most 1,024.
+        step = max(1, min(1024, int(psutil.virtual_memory().available * 0.25) // (16 * n * k)))
     else:
         step = _batch(n, engine.threads)
     for block in _blocks(len(z), step):

@@ -8,6 +8,7 @@ nothing about the kernels on a device or about real launch times.
 import ctypes as ct
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -395,6 +396,25 @@ def test_engine_recomputes_on_the_cpu_when_the_device_is_out_of_memory():
         driver.refuse = 0
         np.testing.assert_allclose(engine.solve(a, b), np.linalg.solve(a, b), rtol=1e-9, atol=1e-12)
         assert engine.gpu_count == 40
+
+
+def test_a_rejected_frequency_sends_only_its_block_to_the_cpu():
+    # The last pivot of the last matrix is within the rounding of a matrix of order 8.
+    weights = np.ones((1500, 2), complex)
+    weights[-1, 1] = 1e-16
+    last = np.diag(np.eye(8)[-1])
+    system = SimpleNamespace(
+        coefficients=weights, stamps=np.stack((np.eye(8) - last, last)), drive=np.eye(8)[:, :2]
+    )
+    warnings, polls = [], []
+    with ExitStack() as stack:
+        with emulation(Driver()):
+            engine = solver.Engine(stack, "cuda", 2, warnings, lambda: polls.append(None))
+        z = solver._response(engine, system, lambda: None)
+    np.testing.assert_allclose(z, np.broadcast_to(np.eye(2), (1500, 2, 2)))
+    assert engine.gpu_count == 1024 and len(warnings) == 1
+    # Once per launch, and once per share of the block that the CPU computes again.
+    assert len(polls) >= 2
 
 
 def test_launch_size_follows_the_time_a_launch_takes(monkeypatch):
