@@ -1,6 +1,7 @@
 """Exercise the desktop workflow without displaying windows or reading local designs."""
 
 import ctypes as ct
+import errno
 import os
 import re
 import threading
@@ -235,13 +236,18 @@ def test_progress_clock_and_cancel_label(window, monkeypatch):
     assert window.elapsed.text() == "" and window.responses.empty.text() == IDLE
 
 
-def test_failures_are_explained_in_korean(window, monkeypatch):
+def test_failures_are_explained_in_korean(window, tmp_path, monkeypatch):
     shown = []
     monkeypatch.setattr(window, "_error", shown.append)
+    paging = OSError(22, "The paging file is too small for this operation to complete")
+    paging.winerror = 1455  # as Windows reports it, under an errno that says nothing of memory
     for error in (
         FileNotFoundError(2, "No such file or directory", "보드.spd"),
         PermissionError(13, "Permission denied", "결과.s4p"),
         MemoryError("Unable to allocate 116. TiB for an array"),
+        OSError(errno.ENOMEM, "Cannot allocate memory"),
+        paging,
+        BlockingIOError(errno.EAGAIN, "Resource temporarily unavailable"),
     ):
 
         def fail(*args, error=error, **opts):
@@ -250,28 +256,46 @@ def test_failures_are_explained_in_korean(window, monkeypatch):
         monkeypatch.setattr(api, "analyze", fail)
         window.go.click()
         finish(window)
-    assert "보드.spd" in shown[0] and "결과.s4p" in shown[1] and "메모리" in shown[2]
-    assert not re.search("[A-Za-z]{4}", "".join(shown))
+    assert "보드.spd" in shown[0] and "결과.s4p" in shown[1]
+    assert "메모리" in shown[2] and shown[3] == shown[4] == shown[2]
+    assert not re.search("[A-Za-z]{4}", "".join(shown[:5]))
+    # A worker that cannot be started names no file, so nothing is said about files.
+    assert "Resource temporarily unavailable" in shown[5] and "파일" not in shown[5]
     assert window.go.isEnabled()
+    solved(window, monkeypatch)
+    chosen = tmp_path / "없는 폴더" / "결과.s4p"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **kw: (str(chosen), ""))
+    window.save_button.click()
+    finish(window)
+    # The core fails on its temporary file there. The user is told about the file they chose.
+    assert shown[6].startswith("파일 또는 폴더를 찾을 수 없습니다") and shown[6].endswith(str(chosen))
 
 
 def test_keyboard_wheel_and_qt_texts(window, app, monkeypatch):
     w = window
+    plot = w.responses
     solved(w, monkeypatch)
-    w.resize(1024, 560)
+    w.resize(1024, 100)
+    assert w.height() == 560  # as low as the window goes
     w.activateWindow()
     app.processEvents()
     bar = w.findChild(QScrollArea).verticalScrollBar()
 
-    def wheel():
-        QTest.wheelEvent(w.windowHandle(), w.points.mapTo(w, w.points.rect().center()), QPoint(0, -120))
+    def wheel(field):
+        QTest.wheelEvent(w.windowHandle(), field.mapTo(w, field.rect().center()), QPoint(0, -120))
 
-    w.responses.table.setFocus()
-    wheel()
+    plot.table.setFocus()
+    wheel(w.points)
     assert w.points.value() == 5 and bar.value() > 0
     bar.setValue(0)
+    # Next to the chart the wheel means zoom, so its boxes do not take it either.
+    plot.target.setValue(40)
+    for field in (plot.mode, plot.source, plot.target):
+        wheel(field)
+    assert (plot.mode.currentIndex(), plot.source.currentIndex(), plot.target.value()) == (0, 0, 40)
+    assert app.focusWidget() is plot.table
     w.points.setFocus()
-    wheel()
+    wheel(w.points)
     assert w.points.value() == 4
     w.points.setValue(5)
     w.responses.table.setFocus()
@@ -314,7 +338,12 @@ def test_peak_column_target_line_and_kept_zoom(window, monkeypatch):
     plot.chart.setRange(xRange=(4e5, 9e5), yRange=(3.2, 3.6), padding=0)
     plot.table.item(2, 0).setCheckState(Qt.CheckState.Unchecked)
     assert view.viewRange()[1] == pytest.approx([3.2, 3.6])
-    plot.target.setValue(3000)
+    # Typed after a click and applied on Enter: 3, 30 and 300 on the way are no targets to show.
+    edit = plot.target.lineEdit()
+    QTest.mouseClick(edit, Qt.MouseButton.LeftButton, pos=edit.rect().center())
+    QTest.keyClicks(plot.target, "3000")
+    assert not plot.goal.isVisible()
+    QTest.keyClick(plot.target, Qt.Key.Key_Return)
     assert plot.goal.isVisible() and plot.goal.value() == pytest.approx(np.log10(3000))
     assert view.viewRange()[1] == pytest.approx([3.2, 3.6])
     plot.target.setValue(1e5)
@@ -329,6 +358,27 @@ def test_peak_column_target_line_and_kept_zoom(window, monkeypatch):
     assert plot.goal.value() == pytest.approx(1e5)
     plot.mode.setCurrentIndex(1)
     assert not plot.goal.isVisible() and plot.table.horizontalHeaderItem(4).text() == "최대 (°)"
+    # No value is drawn with its middle cut out: each column is as wide as Qt asks for its longest.
+    z[:] = np.exp(-1j * np.deg2rad(0.000123456))
+    solved(window, monkeypatch, np.linspace(888.8e6, 999e6, 5), z=z)
+    assert plot.table.item(0, 4).text() == "-0.000123456 · 888.8 MHz"
+    assert all(plot.table.sizeHintForColumn(k) <= plot.table.columnWidth(k) for k in range(1, 5))
+
+
+def test_view_is_fitted_again_for_other_axes_and_results(window, monkeypatch):
+    plot = window.responses
+    z = np.zeros((5, 4, 4), complex)
+    z[:, range(4), range(4)] = np.array([9, 3, 0.001, 5, 2])[:, None]
+    solved(window, monkeypatch, z=z)
+    view = plot.chart.getViewBox()
+    plot.ylog.setChecked(False)
+    plot.clear.click()
+    plot.ylog.setChecked(True)
+    plot.table.item(0, 0).setCheckState(Qt.CheckState.Checked)
+    # The linear view from 1 to 9000 mΩ would hold their logarithms too, as a flat line.
+    assert view.viewRange()[1][1] < 5
+    solved(window, monkeypatch, np.linspace(1e6, 1e9, 5), z=z)
+    assert view.viewRange()[0][1] > 1e9  # the sweep of the new result, not the zoom of the last
 
 
 def test_cuda_offered_only_with_its_driver(app, monkeypatch):

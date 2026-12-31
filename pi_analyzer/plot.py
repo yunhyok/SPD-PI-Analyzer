@@ -122,11 +122,10 @@ class Responses(QSplitter):
         self.target = Impedance()
         self.target.setRange(0, 100000)
         self.target.setDecimals(3)
-        self.target.setPrefix("목표 ")
-        self.target.setSuffix(" mΩ")
-        self.target.setSpecialValueText("목표 없음")
+        # Applied on Enter: the digits on the way to 150 are no targets to bring into view.
+        self.target.setKeyboardTracking(False)
         self.target.setAccessibleName("목표 임피던스 (mΩ)")
-        self.target.setToolTip("|Z| 그래프에 표시할 목표 임피던스 선 · 0은 표시 안 함")
+        self.target.setToolTip("|Z| 그래프에 표시할 목표 임피던스 선 · Enter로 적용 · 0은 표시 안 함")
         self.target.valueChanged.connect(self._goal)
         self.fit_button = button("맞춤", self.fit)
         self.fit_button.setToolTip("표시한 곡선 전체 보기")
@@ -137,6 +136,8 @@ class Responses(QSplitter):
             self.source,
             self.xlog,
             self.ylog,
+            # The unit stands outside the box: text around the number takes the caret of a click.
+            label("목표 (mΩ)"),
             self.target,
             self.fit_button,
         )
@@ -215,9 +216,12 @@ class Responses(QSplitter):
         self.table.verticalHeader().setDefaultSectionSize(max(28, self.fontMetrics().height() + 10))
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setMinimumSectionSize(76)
-        for k, width in enumerate((0, 86, 90, 110, 156)):
-            if k:
-                self.table.setColumnWidth(k, width)
+        # A value drawn with its middle cut out reads as another value, so the columns hold the
+        # longest text of their format. 18 is the margin of a cell and a pixel to spare.
+        # shortcut: 1000 ports or a peak below 0.1 Hz give longer texts that are cut, widen if seen
+        longest = "S888,888", "-0.000123456", "-0.000123456", "-0.000123456 · 888.8 MHz"
+        for k, text in enumerate(longest, 1):
+            self.table.setColumnWidth(k, self.table.fontMetrics().horizontalAdvance(text) + 18)
         self.table.setMinimumHeight(84)
         # Tab would otherwise walk the cells for ever and never leave the table.
         self.table.setTabKeyNavigation(False)
@@ -425,7 +429,9 @@ class Responses(QSplitter):
         # Ticking ports keeps the zoom, unless nothing that is shown would be in it.
         if axes != self.axes or not self._in_view():
             self.fit()
-        self.axes = axes
+        # With nothing to fit, the view is still the one of the axes it was last fitted for.
+        if valid.any():
+            self.axes = axes
         self._cursor(self.index)
 
     def fit(self):

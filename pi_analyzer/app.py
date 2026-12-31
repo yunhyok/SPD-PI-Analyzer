@@ -1,6 +1,7 @@
 """Windows desktop front end. File access and analysis stay off the GUI thread."""
 
 import ctypes as ct
+import errno
 import re
 import sys
 import threading
@@ -60,15 +61,20 @@ def duration(seconds, digits=1):
 
 def explain(exc):
     """Text of a failed job. The operating system and numpy word theirs in English."""
-    if isinstance(exc, MemoryError):
+    system = isinstance(exc, OSError)
+    # Windows reports exhausted memory and an exhausted page file as 8, 14 and 1455.
+    if isinstance(exc, MemoryError) or (
+        system and (exc.errno == errno.ENOMEM or getattr(exc, "winerror", None) in (8, 14, 1455))
+    ):
         return "메모리가 부족합니다. 해석점 수나 메시 수렴 단계를 낮추거나 다른 프로그램을 닫고 다시 실행하세요."
-    if isinstance(exc, OSError):
+    # Only an error that names a file is about one. A worker that cannot start names none.
+    if system and (exc.filename2 or exc.filename):
         reason = (
             "파일 또는 폴더를 찾을 수 없습니다. 이동·삭제 여부를 확인하세요."
             if isinstance(exc, FileNotFoundError)
             else "파일을 읽거나 쓸 수 없습니다. 권한, 저장 공간, 다른 프로그램의 사용 여부를 확인하세요."
         )
-        return f"{reason}\n{exc.filename2 or exc.filename or ''}".strip()
+        return f"{reason}\n{exc.filename2 or exc.filename}"
     return str(exc) or type(exc).__name__
 
 
@@ -245,6 +251,8 @@ class MainWindow(QMainWindow):
         self._settings(splitter)
         self.responses = Responses()
         for field in (self.responses.mode, self.responses.source, self.responses.target):
+            # By default the wheel itself gives focus, and the filter then lets it through.
+            field.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             field.installEventFilter(self)
         splitter.addWidget(self.responses)
         splitter.setStretchFactor(1, 1)
@@ -644,9 +652,18 @@ class MainWindow(QMainWindow):
             != QMessageBox.StandardButton.Yes
         ):
             return
+
+        def write(_):
+            try:
+                api.write_touchstone(path, result)
+            except OSError as exc:
+                # The core fails on its temporary file, and a full disk names no file at all.
+                exc.filename, exc.filename2 = str(path), None
+                raise
+
         self._run(
             "Touchstone 저장 중…",
-            lambda _: api.write_touchstone(path, result),
+            write,
             lambda _: self.statusBar().showMessage(f"Touchstone 저장 완료 · {path}"),
         )
 
@@ -718,7 +735,7 @@ class MainWindow(QMainWindow):
                 "입력 포트 j를 지정하면 선택한 응답 포트 i의 Z(i, j) 또는 S(i, j)를 표시합니다. "
                 "자체 응답은 i와 j가 같은 대각 원소입니다. 목록에서 더블클릭하면 해당 곡선만 표시합니다. "
                 "Ctrl+F로 포트를 검색하세요. |Z|의 최대는 가장 높은 공진 피크와 그 주파수이며, "
-                "피크가 없으면 해석 범위의 최댓값입니다. 목표 값을 입력하면 |Z| 그래프에 목표 임피던스 선을 표시합니다.\n\n"
+                "피크가 없으면 해석 범위의 최댓값입니다. 목표 값을 입력하고 Enter를 누르면 |Z| 그래프에 목표 임피던스 선을 표시합니다.\n\n"
                 "휠로 확대하고 드래그로 이동하세요. 클릭하면 가까운 해석점에 커서가 고정됩니다. "
                 "Alt+← 또는 Alt+→로 해석점을 한 칸씩 이동하세요. 다시 클릭하면 고정이 풀립니다. "
                 "로그 축의 0, −∞ dB, 0의 위상은 곡선에서 제외됩니다.\n\n"
