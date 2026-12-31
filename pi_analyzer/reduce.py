@@ -32,6 +32,8 @@ class Reduced:
     subgrid: int
     # Refinement passes, the last measured change, the starting cell count, and whether it settled.
     refinement: tuple = (0, None, 0, True)
+    # The stamp keys and how the copper functions are packed, for `coefficients` at other frequencies.
+    law: tuple = ()
 
 
 _halt = None
@@ -186,17 +188,19 @@ def samples(hz):
 
 
 def _pack(coeff, stamps, metal):
-    """Share near-identical frequency functions between copper stamps at solver precision."""
+    """Share near-identical frequency functions between copper stamps at solver precision.
+
+    Returns the stamps and, when they were packed, the columns kept and the shared functions.
+    """
     if len(metal) < 48:
-        return coeff, stamps
+        return stamps, None
     y = coeff[:, metal]
     idx = np.unique(np.linspace(0, len(y) - 1, 64, dtype=int))
     sample = y[idx] / np.maximum(np.max(abs(y[idx]), axis=1, keepdims=True), 1.0e-30)
     _, s, v = np.linalg.svd(np.vstack((sample.real, sample.imag)), full_matrices=False)
     v = v[s > s[0] * 1.0e-14]
-    weights = y @ v.T
-    if len(v) * 2 >= len(metal) or not np.allclose(weights @ v, y, rtol=1.0e-9, atol=1.0e-15):
-        return coeff, stamps
+    if len(v) * 2 >= len(metal) or not np.allclose(y @ v.T @ v, y, rtol=1.0e-9, atol=1.0e-15):
+        return stamps, None
     other = np.setdiff1d(np.arange(len(stamps)), metal)
     size = stamps.shape[-1]
     packed = np.empty((len(other) + len(v), size, size))
@@ -204,7 +208,17 @@ def _pack(coeff, stamps, metal):
     full = np.zeros((len(v), len(stamps)))
     full[:, metal] = v
     np.matmul(full, stamps.reshape(len(stamps), -1), out=packed[len(other) :].reshape(len(v), -1))
-    return np.column_stack((coeff[:, other], weights)), packed
+    return packed, (other, np.asarray(metal), v)
+
+
+def coefficients(law, hz, models):
+    """Frequency functions of the stamps of a reduced system, at any frequencies in its band."""
+    specs, pack = law
+    coeff = np.stack([admittance(key, 2j * np.pi * hz, models) for key in specs], axis=1)
+    if pack is None:
+        return coeff
+    other, metal, v = pack
+    return np.column_stack((coeff[:, other], coeff[:, metal] @ v.T))
 
 
 def project(graph, hz, models, threads=1, check=halted):
@@ -265,20 +279,22 @@ def project(graph, hz, models, threads=1, check=halted):
             rows = order[pos : min(end, pos + 16384)]
             gradient = incidence[rows] @ basis
             stamps[k] += gradient.T @ (weights[rows, None] * gradient)
-    coeff, stamps = _pack(coeff, stamps, [i for i, x in enumerate(specs) if x[0] == "metal"])
+    stamps, pack = _pack(coeff, stamps, [i for i, x in enumerate(specs) if x[0] == "metal"])
+    law = (list(specs), pack)
     return Reduced(
         list(graph.ports),
         list(graph.taps),
         graph.modes,
         size,
         graph.cells,
-        coeff,
+        coefficients(law, hz, models),
         stamps,
         drive,
         graph.warnings,
         [b for b, _ in graph.bridges],
         graph.boundaries,
         graph.subgrid,
+        law=law,
     )
 
 

@@ -127,7 +127,9 @@ def analyze(
     try:
         board = read_layout(path, c, update, pool)
         update(27, "평면 정전용량 및 결합 추출")
-        z, s, warnings, details = solve(board, c, hz, z0, backend, cpus, update, check, pool, mesh)
+        hz, z, s, warnings, details = solve(
+            board, c, hz, z0, backend, cpus, update, check, pool, mesh, peaks
+        )
     except (KeyError, IndexError) as exc:
         raise ValueError(f"필수 도체 정보 누락 · {exc}") from exc
     finally:

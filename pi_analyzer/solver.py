@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import ExitStack
+from dataclasses import replace
 
 import numpy as np
 import psutil
@@ -16,7 +17,7 @@ from .adapt import MODES
 from .cuda import MAX_N, Cuda, CudaError
 from .fields import coupling
 from .geometry import plan
-from .reduce import prepare
+from .reduce import coefficients, prepare
 
 
 def _cpu(a, b):
@@ -187,7 +188,19 @@ def _assemble(local, pairs, modes, nports, hz, z0, engine, update, ground=None):
     return z, s
 
 
-def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive"):
+def _narrow(z):
+    """Sweep indices of self-impedance maxima with a neighbour more than 5 % below them.
+
+    Between samples this close, a single resonance peaks less than 1 % above the reading.
+    """
+    mag = abs(np.diagonal(z, axis1=1, axis2=2))
+    top = (mag[1:-1] > mag[:-2]) & (mag[1:-1] >= mag[2:])
+    return 1 + np.flatnonzero((top & (np.minimum(mag[:-2], mag[2:]) < 0.95 * mag[1:-1])).any(axis=1))
+
+
+def solve(
+    layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive", peaks=False
+):
     warnings = list(layout.warnings)
     jobs, pairs = plan(layout, circuit)
     available = psutil.virtual_memory().available
@@ -209,7 +222,7 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
     local = []
     modes = []
     before = after = cells = boundaries = subgrid = 0
-    refinements = []
+    refinements, systems = [], []
     network = ref_model = None
     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
         engine = Engine(stack, backend, cpus, warnings)
@@ -275,6 +288,8 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
                 local.append(
                     (system.ports, system.taps, _response(engine, system, check), system.bridges)
                 )
+                if peaks:
+                    systems.append(system)
         finally:
             for future in pending:
                 future.cancel()
@@ -296,6 +311,44 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
             update(75, f"GND 전압 분포 계산 · {network.cells:,}개 삼각형")
             ref_model = reference.reduce_network(network, local, hz, models, check, engine.pool)
         z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update, ref_model)
+        # The reduced systems hold at any frequency of the band, so a peak costs a few more solves.
+        systems.sort(key=lambda system: min(system.ports))
+        requested = len(hz)
+        for _ in range(8 if peaks else 0):
+            at = _narrow(z)
+            fresh = np.setdiff1d(np.sqrt(hz[np.r_[at - 1, at]] * hz[np.r_[at, at + 1]]), hz)
+            fresh = fresh[: 10001 - len(hz)]
+            if not len(fresh):
+                break
+            update(99, f"공진 피크 보강 · 주파수 {len(hz) - requested + len(fresh):,}개 추가")
+            tones = {k: model.impedance(fresh) for k, model in circuit.models.items()}
+            again = [
+                (
+                    system.ports,
+                    system.taps,
+                    _response(
+                        engine,
+                        replace(system, coefficients=coefficients(system.law, fresh, tones)),
+                        check,
+                    ),
+                    system.bridges,
+                )
+                for system in systems
+            ]
+            ref = ref_model and reference.ReturnModel(
+                ref_model.drive,
+                *reference.tables(network, [b for *_, items in local for b in items], fresh, tones),
+                ref_model.stamps,
+            )
+            more = _assemble(again, pairs, modes, n, fresh, z0, engine, lambda *_: check(), ref)
+            order = np.argsort(np.r_[hz, fresh], kind="stable")
+            hz = np.r_[hz, fresh][order]
+            z, s = (np.concatenate(pair)[order] for pair in zip((z, s), more))
+        if narrow := len(_narrow(z)):
+            warnings.append(
+                f"공진 피크 {narrow:,}개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음"
+                " · 해석점 수 확대 권장"
+            )
     refinement = ()
     if MODES[mesh]:
 
@@ -325,7 +378,12 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
             else ()
         ),
         *refinement,
+        *(
+            (f"공진 피크 보강 · 주파수 {len(hz) - requested:,}개 추가 · 총 {len(hz):,}개",)
+            if len(hz) > requested
+            else ()
+        ),
         f"CPU 추출 {count}개 프로세스 · 스레드 상한 {cpus}개 · {engine.device}",
         f"CUDA로 계산한 선형계 {engine.gpu_count:,}개",
     )
-    return z, s, tuple(dict.fromkeys(warnings)), details
+    return hz, z, s, tuple(dict.fromkeys(warnings)), details

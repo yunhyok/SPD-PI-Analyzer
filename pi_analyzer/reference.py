@@ -211,7 +211,8 @@ def _current(b, jw, models):
     return y
 
 
-def project(ground, bridges, hz, models, importance, check, pool=None):
+def tables(ground, bridges, hz, models):
+    """Admittances of the return bridges and of the GND stamps at the given frequencies."""
     jw = 2j * np.pi * hz
     coeff = (
         np.column_stack([admittance(edge[0], jw, models) for edge in ground.edges])
@@ -223,6 +224,11 @@ def project(ground, bridges, hz, models, importance, check, pool=None):
         if bridges
         else np.empty((len(hz), 0), complex)
     )
+    return shunts, coeff
+
+
+def project(ground, bridges, hz, models, importance, check, pool=None):
+    shunts, coeff = tables(ground, bridges, hz, models)
     f = contacts(ground, bridges)
     k = metric(ground, coeff[-1])
     u = basis(

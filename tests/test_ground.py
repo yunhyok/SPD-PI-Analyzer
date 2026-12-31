@@ -17,7 +17,7 @@ from pi_analyzer.circuits import read_circuits
 from pi_analyzer.geometry import Graph, plan
 from pi_analyzer.layout import Layer, Sheet, read_layout
 from pi_analyzer.mesh import planar, triangulate
-from pi_analyzer.reduce import _pack, admittance, project
+from pi_analyzer.reduce import _pack, admittance, coefficients, project
 from pi_analyzer.reference import _trial, basis, hierarchy
 from pi_analyzer.returns import loop_factor, loop_matrix, microvia_factors
 
@@ -169,18 +169,21 @@ def test_clearance_and_return_current_sharing():
 
 def test_metal_stamp_reduction_retains_complex_admittance():
     jw = 2j * np.pi * np.geomspace(1.0e3, 2.0e9, 241)
-    metal = [admittance(("metal", tau, 3.0e-9), jw, {}) for tau in np.geomspace(1e-10, 2e-9, 100)]
-    coeff = np.column_stack([jw * 1.0e-9, *metal])
-    stamps = np.random.default_rng(3).normal(size=(len(metal) + 1, 4, 4))
+    specs = [("cap", 0.0), *(("metal", tau, 3.0e-9) for tau in np.geomspace(1e-10, 2e-9, 100))]
+    coeff = np.column_stack([admittance(spec, jw, {}) for spec in specs])
+    stamps = np.random.default_rng(3).normal(size=(len(specs), 4, 4))
     stamps = stamps @ stamps.transpose(0, 2, 1)
-    reduced, blocks = _pack(coeff, stamps, list(range(1, len(stamps))))
+    blocks, pack = _pack(coeff, stamps, list(range(1, len(stamps))))
     assert len(blocks) < len(stamps) / 2
-    np.testing.assert_allclose(
-        reduced @ blocks.reshape(len(blocks), -1),
-        coeff @ stamps.reshape(len(stamps), -1),
-        rtol=1.0e-9,
-        atol=1.0e-10,
-    )
+    # The packed functions also hold at frequencies between the ones they were fitted on.
+    for hz in (jw.imag / (2 * np.pi), np.geomspace(1.3e3, 1.9e9, 57)):
+        full = np.column_stack([admittance(spec, 2j * np.pi * hz, {}) for spec in specs])
+        np.testing.assert_allclose(
+            coefficients((specs, pack), hz, {}) @ blocks.reshape(len(blocks), -1),
+            full @ stamps.reshape(len(stamps), -1),
+            rtol=1.0e-9,
+            atol=1.0e-10,
+        )
 
 
 def test_amg_trial_including_zero_drive():
