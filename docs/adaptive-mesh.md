@@ -169,6 +169,7 @@ TBD-HW
 | 격자 안 점 전류원의 등가 반경 | D. W. Peaceman, Interpretation of well-block pressures in numerical reservoir simulation, SPE Journal 18(3), 183-194, 1978 | 서지와 초록 |
 | 오차가 가장 큰 지점의 해로 기저 확장 | pyMOR [algorithms/greedy.py](https://github.com/pymor/pymor/blob/main/src/pymor/algorithms/greedy.py)의 weak_greedy | 소스 열람 |
 | 응답 변화에 의한 적응 반복 종료 | PyAEDT 1.12.0 `ansys/aedt/core/modules/setup_templates.py` | 소스 열람 |
+| 평활 집합화 다중격자와 결합 강도 | PyAMG 5.4.1 `pyamg/aggregation/aggregation.py`의 smoothed_aggregation_solver. 문서 문자열이 P. Vaněk, J. Mandel, M. Brezina, Computing 56(3), 179-196, 1996을 인용 | 소스 열람 · 논문은 인용 표기만 확인 |
 | 대칭 행렬용 희소 분해 설정 | SuperLU [slu_util.h](https://github.com/xiaoyeli/superlu/blob/master/SRC/slu_util.h)의 SymmetricMode | 소스 열람 |
 
 서지와 초록만 확인한 논문은 원문을 열람하지 못함. 구현은 위 자료의 식을 옮긴 것이 아니며, 각 규칙의 정확도 근거는 05~06절의 수렴 시험과 [시험 코드](../tests).
