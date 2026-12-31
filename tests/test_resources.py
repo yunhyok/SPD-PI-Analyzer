@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from threadpoolctl import threadpool_info, threadpool_limits
 
-from pi_analyzer import solver
+from pi_analyzer import api, solver
 from pi_analyzer.api import analyze, demo_path
 from pi_analyzer.reduce import span, watch
 from pi_analyzer.solver import Engine, _batch, _response, _share, _worker
@@ -110,6 +110,12 @@ def test_small_board_leaves_the_pool_unused_and_reports_its_resources():
     line = result.details[at[0]]
     cores, peak = re.search(r"초 · 평균 ([\d.]+)코어 · 최대 메모리 ([\d,]+) MiB", line).groups()
     assert 0 < float(cores) <= 2.5 and int(peak.replace(",", "")) > 10 and "작업 프로세스" not in line
+
+
+def test_cpu_time_of_a_worker_that_has_ended_is_not_taken_off():
+    before = api._cpu_seconds()
+    before["worker of a cancelled analysis"] = 100.0
+    assert 0 <= api._spent(before) < 1
 
 
 def test_rail_groups_of_a_small_file_run_in_worker_processes(tmp_path, monkeypatch):

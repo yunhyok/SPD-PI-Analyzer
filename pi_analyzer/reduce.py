@@ -192,7 +192,8 @@ def span(a, threads=1, check=halted):
     share of the left singular vectors.
     """
     rows, cols = a.shape
-    # shortcut: the stacked triangles are decomposed on one thread (about cols/height of the work), reduce them as a tree when a rail has more cores than blocks
+    # shortcut: the stacked triangles are decomposed on one thread (about cols/height of the work),
+    # reduce them as a tree when a rail has more cores than blocks
     height = cols * max(2, isqrt(rows // cols))
     cuts = list(range(0, rows, height))
     if len(cuts) > 1 and rows - cuts[-1] < cols:
@@ -313,7 +314,8 @@ def project(graph, hz, models, threads=1, check=halted):
         ends = grid[0], grid[-1]
         # A constant, then the real and the imaginary voltages of every sample side by side.
         at = np.cumsum([1, *(2 * (primary + len(extra) * (k in ends)) for k in grid)])
-        snapshots = np.ones((size, at[-1]))
+        # Column-major: a sample fills whole columns, and each norm sums one contiguous column.
+        snapshots = np.ones((size, at[-1]), order="F")
 
         def voltages(k, probe):
             check()

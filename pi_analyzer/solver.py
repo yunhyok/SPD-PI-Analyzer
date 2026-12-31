@@ -244,9 +244,11 @@ def _worker(job, mesh, threads):
     """
     nodes = sum(len(net.nodes) for net in job.nets.values())
     ports = len(job.ports) + 5 * sum(bool(s.contacts) for net in job.nets.values() for s in net.sheets)
-    # shortcut: 'adaptive' is budgeted at the 1.5 times it took on 16 boards although it may grow to the cap of 'fine' (5.3 times, cells times four), take the cap for both when a board refines four times
+    # shortcut: 'adaptive' is budgeted at the 1.5 times it took on 16 boards, although it may grow to
+    # the cap of 'fine' (5.3 times, cells times four), take the cap for both when a board refines that far
     refined = 1.0 if MODES[mesh] is None else 1.5 if mesh == "adaptive" else 5.3
-    # shortcut: planes much larger than 140 mm or meshed finer than at 6 GHz were not measured, add their area over the pitch squared to the fit when such a board runs short
+    # shortcut: planes much larger than 140 mm or meshed finer than at 6 GHz were not measured,
+    # add their area over the pitch squared to the fit when such a board runs short
     mib = 1.25 * (127 + 0.0088 * nodes + 6.55 * ports + 1.21 * ports**2) * refined
     # Every further thread held up to 86 MiB of factors and stamp blocks.
     return (mib + 90 * (threads - 1)) * 1024**2

@@ -78,14 +78,19 @@ def _validate(hz, z0):
 
 
 def _cpu_seconds():
-    """CPU time of this process and of its live children, which are the workers of the pool."""
-    total = time.process_time()
+    """CPU time of this process, under None, and of each live child, which are the workers of a pool."""
+    used = {None: time.process_time()}
     for child in psutil.Process().children():
         try:
-            total += sum(child.cpu_times()[:2])
+            used[child] = sum(child.cpu_times()[:2])
         except psutil.Error:
             pass
-    return total
+    return used
+
+
+def _spent(before):
+    """CPU seconds since `before`. A worker of a cancelled analysis that has ended since is left out."""
+    return sum(seconds - before.get(process, 0.0) for process, seconds in _cpu_seconds().items())
 
 
 def _usage(wall, cpu, pooled):
@@ -95,7 +100,9 @@ def _usage(wall, cpu, pooled):
     else:
         import resource
 
-        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+        # Kilobytes on Linux, bytes on macOS.
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        peak *= 1 if sys.platform == "darwin" else 1024
     return (
         f"사용 자원 · {wall:,.1f}초 · 평균 {cpu / max(wall, 1e-9):.1f}코어"
         f"{' (작업 프로세스 포함)' if pooled else ''} · 최대 메모리 {peak / 1024**2:,.0f} MiB"
@@ -162,7 +169,7 @@ def analyze(
             board, c, hz, z0, backend, cpus, update, check, pool, mesh, peaks
         )
         # The workers are still alive here, so their CPU time can be read.
-        cpu = _cpu_seconds() - cpu
+        cpu = _spent(cpu)
         pooled = bool(multiprocessing.active_children())
     except (KeyError, IndexError) as exc:
         raise ValueError(f"필수 도체 정보 누락 · {exc}") from exc

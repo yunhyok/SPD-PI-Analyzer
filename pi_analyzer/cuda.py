@@ -82,7 +82,7 @@ class Cuda:
         except CudaError:
             self.close()
             raise
-        # Most of the free device memory, less a reserve for the desktop, and never under the old fixed size.
+        # Most of the free device memory, less a reserve for the desktop, never under the old fixed size.
         self.budget = max(2 * _BATCH_BYTES, min(free.value * 6 // 10, free.value - 512 * 1024**2))
         return self
 
@@ -116,7 +116,7 @@ class Cuda:
             try:
                 self._call("cuMemAlloc_v2", ct.byref(self.buffer), ct.c_size_t(size))
             except CudaError as exc:
-                # Another program took the memory in between. Halve the request down to the old fixed size.
+                # Another program took the memory in between. Halve the request, down to the old size.
                 if exc.status != 2 or self.budget <= 2 * _BATCH_BYTES:
                     raise
                 self.budget = max(2 * _BATCH_BYTES, self.budget // 2)
@@ -126,7 +126,7 @@ class Cuda:
         return step, min(step, max(1, (2 * _BATCH_BYTES - extra) // per_matrix))
 
     def _paced(self, count, step, size, check=None):
-        """Slices of the systems, one launch each. A launch grows while it is quick and shrinks once it is slow."""
+        """Slices of the systems, one launch each. A launch grows while quick and shrinks once slow."""
         start = 0
         while start < count:
             if check:
