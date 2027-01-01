@@ -6,6 +6,7 @@ import re
 import sys
 import threading
 import time
+from concurrent.futures import BrokenExecutor
 from pathlib import Path
 
 import numpy as np
@@ -75,6 +76,11 @@ def explain(exc):
             else "파일을 읽거나 쓸 수 없습니다. 권한, 저장 공간, 다른 프로그램의 사용 여부를 확인하세요."
         )
         return f"{reason}\n{exc.filename2 or exc.filename}"
+    if isinstance(exc, BrokenExecutor):
+        return (
+            "계산 프로세스가 예기치 않게 종료되었습니다."
+            " 메모리 부족일 수 있으니 CPU 작업 수를 낮추고 다시 실행하세요."
+        )
     return str(exc) or type(exc).__name__
 
 

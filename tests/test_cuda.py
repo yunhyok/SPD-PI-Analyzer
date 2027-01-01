@@ -6,6 +6,7 @@ nothing about the kernels on a device or about real launch times.
 """
 
 import ctypes as ct
+import re
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -392,10 +393,10 @@ def test_engine_recomputes_on_the_cpu_when_the_device_is_out_of_memory():
             engine = solver.Engine(stack, "cuda", 2, warnings)
         assert engine.device == "Emulated device"
         np.testing.assert_allclose(engine.solve(a, b), np.linalg.solve(a, b))
-        assert not engine.gpu_count and "OUT_OF_MEMORY" in warnings[0]
+        assert not engine.gpu_count and engine.count == 40 and "OUT_OF_MEMORY" in warnings[0]
         driver.refuse = 0
         np.testing.assert_allclose(engine.solve(a, b), np.linalg.solve(a, b), rtol=1e-9, atol=1e-12)
-        assert engine.gpu_count == 40
+        assert engine.gpu_count == 40 and engine.count == 80
 
 
 def test_a_rejected_frequency_sends_only_its_block_to_the_cpu():
@@ -412,7 +413,7 @@ def test_a_rejected_frequency_sends_only_its_block_to_the_cpu():
             engine = solver.Engine(stack, "cuda", 2, warnings, lambda: polls.append(None))
         z = solver._response(engine, system, lambda: None)
     np.testing.assert_allclose(z, np.broadcast_to(np.eye(2), (1500, 2, 2)))
-    assert engine.gpu_count == 1024 and len(warnings) == 1
+    assert engine.gpu_count == 1024 and engine.count == 1500 and len(warnings) == 1
     # Once per launch, and once per share of the block that the CPU computes again.
     assert len(polls) >= 2
 
@@ -453,8 +454,16 @@ def test_analysis_on_the_emulated_device_matches_the_cpu(monkeypatch):
     host = analyze(demo_path(), hz, backend="cpu")
     np.testing.assert_allclose(device.z, host.z, rtol=1e-8, atol=1e-12 * abs(host.z).max())
     assert not any("CUDA" in text for text in device.warnings)
-    assert device.details[-1].startswith("CUDA로 계산한") and device.details[-2].endswith(
-        "Emulated device"
-    )
+    assert device.details[-2].endswith("Emulated device")
     assert host.details[-1].startswith("CPU 추출") and host.details[-1].endswith("· CPU")
     assert {name for name, *_ in driver.launches} == {"assemble", "solve", "verify"}
+
+    def systems(result):
+        line = re.fullmatch(r"CUDA로 계산한 선형계 ([\d,]+)/([\d,]+)개", result.details[-1])
+        return [int(text.replace(",", "")) for text in line.groups()]
+
+    done, total = systems(device)
+    assert done == total >= 5 * len(hz)
+    # A device for three unknowns solves the S conversion alone. The sparse plane coupling counts too.
+    monkeypatch.setattr(solver, "MAX_N", 3)
+    assert systems(analyze(demo_path(), hz, backend="cuda")) == [len(hz), total]

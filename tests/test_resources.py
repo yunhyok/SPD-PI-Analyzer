@@ -13,7 +13,7 @@ from threadpoolctl import threadpool_info, threadpool_limits
 
 from pi_analyzer import api, solver
 from pi_analyzer.api import analyze, demo_path
-from pi_analyzer.reduce import span, watch
+from pi_analyzer.reduce import halted, prepare, span, watch
 from pi_analyzer.solver import Engine, _batch, _response, _share, _worker
 
 
@@ -108,7 +108,7 @@ def test_small_board_leaves_the_pool_unused_and_reports_its_resources():
     assert len(at) == 1 and result.details[at[0] + 1].startswith("CPU 추출 1개 프로세스")
     assert not any(line.startswith("CUDA로 계산한") for line in result.details)
     line = result.details[at[0]]
-    cores, peak = re.search(r"초 · 평균 ([\d.]+)코어 · 최대 메모리 ([\d,]+) MiB", line).groups()
+    cores, peak = re.search(r"초 · 평균 ([\d.]+)코어 · 주 프로세스 최대 메모리 ([\d,]+) MiB", line).groups()
     assert 0 < float(cores) <= 2.5 and int(peak.replace(",", "")) > 10 and "작업 프로세스" not in line
 
 
@@ -118,7 +118,9 @@ def test_cpu_time_of_a_worker_that_has_ended_is_not_taken_off():
     assert 0 <= api._spent(before) < 1
 
 
-def test_rail_groups_of_a_small_file_run_in_worker_processes(tmp_path, monkeypatch):
+@pytest.fixture
+def path(tmp_path):
+    """The demo with 800 stub nodes more on each of its two rails, enough for worker processes."""
     text = Path(demo_path()).read_text(encoding="ascii")
     stubs = []
     for net, start, first in (("VCORE", "Node1!!1", 1000), ("VIO", "Node3!!1", 2000)):
@@ -131,6 +133,66 @@ def test_rail_groups_of_a_small_file_run_in_worker_processes(tmp_path, monkeypat
             start = name
     path = tmp_path / "stubs.spd"
     path.write_text(text.replace(".EndPackage", "\n".join(stubs) + "\n.EndPackage", 1), encoding="ascii")
+    return path
+
+
+def ended():
+    """Nothing waits for the workers of a cancelled or failed analysis. They end at their next poll."""
+    for _ in range(600):
+        if not multiprocessing.active_children():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def busy(path, check=halted):
+    """A part of an analysis that takes a minute unless it is stopped."""
+    path.with_suffix(".busy").touch()
+    for _ in range(1200):
+        check()
+        time.sleep(0.05)
+
+
+def fail(path):
+    """Fails as soon as another part is busy."""
+    while not path.with_suffix(".busy").exists():
+        halted()
+        time.sleep(0.01)
+    raise MemoryError("injected")
+
+
+# Stand-ins for prepare() and ground.build(). A worker imports them by name.
+def fail_one_rail(job, *_):
+    (fail if job.name == "VIO" else busy)(job.path)
+
+
+def fail_last_rail(job, *args):
+    return fail(job.path) if job.name == "VIO" else prepare(job, *args)
+
+
+def run_both_rails(job, *_):
+    busy(job.path)
+
+
+def fail_ground(layout, *_):
+    fail(layout.path)
+
+
+@pytest.mark.parametrize("rails", [fail_one_rail, fail_last_rail, run_both_rails])
+def test_an_error_in_a_worker_ends_the_analysis_while_another_rail_runs(path, monkeypatch, rails):
+    monkeypatch.setattr(solver, "prepare", rails)
+    if rails is fail_last_rail:
+        # The main process is busy with the response of the first rail.
+        monkeypatch.setattr(solver, "_response", lambda engine, *_: busy(path, engine.check))
+    if rails is run_both_rails:
+        monkeypatch.setattr(solver.ground, "build", fail_ground)
+    began = time.monotonic()
+    with pytest.raises(MemoryError, match="^injected$"):
+        analyze(path, np.geomspace(1e5, 1e9, 31), backend="cpu", workers=3, mesh="uniform")
+    assert time.monotonic() - began < 30 and ended()
+
+
+def test_rail_groups_of_a_small_file_run_in_worker_processes(path, monkeypatch):
     assert path.stat().st_size < 1024**2
     hz = np.geomspace(1e5, 1e9, 31)
     serial = analyze(path, hz, backend="cpu", workers=1, mesh="uniform")
@@ -149,12 +211,7 @@ def test_rail_groups_of_a_small_file_run_in_worker_processes(tmp_path, monkeypat
             progress=lambda _, text: seen.append(text),
             cancelled=lambda: any("회로 추출" in text for text in seen),
         )
-    # A cancelled analysis returns without waiting for its workers. They end at their next poll.
-    for _ in range(600):
-        if not multiprocessing.active_children():
-            break
-        time.sleep(0.05)
-    assert not multiprocessing.active_children()
+    assert ended()
     # Two refined rail groups at their cap would not fit in what is free here.
     monkeypatch.setattr(
         solver.psutil, "virtual_memory", lambda: SimpleNamespace(available=1200 * 1024**2)

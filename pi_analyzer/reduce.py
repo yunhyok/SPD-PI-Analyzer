@@ -41,7 +41,7 @@ _halt = None
 
 
 def watch(event):
-    """Pool initializer. A worker then stops its rail group once the analysis is cancelled."""
+    """Pool initializer. A worker then stops its rail group once the analysis is cancelled or fails."""
     global _halt
     _halt = event
     # A spawned worker does not inherit the caller's limit, and BLAS threads only slow SuperLU down.
@@ -451,7 +451,7 @@ def refined(job, hz, models, tolerance, passes, threads=1, check=halted, note=No
     seeds, last, cells, changes = {}, None, [], [None]
     for step in range(passes + 1):
         check()
-        graph = sheets(job, base, calls, seeds)
+        graph = sheets(job, base, calls, seeds, check)
         cells.append(graph.cells)
         # A rail without sheets has nothing to refine.
         done = not graph.meshes

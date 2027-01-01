@@ -105,8 +105,8 @@ def _usage(wall, cpu, pooled):
         peak *= 1 if sys.platform == "darwin" else 1024
     return (
         f"사용 자원 · {wall:,.1f}초 · 평균 {cpu / max(wall, 1e-9):.1f}코어"
-        f"{' (작업 프로세스 포함)' if pooled else ''} · 최대 메모리 {peak / 1024**2:,.0f} MiB"
-        f" ({'주 프로세스만' if pooled else '주 프로세스'} · 프로그램 시작 이후 최고치)"
+        f"{' (작업 프로세스 포함)' if pooled else ''}"
+        f" · 주 프로세스 최대 메모리 {peak / 1024**2:,.0f} MiB (프로그램 시작 이후 최고치)"
     )
 
 
@@ -128,13 +128,10 @@ def analyze(
     frequencies are added where a resonance peak is narrower than the spacing of
     `frequencies`, so `Result.frequencies` can hold more points than were asked for.
     """
-    halt = None
     began, cpu = time.perf_counter(), _cpu_seconds()
 
     def check():
         if cancelled():
-            if halt is not None:
-                halt.set()
             raise InterruptedError("해석을 취소했습니다.")
 
     def update(percent, text):
@@ -155,7 +152,7 @@ def analyze(
     update(5, "도면 읽기")
     cpus = workers or psutil.cpu_count(logical=False) or os.cpu_count() or 1
     limit = min(cpus, 61, max(1, psutil.virtual_memory().available // (512 * 1024**2)))
-    pool = None
+    pool, done = None, False
     if limit > 1:
         # Creating the pool starts no process. Workers appear with the first task.
         context = multiprocessing.get_context()
@@ -171,12 +168,16 @@ def analyze(
         # The workers are still alive here, so their CPU time can be read.
         cpu = _spent(cpu)
         pooled = bool(multiprocessing.active_children())
+        done = True
     except (KeyError, IndexError) as exc:
         raise ValueError(f"필수 도체 정보 누락 · {exc}") from exc
     finally:
         if pool is not None:
-            # A cancelled worker stops at its next poll, which a meshing step can delay by seconds.
-            pool.shutdown(wait=not halt.is_set(), cancel_futures=True)
+            # After a cancel or an error nothing waits for the workers. They stop at their next
+            # poll, which a meshing step can delay by seconds.
+            if not done:
+                halt.set()
+            pool.shutdown(wait=done, cancel_futures=True)
     after = path.stat()
     if (stamp.st_ino, stamp.st_size, stamp.st_mtime_ns) != (
         after.st_ino,

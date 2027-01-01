@@ -12,6 +12,7 @@ os.environ["OMP_NUM_THREADS"] = "1"
 
 def self_test():
     import json
+    from concurrent.futures import ProcessPoolExecutor
     from tempfile import TemporaryDirectory
 
     import numpy as np
@@ -19,6 +20,7 @@ def self_test():
 
     from pi_analyzer import __version__, api
     from pi_analyzer.app import MainWindow
+    from pi_analyzer.reduce import watch
     from pi_analyzer.theme import apply_theme
 
     app = QApplication([])
@@ -50,7 +52,15 @@ def self_test():
             if next(numeric, None) is not None:
                 raise ValueError("Unexpected extra records")
     if path == api.demo_path():
-        cpu = api.analyze(path, hz, backend="cpu", workers=1)
+        # The demo is too small for worker processes, which nearly every other board needs.
+        context = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(1, context, watch, (context.Event(),)) as pool:
+            try:
+                cpu = pool.submit(api.analyze, path, hz, backend="cpu", workers=1).result(timeout=120)
+            finally:
+                # Leaving the pool waits for its worker, also for one that hangs.
+                for worker in multiprocessing.active_children():
+                    worker.kill()
         if not np.allclose(result.z, cpu.z, rtol=1e-6, atol=1e-9):
             raise ValueError("CPU comparison failed")
     window.close()
