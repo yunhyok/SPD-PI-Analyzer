@@ -98,22 +98,23 @@ P1 PositiveTerminal Node1 NegativeTerminal Node2
     assert told == [True, False]
 
 
-def test_snapshots_are_added_until_a_large_plane_with_one_port_is_right_between_them(tmp_path):
-    path = tmp_path / "plane.spd"
+def _large_plane(folder, hz):
+    """One port on a plane with more modes than its first snapshots span: warnings, graph and rail model."""
+    path = folder / "plane.spd"
     path.write_text(
         """
 .Package $Board
 .Shape Supply
-Box1::P+ 0mm 0mm 160mm 100mm
+Box1::P+ 0mm 0mm 165mm 104mm
 .EndShape
 .Shape Return
-Box2::G+ 0mm 0mm 160mm 100mm
+Box2::G+ 0mm 0mm 165mm 104mm
 .EndShape
 Signal$A Thickness = 18u Conductivity = 5.8e7 Shape = Supply
 Medium$Gap Thickness = 0.2mm Permittivity = 4 LossTangent = 0.002
 Signal$B Thickness = 18u Conductivity = 5.8e7 Shape = Return
-Node1::P X = 31mm Y = 23mm Layer = Signal$A
-Node2::G X = 31mm Y = 23mm Layer = Signal$B
+Node1::P X = 15mm Y = 41mm Layer = Signal$A
+Node2::G X = 15mm Y = 41mm Layer = Signal$B
 .Port
 P1 PositiveTerminal Node1 NegativeTerminal Node2
 .EndPort
@@ -121,41 +122,56 @@ P1 PositiveTerminal Node1 NegativeTerminal Node2
 """,
         encoding="ascii",
     )
-    hz = np.geomspace(1e7, 3e9, 161)
+    seen = []
 
-    def worst(added):
-        """Largest error of the reduced port impedance in the upper band, and the warnings."""
-        seen = []
+    def keep(graph, *rest):
+        seen.append((graph, project(graph, *rest)))
+        return seen[-1][1]
 
-        def keep(graph, *rest):
-            seen.append((graph, project(graph, *rest)))
-            return seen[-1][1]
+    def coarse(poly, pitch, contacts, *rest):
+        return triangulate(poly, 2.5 * pitch, contacts, *rest)
 
-        def coarse(poly, pitch, contacts, *rest):
-            return triangulate(poly, 2.5 * pitch, contacts, *rest)
+    with (
+        patch.object(reduce, "project", keep),
+        patch("pi_analyzer.mesh.triangulate", side_effect=coarse),
+    ):
+        warnings = analyze(path, hz, backend="cpu", workers=1, mesh="uniform").warnings
+    return [w for w in warnings if w.startswith("전원망 축소 모델")], *seen[0]
 
-        with (
-            patch.object(reduce, "project", keep),
-            patch.object(reduce, "ADDED", added),
-            patch("pi_analyzer.mesh.triangulate", side_effect=coarse),
-        ):
-            warnings = analyze(path, hz, backend="cpu", workers=1, mesh="uniform").warnings
-        graph, system = seen[-1]
-        specs, incidence, weights, types, rhs = reduce._index(graph)
-        errors = []
-        for k in range(len(hz) - 40, len(hz)):
-            y = np.array([reduce.admittance(key, 2j * np.pi * hz[k : k + 1], {})[0] for key in specs])
-            nodal = incidence.T @ incidence.multiply((y[types] * weights)[:, None])
-            full = rhs[:, 0] @ reduce.factor(nodal).solve(rhs[:, 0].astype(complex))
-            small = np.einsum("g,gij->ij", system.coefficients[k], system.stamps)
-            small = system.drive[:, 0] @ np.linalg.solve(small, system.drive[:, 0])
-            errors.append(abs(small / full - 1))
-        return max(errors), [w for w in warnings if w.startswith("전원망 축소 모델")]
 
-    error, warned = worst(0)
-    assert error > 0.5 and warned
-    error, warned = worst(reduce.ADDED)
-    assert error < 1e-6 and not warned
+def _off(graph, system, hz):
+    """Largest error of the reduced port impedance against sparse direct solves."""
+    specs, incidence, weights, types, rhs = reduce._index(graph)
+    errors = []
+    for f in hz[:, None]:
+        y = np.array([reduce.admittance(key, 2j * np.pi * f, {})[0] for key in specs])
+        nodal = incidence.T @ incidence.multiply((y[types] * weights)[:, None])
+        full = rhs[:, 0] @ reduce.factor(nodal).solve(rhs[:, 0].astype(complex))
+        small = np.einsum("g,gij->ij", reduce.coefficients(system.law, f, {})[0], system.stamps)
+        small = system.drive[:, 0] @ np.linalg.solve(small, system.drive[:, 0])
+        errors.append(abs(small / full - 1))
+    return max(errors)
+
+
+def test_snapshots_are_added_until_a_large_plane_is_right_between_a_few_requested_points(tmp_path):
+    hz = np.geomspace(1e7, 3e9, 5)
+    between = np.linspace(1.5e9, 2.99e9, 40)
+    with patch.object(reduce, "ADDED", 0):
+        warned, graph, system = _large_plane(tmp_path, hz)
+    assert _off(graph, system, between) > 0.5 and warned
+    warned, graph, system = _large_plane(tmp_path, hz)
+    assert _off(graph, system, between) < 1e-4 and not warned
+
+
+def test_a_rail_model_settles_on_neither_held_snapshots_nor_part_of_the_points(tmp_path):
+    _, graph, _ = _large_plane(tmp_path, np.geomspace(1e7, 3e9, 5))
+    # The first comparison differs most at a frequency of which the model already holds a snapshot.
+    hz = np.geomspace(1e7, 3e9, 81)
+    assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-4
+    # A pass takes every eighth point, and the model is wrong at others.
+    hz = np.geomspace(1e7, 3e9, 520)
+    with patch.object(reduce, "PASS", 1):
+        assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-4
 
 
 def test_linear_field_energy_and_charge():

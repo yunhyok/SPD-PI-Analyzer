@@ -285,6 +285,10 @@ def solve(
     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
         engine = Engine(stack, backend, cpus, warnings, check)
         models = {k: model.impedance(hz) for k, model in circuit.models.items()}
+        # Rail models are built and checked on a fixed grid of the band, so that they hold between the
+        # requested points too and do not depend on how many there are. Its steps contain every sample.
+        band = np.union1d(np.geomspace(hz[0], hz[-1], 121), np.linspace(hz[0], hz[-1], 241))
+        loads = {k: model.impedance(band) for k, model in circuit.models.items()}
         update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
         if count == 1:
             pool = None
@@ -305,7 +309,7 @@ def solve(
         def submit():
             task = next(queue, None)
             if task:
-                pending.add(pool.submit(prepare, task, hz, models, MODES[mesh], threads))
+                pending.add(pool.submit(prepare, task, band, loads, MODES[mesh], threads))
 
         if pool:
             if jobs[0].reference:
@@ -328,7 +332,7 @@ def solve(
                 else:
                     task = next(queue)
                     system = prepare(
-                        task, hz, models, MODES[mesh], threads, check,
+                        task, band, loads, MODES[mesh], threads, check,
                         note(task.name, lambda: 30 + int(43 * len(local) / len(jobs))),
                     )
                 update(
@@ -343,9 +347,8 @@ def solve(
                 refinements.append(system.refinement)
                 warnings.extend(sorted(system.warnings))
                 modes.extend(system.modes)
-                local.append(
-                    (system.ports, system.taps, _response(engine, system, check), system.bridges)
-                )
+                swept = replace(system, coefficients=coefficients(system.law, hz, models))
+                local.append((system.ports, system.taps, _response(engine, swept, check), system.bridges))
                 if peaks:
                     systems.append(system)
         finally:
