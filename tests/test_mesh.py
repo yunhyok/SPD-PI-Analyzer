@@ -160,21 +160,21 @@ def test_snapshots_are_added_until_a_large_plane_is_right_between_a_few_requeste
         warned, graph, system = _large_plane(tmp_path, hz)
     assert _off(graph, system, between) > 0.5 and warned
     warned, graph, system = _large_plane(tmp_path, hz)
-    assert _off(graph, system, between) < 1e-4 and not warned
+    assert _off(graph, system, between) < 1e-6 and not warned
 
 
 def test_a_rail_model_settles_on_neither_held_snapshots_nor_part_of_the_points(tmp_path):
     _, graph, _ = _large_plane(tmp_path, np.geomspace(1e7, 3e9, 5))
     # The first comparison differs most at a frequency of which the model already holds a snapshot.
     hz = np.geomspace(1e7, 3e9, 81)
-    assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-4
+    assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-6
     # The grid of a band can hold a frequency twice, up to rounding.
     twins = np.union1d(hz, np.nextafter(hz, 0))
-    assert _off(graph, project(graph, twins, {}), hz[-30:]) < 1e-4
+    assert _off(graph, project(graph, twins, {}), hz[-30:]) < 1e-6
     # A pass takes every eighth point, and the model is wrong at others.
     hz = np.geomspace(1e7, 3e9, 520)
     with patch.object(reduce, "PASS", 1):
-        assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-4
+        assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-6
 
 
 def test_a_rail_model_is_checked_although_half_of_its_snapshots_span_all_of_them(tmp_path):
@@ -182,7 +182,7 @@ def test_a_rail_model_is_checked_although_half_of_its_snapshots_span_all_of_them
     hz = np.geomspace(1e7, 3e9, 81)
     # Snapshots up to the first resonances are smooth and hold little of the band above.
     with patch.object(reduce, "samples", lambda _: list(range(0, 64, 4))):
-        assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-4
+        assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-6
 
 
 def test_linear_field_energy_and_charge():
