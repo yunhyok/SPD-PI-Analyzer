@@ -4,7 +4,9 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 import shapely as sh
+from scipy.sparse.linalg import splu
 
+from pi_analyzer import reduce
 from pi_analyzer.api import analyze, demo_path
 from pi_analyzer.fields import _normalize, coupling
 from pi_analyzer.geometry import Graph, _microvias, pair_planes
@@ -57,9 +59,133 @@ P1 PositiveTerminal Node1 NegativeTerminal Node2
             return triangulate(poly, pitch * scale, contacts)
 
         with patch("pi_analyzer.mesh.triangulate", side_effect=refine):
-            z = analyze(path, hz, backend="cpu", workers=1).z[:, 0, 0]
+            z = analyze(path, hz, backend="cpu", workers=1, mesh="uniform").z[:, 0, 0]
         errors.append(abs(hz[np.argmax(abs(z))] / f10 - 1))
     assert errors[1] <= errors[0] < 0.005
+    z = analyze(path, hz, backend="cpu", workers=1).z[:, 0, 0]
+    assert abs(hz[np.argmax(abs(z))] / f10 - 1) <= errors[0]
+
+
+def test_a_plane_too_large_for_the_wavelength_pitch_is_reported(tmp_path):
+    board = """
+.Package $Board
+.Shape Supply
+Box1::P+ 0mm 0mm SIDE SIDE
+.EndShape
+.Shape Return
+Box2::G+ 0mm 0mm SIDE SIDE
+.EndShape
+Signal$A Thickness = 18u Conductivity = 5.8e7 Shape = Supply
+Medium$Gap Thickness = 0.1mm Permittivity = 4 LossTangent = 0.02
+Signal$B Thickness = 18u Conductivity = 5.8e7 Shape = Return
+Node1::P X = 2mm Y = 10mm Layer = Signal$A
+Node2::G X = 2mm Y = 10mm Layer = Signal$B
+.Port
+P1 PositiveTerminal Node1 NegativeTerminal Node2
+.EndPort
+.EndPackage
+"""
+
+    def coarse(poly, pitch, contacts):
+        return triangulate(poly, 8 * pitch, contacts)
+
+    told = []
+    for side in ("400mm", "40mm"):
+        path = tmp_path / f"{side}.spd"
+        path.write_text(board.replace("SIDE", side), encoding="ascii")
+        with patch("pi_analyzer.mesh.triangulate", side_effect=coarse):
+            warnings = analyze(
+                path, np.geomspace(1e6, 1e9, 5), backend="cpu", workers=1, mesh="uniform"
+            ).warnings
+        told.append(any("메시 간격 확대" in w for w in warnings))
+    assert told == [True, False]
+
+
+def _large_plane(folder, hz):
+    """One port on a plane with more modes than its first snapshots span: warnings, graph and rail model."""
+    path = folder / "plane.spd"
+    path.write_text(
+        """
+.Package $Board
+.Shape Supply
+Box1::P+ 0mm 0mm 165mm 104mm
+.EndShape
+.Shape Return
+Box2::G+ 0mm 0mm 165mm 104mm
+.EndShape
+Signal$A Thickness = 18u Conductivity = 5.8e7 Shape = Supply
+Medium$Gap Thickness = 0.2mm Permittivity = 4 LossTangent = 0.002
+Signal$B Thickness = 18u Conductivity = 5.8e7 Shape = Return
+Node1::P X = 15mm Y = 41mm Layer = Signal$A
+Node2::G X = 15mm Y = 41mm Layer = Signal$B
+.Port
+P1 PositiveTerminal Node1 NegativeTerminal Node2
+.EndPort
+.EndPackage
+""",
+        encoding="ascii",
+    )
+    seen = []
+
+    def keep(graph, *rest):
+        seen.append((graph, project(graph, *rest)))
+        return seen[-1][1]
+
+    def coarse(poly, pitch, contacts, *rest):
+        return triangulate(poly, 2.5 * pitch, contacts, *rest)
+
+    with (
+        patch.object(reduce, "project", keep),
+        patch("pi_analyzer.mesh.triangulate", side_effect=coarse),
+    ):
+        warnings = analyze(path, hz, backend="cpu", workers=1, mesh="uniform").warnings
+    return [w for w in warnings if w.startswith("전원망 축소 모델")], *seen[0]
+
+
+def _off(graph, system, hz):
+    """Largest error of the reduced port impedance against sparse direct solves."""
+    specs, incidence, weights, types, rhs = reduce._index(graph)
+    errors = []
+    for f in hz[:, None]:
+        y = np.array([reduce.admittance(key, 2j * np.pi * f, {})[0] for key in specs])
+        nodal = incidence.T @ incidence.multiply((y[types] * weights)[:, None])
+        full = rhs[:, 0] @ reduce.factor(nodal).solve(rhs[:, 0].astype(complex))
+        small = np.einsum("g,gij->ij", reduce.coefficients(system.law, f, {})[0], system.stamps)
+        small = system.drive[:, 0] @ np.linalg.solve(small, system.drive[:, 0])
+        errors.append(abs(small / full - 1))
+    return max(errors)
+
+
+def test_snapshots_are_added_until_a_large_plane_is_right_between_a_few_requested_points(tmp_path):
+    hz = np.geomspace(1e7, 3e9, 5)
+    between = np.linspace(1.5e9, 2.99e9, 40)
+    with patch.object(reduce, "ADDED", 0):
+        warned, graph, system = _large_plane(tmp_path, hz)
+    assert _off(graph, system, between) > 0.5 and warned
+    warned, graph, system = _large_plane(tmp_path, hz)
+    assert _off(graph, system, between) < 1e-6 and not warned
+
+
+def test_a_rail_model_settles_on_neither_held_snapshots_nor_part_of_the_points(tmp_path):
+    _, graph, _ = _large_plane(tmp_path, np.geomspace(1e7, 3e9, 5))
+    # The first comparison differs most at a frequency of which the model already holds a snapshot.
+    hz = np.geomspace(1e7, 3e9, 81)
+    assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-6
+    # The grid of a band can hold a frequency twice, up to rounding.
+    twins = np.union1d(hz, np.nextafter(hz, 0))
+    assert _off(graph, project(graph, twins, {}), hz[-30:]) < 1e-6
+    # A pass takes every eighth point, and the model is wrong at others.
+    hz = np.geomspace(1e7, 3e9, 520)
+    with patch.object(reduce, "PASS", 1):
+        assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-6
+
+
+def test_a_rail_model_is_checked_although_half_of_its_snapshots_span_all_of_them(tmp_path):
+    _, graph, _ = _large_plane(tmp_path, np.geomspace(1e7, 3e9, 5))
+    hz = np.geomspace(1e7, 3e9, 81)
+    # Snapshots up to the first resonances are smooth and hold little of the band above.
+    with patch.object(reduce, "samples", lambda _: list(range(0, 64, 4))):
+        assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-6
 
 
 def test_linear_field_energy_and_charge():
@@ -143,10 +269,12 @@ def test_sparse_interface_matches_dense_over_multiple_modes():
     hz = np.geomspace(1e4, 2e9, 29)
     dense = analyze(demo_path(), hz, backend="cpu", workers=2)
     with (
-        patch("pi_analyzer.solver.MAX_N", 1),
+        patch("pi_analyzer.solver.DENSE", 1),
+        patch("pi_analyzer.solver.splu", wraps=splu) as sparse,
         patch("pi_analyzer.solver.coupling", wraps=coupling) as used,
     ):
         reduced = analyze(demo_path(), hz, backend="cpu", workers=2)
+    assert sparse.called
     assert any(len(mode.keys) > 1 for mode in used.call_args.args[0])
     np.testing.assert_allclose(reduced.z, dense.z, rtol=1e-8, atol=1e-11)
     assert np.max(np.linalg.norm(reduced.s, ord=2, axis=(1, 2))) <= 1 + 1e-9

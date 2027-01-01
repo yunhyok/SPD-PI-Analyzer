@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import os
+import sys
 import tempfile
+import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,9 +15,14 @@ import numpy as np
 import psutil
 
 from . import __version__
+from .adapt import MODES
 from .circuits import read_circuits
 from .layout import read_layout
+from .reduce import watch
 from .solver import solve
+
+# Where Windows refuses new files, Python 3.12 tries two billion names before it fails. Later ones try 20.
+tempfile.TMP_MAX = 20
 
 
 @dataclass(frozen=True)
@@ -72,6 +80,40 @@ def _validate(hz, z0):
         raise ValueError("기준 임피던스 허용 범위 · 0.001 ~ 10,000 Ω")
 
 
+def _cpu_seconds():
+    """CPU time of this process, under None, and of each live worker of a pool."""
+    used = {None: time.process_time()}
+    for worker in multiprocessing.active_children():
+        try:
+            used[worker] = sum(psutil.Process(worker.pid).cpu_times()[:2])
+        except psutil.Error:
+            pass
+    return used
+
+
+def _spent(before):
+    """CPU seconds since `before`. Workers of an earlier analysis that are still ending are left out."""
+    now = _cpu_seconds()
+    return now[None] - before[None] + sum(now[p] for p in now.keys() - before.keys())
+
+
+def _usage(wall, cpu, pooled):
+    """Wall time, busy cores and the high-water mark that the operating system keeps for this process."""
+    if sys.platform == "win32":
+        peak = psutil.Process().memory_info().peak_wset
+    else:
+        import resource
+
+        # Kilobytes on Linux, bytes on macOS.
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        peak *= 1 if sys.platform == "darwin" else 1024
+    return (
+        f"사용 자원 · {wall:,.1f}초 · 평균 {cpu / max(wall, 1e-9):.1f}코어"
+        f"{' (작업 프로세스 포함)' if pooled else ''}"
+        f" · 주 프로세스 최대 메모리 {peak / 1024**2:,.0f} MiB (프로그램 시작 이후 최고치)"
+    )
+
+
 def analyze(
     path,
     frequencies,
@@ -79,9 +121,19 @@ def analyze(
     z0=None,
     backend="auto",
     workers=0,
+    mesh="adaptive",
+    peaks=False,
     progress=lambda percent, text: None,
     cancelled=lambda: False,
 ):
+    """Multiport Z and S of the power network in `path`.
+
+    `mesh` is "uniform" (the 0.3 mesh and contact rule), "adaptive" or "fine". With `peaks`,
+    frequencies are added where a resonance peak is narrower than the spacing of
+    `frequencies`, so `Result.frequencies` can hold more points than were asked for.
+    """
+    began, cpu = time.perf_counter(), _cpu_seconds()
+
     def check():
         if cancelled():
             raise InterruptedError("해석을 취소했습니다.")
@@ -94,6 +146,8 @@ def analyze(
     hz = np.array(frequencies, dtype=float, copy=True)
     if backend not in ("auto", "cpu", "cuda") or not isinstance(workers, int) or not 0 <= workers <= 128:
         raise ValueError("연산 장치 또는 CPU 작업 수 확인 필요")
+    if mesh not in MODES:
+        raise ValueError("메시 방식 확인 필요 · uniform, adaptive, fine")
     update(1, "회로 및 포트 읽기")
     stamp = path.stat()
     c = read_circuits(path)
@@ -102,16 +156,36 @@ def analyze(
     update(5, "도면 읽기")
     cpus = workers or psutil.cpu_count(logical=False) or os.cpu_count() or 1
     limit = min(cpus, 61, max(1, psutil.virtual_memory().available // (512 * 1024**2)))
-    pool = ProcessPoolExecutor(limit) if limit > 1 and stamp.st_size > 8 * 1024**2 else None
+    pool, done = None, False
+    if limit > 1:
+        # Creating the pool starts no process. Workers appear with the first task.
+        context = multiprocessing.get_context()
+        # An Event has a lock that a worker killed in its poll would keep, and setting it would hang.
+        halt = context.Semaphore(0)
+        # Left to itself the program meshes the GND next to the rail groups, in a process of its own.
+        size = limit if workers else min(61, limit + 1)
+        pool = ProcessPoolExecutor(size, mp_context=context, initializer=watch, initargs=(halt,))
     try:
-        board = read_layout(path, c, update, pool)
+        # Parsing shapes in workers pays only for a large file.
+        board = read_layout(path, c, update, pool if stamp.st_size > 8 * 1024**2 else None)
         update(27, "평면 정전용량 및 결합 추출")
-        z, s, warnings, details = solve(board, c, hz, z0, backend, cpus, update, check, pool)
+        hz, z, s, warnings, details = solve(
+            board, c, hz, z0, backend, cpus, update, check, pool, mesh, peaks
+        )
+        # The workers are still alive here, so their CPU time can be read.
+        pooled = bool(_cpu_seconds().keys() - cpu.keys())
+        cpu = _spent(cpu)
+        done = True
     except (KeyError, IndexError) as exc:
         raise ValueError(f"필수 도체 정보 누락 · {exc}") from exc
     finally:
         if pool is not None:
-            pool.shutdown(cancel_futures=True)
+            # After a cancel or an error nothing waits for the workers. They stop at their next
+            # poll, which a meshing step can delay by seconds. Except where workers are forked:
+            # the next ones would copy the locks of a pool that is still ending, and could hang.
+            if not done:
+                halt.release()
+            pool.shutdown(wait=done or context.get_start_method() == "fork", cancel_futures=True)
     after = path.stat()
     if (stamp.st_ino, stamp.st_size, stamp.st_mtime_ns) != (
         after.st_ino,
@@ -120,6 +194,8 @@ def analyze(
     ):
         raise ValueError("해석 도중 SPD가 변경되었습니다. 다시 열어 주세요.")
     update(100, "완료")
+    at = next(i for i, line in enumerate(details) if line.startswith("CPU 추출"))
+    details = (*details[:at], _usage(time.perf_counter() - began, cpu, pooled), *details[at:])
     return Result(tuple(p.name for p in c.ports), hz, z, s, z0, c.warnings + warnings, details)
 
 

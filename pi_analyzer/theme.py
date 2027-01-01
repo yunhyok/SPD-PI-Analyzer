@@ -1,8 +1,13 @@
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
 from PySide6.QtGui import QColor, QFont, QIcon, QPalette
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton
+from PySide6.QtWidgets import QDoubleSpinBox, QHBoxLayout, QLabel, QPushButton
+
+
+class Impedance(QDoubleSpinBox):
+    def textFromValue(self, value):
+        return self.locale().toString(value, "g", 10)
 
 
 def label(text, style=""):
@@ -34,6 +39,12 @@ def apply_theme(app):
     app.setStyle("Fusion")
     app.setWindowIcon(QIcon(str(Path(__file__).with_name("icon.svg"))))
     app.setFont(QFont("Malgun Gothic", 10))
+    translator = QTranslator(app)
+    # Qt's own OK, Close, Yes and No. They stay English when the build lacks the file.
+    if translator.load(
+        QLocale("ko_KR"), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+    ):
+        app.installTranslator(translator)
     palette = QPalette()
     for name, color in {
         "Window": "#202226",
@@ -69,18 +80,18 @@ def apply_theme(app):
         QFrame#rule { background: #494e57; }
         QScrollArea { border: none; background: transparent; }
         QLineEdit, QComboBox {
-            background: #1d2025; border: 1px solid #5c6572; border-radius: 4px;
-            padding: 4px 6px; min-height: 19px;
+            background: #1d2025; border: 1px solid #6f7a88; border-radius: 4px;
+            padding: 4px 6px; min-height: 19px; selection-background-color: #345d8c;
         }
-        QComboBox QAbstractItemView { background: #292d33; selection-background-color: #345d8c; }
+        QComboBox QAbstractItemView { background: #292d33; }
         QPushButton {
             padding: 5px 10px; min-height: 18px; border-radius: 4px; font-weight: 600;
-            border: 1px solid #616b78; background: #383e47;
+            border: 1px solid #6f7a88; background: #383e47;
         }
         QPushButton:hover { background: #454e59; border-color: #919dae; }
         QPushButton:pressed { background: #202733; }
         QPushButton#primary { background: #386cb0; border-color: #6794ce; color: white; }
-        QPushButton#primary:hover { background: #4279c0; }
+        QPushButton#primary:hover { background: #4077be; }
         QPushButton#primary:pressed { background: #2e5b96; }
         QPushButton:disabled, QPushButton#primary:disabled, QLineEdit:disabled,
         QComboBox:disabled, QDoubleSpinBox:disabled, QSpinBox:disabled {
@@ -98,10 +109,17 @@ def apply_theme(app):
             background: #343941; color: #e2e8f1; padding: 5px; font-weight: 600;
             border: none; border-right: 1px solid #49505b;
         }
-        QComboBox:focus, QPushButton:focus, QLineEdit:focus, QTableView:focus,
+        QTableView:focus, QComboBox:focus,
         QDoubleSpinBox:focus, QSpinBox:focus, QPlainTextEdit:focus { border-color: #8fc1ff; }
+        /* One pixel more than at rest, taken from the padding so that the text stays in place.
+           On a QComboBox it would also cut the last row of the open list. */
+        QLineEdit:focus { border: 2px solid #8fc1ff; padding: 3px 5px; }
+        QPushButton:focus { border: 2px solid #8fc1ff; padding: 4px 9px; }
+        QPushButton#primary:focus { border-color: #ffffff; }
+        QCheckBox:focus { color: #8fc1ff; }
+        QPushButton#warning:disabled { color: #99a5b4; }
         QProgressBar {
-            border: 1px solid #596272; background: #171a1f; border-radius: 4px;
+            border: 1px solid #6f7a88; background: #171a1f; border-radius: 4px;
             text-align: center; color: #ffffff; font-weight: 600;
         }
         QProgressBar::chunk { background: #386cb0; }
@@ -114,7 +132,6 @@ def apply_theme(app):
         QMenu::item { padding: 5px 28px 5px 26px; }
         QMenu::item:selected { background: #345d8c; }
         QMenu::item:disabled { color: #99a5b4; }
-        QSplitter::handle { background: #202226; }
         QSplitter::handle:hover { background: #6287b4; }
         QToolTip { background: #363b43; color: #ffffff; border: 1px solid #737d88; padding: 5px; }
     """)

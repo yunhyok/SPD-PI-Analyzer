@@ -142,6 +142,24 @@ def test_demo_coupling_and_passivity():
     np.testing.assert_allclose(z, result.z, rtol=1e-8, atol=1e-9)
 
 
+def test_narrow_peaks_are_warned_about_or_filled_with_added_frequencies():
+    info = inspect_spd(demo_path())
+    hz = np.geomspace(info.start_hz, info.stop_hz, info.points)
+    plain = analyze(demo_path(), hz, backend="cpu")
+    filled = analyze(demo_path(), hz, backend="cpu", peaks=True)
+    dense = analyze(demo_path(), np.geomspace(info.start_hz, info.stop_hz, 6001), backend="cpu")
+    assert any(w.startswith("공진 피크") for w in plain.warnings)
+    assert not any(w.startswith("공진 피크") for w in filled.warnings)
+    assert any(d.startswith("공진 피크 보강") for d in filled.details)
+    assert len(hz) < len(filled.frequencies) < len(hz) + 60 and np.all(np.diff(filled.frequencies) > 0)
+    kept = np.searchsorted(filled.frequencies, hz)
+    np.testing.assert_array_equal(filled.frequencies[kept], hz)
+    np.testing.assert_array_equal(filled.z[kept], plain.z)
+    highest = [abs(np.diagonal(r.z, axis1=1, axis2=2)).max(axis=0) for r in (plain, filled, dense)]
+    assert (highest[0] < 0.95 * highest[2]).any()
+    np.testing.assert_allclose(highest[1], highest[2], rtol=0.01)
+
+
 def test_backend_retry_and_cancellation(tmp_path):
     path = board(tmp_path)
     with patch("pi_analyzer.solver.Cuda.__enter__", side_effect=CudaError("offline")):

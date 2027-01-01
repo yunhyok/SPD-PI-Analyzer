@@ -19,12 +19,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .theme import button, label, row
+from .theme import Impedance, button, label, row
 
 CHECKED = Qt.CheckState.Checked
 COLORS = ("#7db9ff", "#ffbd77", "#57dfc9", "#d5abff", "#ff8293", "#b6e37d", "#f8dd74", "#96e0ff")
 MODES = ("|Z|  (mΩ)", "∠Z  (°)", "|S|  (dB)", "∠S  (°)")
 UNITS = ("mΩ", "°", "dB", "°")
+IDLE = "왼쪽에서 조건을 확인한 뒤 해석을 실행하세요."
 
 
 def frequency(value, precision=7):
@@ -54,6 +55,20 @@ def number(value, precision=6):
     return f"{value:.{precision}g}"
 
 
+def peak(series):
+    """Index of the highest resonance peak of |Z|, or of the largest value when there is none.
+
+    The largest value alone is usually an end of the sweep, on a capacitive or inductive slope.
+    """
+    k = 1 + np.flatnonzero((series[1:-1] > series[:-2]) & (series[1:-1] >= series[2:]))
+    # Ripple is no resonance: a peak has to clear the lowest point on either side by 1 %.
+    floor = np.maximum(
+        np.minimum.accumulate(series)[k - 1], np.minimum.accumulate(series[::-1])[::-1][k + 1]
+    )
+    k = k[series[k] > 1.01 * floor]
+    return k[np.argmax(series[k])] if len(k) else np.nanargmax(series)
+
+
 class Axis(pg.AxisItem):
     def __init__(self, orientation):
         super().__init__(orientation)
@@ -63,10 +78,21 @@ class Axis(pg.AxisItem):
         self.setStyle(tickTextOffset=7, tickLength=-4)
 
     def logTickValues(self, minVal, maxVal, size, stdTicks):
-        # Retain ticks when the entire view is between adjacent powers of ten.
+        # Within a decade the round numbers are those of the linear axis.
         if maxVal - minVal < 0.85:
-            return stdTicks
-        return super().logTickValues(minVal, maxVal, size, stdTicks)
+            self.logMode = False
+            ticks = self.tickValues(10.0**minVal, 10.0**maxVal, size)
+            self.logMode = True
+            return [(step, np.log10(at).tolist()) for step, at in ticks]
+        ticks = super().logTickValues(minVal, maxVal, size, stdTicks)
+        if len(ticks) == 1:
+            # The first level is always labelled, a later one only where its labels have room.
+            decades = np.arange(np.floor(minVal), np.ceil(maxVal) + 1)
+            levels = [
+                np.add.outer(decades, np.log10(d)).ravel() for d in ([1], [2, 5], [3, 4, 6, 7, 8, 9])
+            ]
+            ticks = [(None, at[(at >= minVal) & (at <= maxVal)].tolist()) for at in levels]
+        return ticks
 
     def tickStrings(self, values, scale, spacing):
         fmt = frequency if self.orientation == "bottom" else number
@@ -104,17 +130,34 @@ class Responses(QSplitter):
         self.xlog.setChecked(True)
         self.ylog.setChecked(True)
         self.use_log_z = True
+        self.target = Impedance()
+        self.target.setRange(0, 100000)
+        self.target.setDecimals(3)
+        # Applied on Enter: the digits on the way to 150 are no targets to bring into view.
+        self.target.setKeyboardTracking(False)
+        self.target.setAccessibleName("목표 임피던스 (mΩ)")
+        self.target.setToolTip("|Z| 그래프에 표시할 목표 임피던스 선 · Enter로 적용 · 0은 표시 안 함")
+        self.target.valueChanged.connect(self._goal)
         self.fit_button = button("맞춤", self.fit)
         self.fit_button.setToolTip("표시한 곡선 전체 보기")
         self.controls = QWidget()
         controls = row(
-            label("주파수 응답", "heading"), self.mode, self.source, self.xlog, self.ylog, self.fit_button
+            label("주파수 응답", "heading"),
+            self.mode,
+            self.source,
+            self.xlog,
+            self.ylog,
+            # The unit stands outside the box: text around the number takes the caret of a click.
+            label("목표 (mΩ)"),
+            self.target,
+            self.fit_button,
         )
         controls.setContentsMargins(0, 0, 0, 0)
         self.controls.setLayout(controls)
         layout.addWidget(self.controls)
         self.stack = QStackedWidget()
-        self.empty = label("왼쪽에서 조건을 확인한 뒤 해석을 실행하세요.", "muted")
+        self.empty = label(IDLE, "muted")
+        self.empty.setWordWrap(True)
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setStyleSheet("background: #15181d; border: 1px solid #414751")
         self.stack.addWidget(self.empty)
@@ -127,6 +170,8 @@ class Responses(QSplitter):
         self.chart.hideButtons()
         self.chart.showGrid(x=True, y=True, alpha=0.25)
         self.chart.setMinimumHeight(130)
+        # Its keys are window shortcuts, so a tab stop here would only hide the focus.
+        self.chart.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.stack.addWidget(self.chart)
         layout.addWidget(self.stack, 1)
         self.readout = label("", "accent")
@@ -139,7 +184,13 @@ class Responses(QSplitter):
             angle=90, pen=pg.mkPen("#c1cfdf", style=Qt.PenStyle.DashLine, width=self.devicePixelRatioF())
         )
         self.dots = pg.ScatterPlotItem(size=8, pen=pg.mkPen("#15181d", width=1.5))
-        for item in (self.cursor, self.dots):
+        self.goal = pg.InfiniteLine(
+            angle=0,
+            pen=pg.mkPen("#ffcd89", style=Qt.PenStyle.DashLine, width=self.devicePixelRatioF()),
+            label="",
+            labelOpts={"position": 0.02, "anchors": [(0, 1), (0, 1)], "color": "#ffcd89"},
+        )
+        for item in (self.cursor, self.dots, self.goal):
             item.setZValue(2)
             self.chart.addItem(item, ignoreBounds=True)
         scene = self.chart.scene()
@@ -177,10 +228,14 @@ class Responses(QSplitter):
         self.table.verticalHeader().setDefaultSectionSize(max(28, self.fontMetrics().height() + 10))
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setMinimumSectionSize(76)
-        for k, width in enumerate((0, 86, 110, 110, 110)):
-            if k:
-                self.table.setColumnWidth(k, width)
+        # A value drawn with its middle cut out reads as another value, so the columns hold the
+        # longest text of their format. 18 is the margin of a cell and a pixel to spare.
+        # shortcut: 1000 ports give longer texts that are cut, widen if seen
+        for k, text in enumerate(("S888,888", "-0.000123456"), 1):
+            self.table.setColumnWidth(k, self.table.fontMetrics().horizontalAdvance(text) + 18)
         self.table.setMinimumHeight(84)
+        # Tab would otherwise walk the cells for ever and never leave the table.
+        self.table.setTabKeyNavigation(False)
         self.table.itemChanged.connect(self.redraw)
         self.table.cellDoubleClicked.connect(lambda i, _: self._check(True, i))
         self.table.currentCellChanged.connect(self._highlight)
@@ -196,7 +251,7 @@ class Responses(QSplitter):
         self.result = None
         self.names = names
         self.stack.setCurrentIndex(0)
-        self.empty.setText("왼쪽에서 조건을 확인한 뒤 해석을 실행하세요.")
+        self.waiting()
         self.controls.setEnabled(False)
         self.readout.setText("전체 포트를 해석합니다. 체크한 곡선만 표시합니다.")
         self.hint.clear()
@@ -211,6 +266,9 @@ class Responses(QSplitter):
         ]
         self.table.setHorizontalHeaderLabels(["포트 이름", "항목", "커서", "최소", "최대"])
         self.table.horizontalHeaderItem(0).setToolTip("항목을 더블클릭하면 해당 곡선만 표시합니다.")
+        self.table.horizontalHeaderItem(4).setToolTip(
+            "|Z|는 가장 높은 공진 피크와 그 주파수 · 피크가 없으면 해석 범위의 최댓값"
+        )
         with QSignalBlocker(self.table):
             self.table.setRowCount(0)
             self.table.setRowCount(len(names))
@@ -229,6 +287,15 @@ class Responses(QSplitter):
             self.table.setCurrentCell(0, 0)
         self._filter("")
         self.redraw()
+
+    def waiting(self, stage=None):
+        """Before the first result: the hint, or the latest stages of the analysis that is running."""
+        if self.result is None:
+            if stage is None:
+                self.stages = []
+            elif [stage] != self.stages[-1:]:
+                self.stages = [*self.stages[-5:], stage]
+            self.empty.setText("\n".join(self.stages) or IDLE)
 
     def _filter(self, query):
         for i in range(self.table.rowCount()):
@@ -265,6 +332,7 @@ class Responses(QSplitter):
         self.result = result
         self.pinned = False
         self.index = len(result.frequencies) // 2
+        self.axes = None
         self._update()
 
     def _update(self):
@@ -282,26 +350,55 @@ class Responses(QSplitter):
         )
         self.data = values(self.result, mode, source)
         unit = UNITS[mode]
+        top = "최대" if mode else "최대 피크"
         self.table.setHorizontalHeaderLabels(
-            ["포트 이름", "항목", f"커서 ({unit})", f"최소 ({unit})", f"최대 ({unit})"]
+            ["포트 이름", "항목", f"커서 ({unit})", f"최소 ({unit})", f"{top} ({unit})"]
         )
         self.chart.setLabel("left", MODES[mode], color="#c4cfdd")
         with QSignalBlocker(self.table):
             for i, series in enumerate(self.data):
                 j = i if source < 0 else source
                 self.table.item(i, 1).setText(f"{'Z' if mode < 2 else 'S'}{i + 1},{j + 1}")
-                for col, fn in ((3, np.nanargmin), (4, np.nanargmax)):
+                for col, fn in ((3, np.nanargmin), (4, np.nanargmax if mode else peak)):
                     cell = self.table.item(i, col)
                     if np.isnan(series).all():
                         cell.setText("—")
                         cell.setToolTip("")
                     else:
                         k = fn(series)
-                        cell.setText(number(series[k]))
-                        cell.setToolTip(
-                            f"{series[k]:.9g} {unit}  ·  {frequency(self.result.frequencies[k])}"
-                        )
+                        at = self.result.frequencies[k]
+                        # Where the maximum lies decides what it means, so the cell says it.
+                        cell.setText(number(series[k]) + (f" · {frequency(at, 4)}" if col == 4 else ""))
+                        tip = f"{series[k]:.9g} {unit}  ·  {frequency(at)}"
+                        if fn is peak and series[k] < np.nanmax(series):
+                            tip += f"\n공진 피크 · 해석 범위 끝은 {np.nanmax(series):.9g} {unit}"
+                        cell.setToolTip(tip)
+        # Only as wide as the values of all rows ask for, hidden ones included: names need the room.
+        advance, head = self.table.fontMetrics().horizontalAdvance, self.table.horizontalHeader()
+        for k in (3, 4):
+            longest = max(advance(self.table.item(i, k).text()) for i in range(self.table.rowCount()))
+            self.table.setColumnWidth(k, max(head.sectionSizeHint(k), longest + 18))
         self.redraw()
+
+    def _goal(self, typed=None):
+        goal = self.target.value()
+        self.goal.setVisible(self.mode.currentIndex() == 0 and goal > 0)
+        if goal:
+            self.goal.setPos(np.log10(goal) if self.chart.getAxis("left").logMode else goal)
+            self.goal.label.setFormat(f"목표 {number(goal)} mΩ")
+            at, (bottom, top) = self.goal.value(), self.chart.getViewBox().viewRange()[1]
+            # A line that was just asked for has to be seen. The zoom along the frequency stays.
+            if typed and self.goal.isVisible() and not bottom <= at <= top:
+                self.chart.setYRange(min(bottom, at), max(top, at), padding=0.08)
+
+    def _in_view(self):
+        """True when a segment of a shown curve can cross the current view."""
+        (left, right), (bottom, top) = self.chart.getViewBox().viewRange()
+        y = self.y[self.shown]
+        low, high = np.fmin(y[:, :-1], y[:, 1:]), np.fmax(y[:, :-1], y[:, 1:])
+        return bool(
+            ((self.x[1:] >= left) & (self.x[:-1] <= right) & (high >= bottom) & (low <= top)).any()
+        )
 
     def redraw(self):
         self.shown = [
@@ -317,6 +414,7 @@ class Responses(QSplitter):
         ylog = self.mode.currentIndex() == 0 and self.ylog.isChecked()
         self.chart.getAxis("bottom").setLogMode(xlog)
         self.chart.getAxis("left").setLogMode(ylog)
+        self._goal()
         f = self.result.frequencies
         self.x = np.log10(f) if xlog else f
         with np.errstate(divide="ignore"):
@@ -343,7 +441,13 @@ class Responses(QSplitter):
         elif not valid.any():
             self.empty.setText("이 축에 표시할 수 있는 응답이 없습니다. 단위나 로그 축을 변경하세요.")
         self.skipped = not valid.all()
-        self.fit()
+        axes = (self.mode.currentIndex(), self.source.currentIndex(), xlog, ylog)
+        # Ticking ports keeps the zoom, unless nothing that is shown would be in it.
+        if axes != self.axes or not self._in_view():
+            self.fit()
+        # With nothing to fit, the view is still the one of the axes it was last fitted for.
+        if valid.any():
+            self.axes = axes
         self._cursor(self.index)
 
     def fit(self):
@@ -352,6 +456,8 @@ class Responses(QSplitter):
         y = self.y[self.shown]
         if np.isfinite(y).any():
             low, high = np.nanmin(y), np.nanmax(y)
+            if self.goal.isVisible():
+                low, high = min(low, self.goal.value()), max(high, self.goal.value())
             margin = max((high - low) * 0.08, abs(low) * 1e-5, 1e-12)
             if low == high:
                 margin = 0.05 if self.ylog.isChecked() or low == 0 else abs(low) * 0.05

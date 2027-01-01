@@ -4,7 +4,6 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from itertools import chain
 from mmap import ACCESS_READ, mmap
 from pathlib import Path
 
@@ -66,7 +65,9 @@ def _decode(raw):
 def _sections(data):
     # The leading newline lets the regex engine skip the body of every geometry record.
     first = 3 if data[:3] == b"\xef\xbb\xbf" else 0
-    starts = chain((first,), (m.start() + 1 for m in re.finditer(rb"\n[ \t]*\.", data)))
+    # A list: a search that is still open when an error is raised keeps the map from closing, and that
+    # failure would take the place of the error.
+    starts = [first, *(m.start() + 1 for m in re.finditer(rb"\n[ \t]*\.", data))]
     current, start = None, first
     settings = True
     for pos in starts:
