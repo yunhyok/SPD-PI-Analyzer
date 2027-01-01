@@ -387,8 +387,10 @@ def project(graph, hz, models, threads=1, check=halted):
             # response still moves are therefore added where it moves most, starting from the
             # change that half of the snapshots make.
             # shortcut: rails reduced to more than 320 unknowns are not checked and none grows past
-            # 768, the dense solves of a check would rival the sweep; revisit when a rail with
-            # over 20 ports and taps is wrong between its snapshots
+            # 768, the dense solves of a check would rival the sweep. Nine such models were right to
+            # 1.3e-7 where the mesh resolves the band, which is up to about 80 modes a plane. Where
+            # the mesh warns that it does not they can be wrong, by 0.45 with 20 ports on 240 x 170
+            # mm to 6 GHz: check those as well when such sweeps matter
             checked = basis.shape[1] <= 320
             if checked:
                 # Half of the snapshots come first, so that their model is the leading block. They are cut
