@@ -345,7 +345,7 @@ def project(graph, hz, models, threads=1, check=halted):
             snapshots[:, start + half : start + 2 * half] = voltage.imag
 
         def moved(watch):
-            """Scaled change that the columns of the basis from `old` on make in the response of all drives."""
+            """Largest scaled change per drive that the columns of the basis from `old` on make."""
             drive, flat = basis.T @ rhs, stamps.reshape(len(stamps), -1)
             order, many = drive.shape
             step = max(1, 2**25 // (16 * order**2))
@@ -365,7 +365,7 @@ def project(graph, hz, models, threads=1, check=halted):
                 # Return bridges act through the GND network, which is itself reduced to a percent.
                 change[:, primary:] *= SETTLED / 0.01
                 change[:, :primary, primary:] *= SETTLED / 0.01
-                return change.max(axis=(1, 2))
+                return change.max(axis=2)
 
             return np.concatenate(list(pool.map(solve, [watch[i : i + step] for i in range(0, len(watch), step)])))
 
@@ -383,9 +383,9 @@ def project(graph, hz, models, threads=1, check=halted):
             snapshots /= norms
             basis = span(snapshots, threads, check)
             # A plane with more modes in the band than its few drives span is wrong between the
-            # snapshots, and nothing in the reduced model shows it. Snapshots of every drive are
-            # therefore added where the response still moves, starting from the change that half
-            # of the snapshots make.
+            # snapshots, and nothing in the reduced model shows it. Snapshots of the drives whose
+            # response still moves are therefore added where it moves most, starting from the
+            # change that half of the snapshots make.
             # shortcut: rails reduced to more than 320 unknowns are not checked and none grows past
             # 768, the dense solves of a check would rival the sweep; revisit when a rail with
             # over 20 ports and taps is wrong between its snapshots
@@ -413,8 +413,9 @@ def project(graph, hz, models, threads=1, check=halted):
                 if len(grid) == most or basis.shape[1] > 768:
                     graph.warnings.add("전원망 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 권장")
                     break
-                grid.append(watch[change.argmax()])
-                voltage = voltages(grid[-1], rhs)
+                k = change.max(axis=1).argmax()
+                grid.append(watch[k])
+                voltage = voltages(watch[k], rhs[:, change[k] >= SETTLED])
                 fresh = np.column_stack((voltage.real, voltage.imag))
                 norms = np.linalg.norm(fresh, axis=0)
                 fresh = fresh[:, norms > 0] / norms[norms > 0]
