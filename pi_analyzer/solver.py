@@ -53,7 +53,7 @@ class Engine:
         self.gpu = None
         self.device = "CPU"
         self.warnings = warnings
-        self.gpu_count = 0
+        self.count = self.gpu_count = 0
         self.threads = workers
         self.check = check
         self.pool = stack.enter_context(ThreadPoolExecutor(workers))
@@ -69,6 +69,7 @@ class Engine:
     def solve(self, a, b, reduced=None, left=None):
         """X of AX=B per frequency, or `left` X. With `reduced`, A is its stamps weighted by `a`."""
         n, k = b.shape[-2:]
+        self.count += len(a)
         if self.gpu and max(k, n) <= MAX_N:
             try:
                 if reduced is None:
@@ -150,6 +151,7 @@ def _couple(tt, tp, row, col, values, engine):
             raise ValueError("층간 결합 행렬 확인 필요") from exc
         return tp[k].T @ x
 
+    engine.count += len(tp)
     return np.stack(list(engine.pool.map(close, range(len(tp)))))
 
 
@@ -281,9 +283,17 @@ def solve(
     modes = []
     before = after = cells = boundaries = subgrid = 0
     refinements, systems = [], []
-    network = ref_model = None
+    network = ref_model = reference_task = None
+
+    def poll():
+        """An error in a worker ends the analysis at once, also while another rail is solved here."""
+        check()
+        for task in (*pending, reference_task):
+            if task and task.done():
+                task.result()
+
     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
-        engine = Engine(stack, backend, cpus, warnings, check)
+        engine = Engine(stack, backend, cpus, warnings, poll)
         models = {k: model.impedance(hz) for k, model in circuit.models.items()}
         update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
         if count == 1:
@@ -316,7 +326,7 @@ def solve(
                 submit()
         try:
             while len(local) < len(jobs):
-                check()
+                poll()
                 if pool:
                     completed, _ = wait(pending, timeout=0.2, return_when=FIRST_COMPLETED)
                     if not completed:
@@ -444,6 +454,8 @@ def solve(
             else ()
         ),
         f"CPU 추출 {count}개 프로세스 · 프로세스당 스레드 {threads}개 · 풀이 스레드 {cpus}개 · {device}",
-        *((f"CUDA로 계산한 선형계 {engine.gpu_count:,}개",) if engine.gpu_count else ()),
+        *(
+            (f"CUDA로 계산한 선형계 {engine.gpu_count:,}/{engine.count:,}개",) if engine.gpu_count else ()
+        ),
     )
     return hz, z, s, tuple(dict.fromkeys(warnings)), details

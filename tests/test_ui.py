@@ -5,6 +5,7 @@ import errno
 import os
 import re
 import threading
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -247,6 +248,7 @@ def test_failures_are_explained_in_korean(window, tmp_path, monkeypatch):
         MemoryError("Unable to allocate 116. TiB for an array"),
         OSError(errno.ENOMEM, "Cannot allocate memory"),
         paging,
+        BrokenProcessPool("A process in the process pool was terminated abruptly"),
         BlockingIOError(errno.EAGAIN, "Resource temporarily unavailable"),
     ):
 
@@ -258,9 +260,10 @@ def test_failures_are_explained_in_korean(window, tmp_path, monkeypatch):
         finish(window)
     assert "보드.spd" in shown[0] and "결과.s4p" in shown[1]
     assert "메모리" in shown[2] and shown[3] == shown[4] == shown[2]
-    assert not re.search("[A-Za-z]{4}", "".join(shown[:5]))
+    assert shown[5].startswith("계산 프로세스가 예기치 않게 종료되었습니다")
+    assert not re.search("[A-Za-z]{4}", "".join(shown[:6]))
     # A worker that cannot be started names no file, so nothing is said about files.
-    assert "Resource temporarily unavailable" in shown[5] and "파일" not in shown[5]
+    assert "Resource temporarily unavailable" in shown[6] and "파일" not in shown[6]
     assert window.go.isEnabled()
     solved(window, monkeypatch)
     chosen = tmp_path / "없는 폴더" / "결과.s4p"
@@ -268,7 +271,7 @@ def test_failures_are_explained_in_korean(window, tmp_path, monkeypatch):
     window.save_button.click()
     finish(window)
     # The core fails on its temporary file there. The user is told about the file they chose.
-    assert shown[6].startswith("파일 또는 폴더를 찾을 수 없습니다") and shown[6].endswith(str(chosen))
+    assert shown[7].startswith("파일 또는 폴더를 찾을 수 없습니다") and shown[7].endswith(str(chosen))
 
 
 def test_keyboard_wheel_and_qt_texts(window, app, monkeypatch):

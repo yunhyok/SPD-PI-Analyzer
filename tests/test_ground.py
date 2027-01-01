@@ -226,6 +226,20 @@ def test_ground_slot_and_differential_transfer(tmp_path):
     assert np.all(abs(slotted[:, 1, 1] - 0.025) > abs(plain[:, 1, 1] - 0.025))
 
 
+def test_return_pads_on_a_lone_trace_leave_nothing_to_refine(tmp_path):
+    """Their currents reach neither the sheet nor a part, so no field steers the refinement."""
+    path = tmp_path / "trace.spd"
+    trace = "Trace1::G StartingNode = Node2::G EndingNode = Node3::G\n.PartialCkt"
+    text = BOARD.replace("Y = 2mm", "Y = 8mm").replace(".PartialCkt", trace, 1)
+    path.write_text(text, encoding="ascii")
+    uniform, adaptive = (
+        analyze(path, np.array([1e3, 1e9]), backend="cpu", workers=1, mesh=mesh)
+        for mesh in ("uniform", "adaptive")
+    )
+    np.testing.assert_allclose(adaptive.z, uniform.z, rtol=1e-12)
+    assert any("GND 세분화 0회" in text for text in adaptive.details)
+
+
 def test_parallel_return_fields_equal_serial(monkeypatch):
     n = 20100
     matrix = sparse.diags([-1.0, 2.0, -1.0], [-1, 0, 1], shape=(n, n), format="csr")

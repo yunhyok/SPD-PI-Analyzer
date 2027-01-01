@@ -473,11 +473,12 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
             calls.append((name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz, launches))
 
 
-def sheets(job, base, calls, seeds):
+def sheets(job, base, calls, seeds, check):
     """Mesh the sheets of a wired graph with the given extra vertices."""
     g = base.fork(seeds)
     with job.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
         for *args, launches in calls:
+            check()
             planar(g, *args, data, launches)
     return g
 

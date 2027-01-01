@@ -60,11 +60,14 @@ def _fields(ground, meshes, max_hz, check):
             reached = island[nodes] == island[sink]
             nodes, weights = nodes[reached], weights[reached]
             if len(nodes):
-                column = len(set(cols))
-                rows.extend((sink, *nodes))
-                cols.extend([column] * (len(nodes) + 1))
-                values.extend((1.0, *(-weights / weights.sum())))
-    load = sparse.csr_matrix((values, (rows, cols)), shape=(ground.size, len(set(cols))))
+                rows.append(np.r_[sink, nodes])
+                cols.append(np.full(len(nodes) + 1, len(cols)))
+                values.append(np.r_[1.0, -weights / weights.sum()])
+    shape = ground.size, len(cols)
+    # There is no column when every return pad is on a trace that reaches neither a part nor a sheet.
+    rows, cols, values = (np.concatenate(v or [[]]) for v in (rows, cols, values))
+    load = sparse.csr_matrix((values, (rows, cols)), shape=shape)
+    check()
     field = basis(matrix, load, ground.negative, None, check, limit=load.shape[1])
     field = field[:, : load.shape[1]]
     energy = np.maximum((load.T @ field).diagonal(), 1e-300)
@@ -99,7 +102,9 @@ def build(layout, circuit, reference, max_hz, mesh=None, check=halted, note=None
     seeds, last, cells, changes = {}, None, [], [None]
     for step in range(passes + 1):
         check()
-        ground, meshes, bare = _network(layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds), nodes)
+        ground, meshes, bare = _network(
+            layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds, check), nodes
+        )
         if step == 0 and bare:
             # An estimated access via becomes a contact with its own land, so that its
             # spreading term no longer follows the mesh. Mesh once more with these.
@@ -108,11 +113,12 @@ def build(layout, circuit, reference, max_hz, mesh=None, check=halted, note=None
                 g.drills[g.access[-1][1]] = LAND
                 next(c for c in calls if c[1].layer == layer)[3].append((*xy, g.access[-1][1]))
             ground, meshes, _ = _network(
-                layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds), nodes
+                layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds, check), nodes
             )
         cells.append(ground.cells)
         field, energy, scale = _fields(ground, meshes, max_hz, check)
-        done = False
+        # Without a field there is nothing to refine.
+        done = not len(energy)
         if last is not None:
             changes.append(float(np.max(abs(energy - last) / energy)))
             done = settled(cells, changes, tolerance)
