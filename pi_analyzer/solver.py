@@ -406,19 +406,22 @@ def solve(
         raise ValueError("결과 행렬에 필요한 메모리가 부족합니다. 해석점 수를 줄여 주세요.")
     expected = [_expected(job, hz[-1]) for job in jobs]
 
-    def taken(count):
-        """Memory of the largest rail groups, which may be in work at the same time.
+    def taken(count, threads):
+        """Memory of the largest rail groups, which may be in work at the same time."""
+        return sum(sorted(_worker(*rail, mesh, threads) for rail in expected)[-count:])
 
-        Fewer of them leave each more threads, and those take memory too.
-        """
-        return sum(sorted(_worker(*rail, mesh, cpus // count) for rail in expected)[-count:])
-
+    # Processes come first, because they also share the steps that run on one thread.
     count = min(cpus, len(jobs), 61)
-    while count and taken(count) > 0.55 * available:
+    while count and taken(count, 1) > 0.55 * available:
         count -= 1
     if not count or sum(vertices for vertices, _ in expected) < SMALL:
         pool = None
     count = count if pool else 1
+    # Cores left over by the rail groups in flight factorize their frequency samples, as many as the
+    # memory allows. The rest of it is for the GND, which is meshed at the same time.
+    threads = cpus // count
+    while threads > 1 and taken(count, threads) > 0.7 * available:
+        threads -= 1
     if jobs[0].reference:
         warnings.append("GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값")
         warnings.append(
@@ -455,8 +458,6 @@ def solve(
             return tones, [swept(system, fresh, tones) for system in systems]
 
         update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
-        # Threads left over by the rail groups in flight factorize their frequency samples.
-        threads = max(1, cpus // count)
         queue = iter(jobs)
         pending = set()
 

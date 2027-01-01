@@ -181,8 +181,8 @@ def fail_ground(layout, *_):
 
 
 def room_for_one_rail(monkeypatch):
-    """One of two rail groups fits in 55 % of the free memory, both do not."""
-    monkeypatch.setattr(solver, "_worker", lambda *_: 400 * 1024**2)
+    """One of two rail groups fits in 55 % of the free memory, and its second thread in 70 %."""
+    monkeypatch.setattr(solver, "_worker", lambda *rail: 400 * 1024**2 * rail[-1])
     monkeypatch.setattr(
         solver.psutil, "virtual_memory", lambda: SimpleNamespace(available=1200 * 1024**2)
     )
@@ -225,8 +225,8 @@ def test_rail_groups_of_a_small_file_run_in_worker_processes(path, monkeypatch):
         )
     assert ended()
     room_for_one_rail(monkeypatch)
-    short = analyze(path, hz, backend="cpu", workers=2, mesh="uniform")
-    assert any(line.startswith("CPU 추출 1개 프로세스") for line in short.details)
+    short = analyze(path, hz, backend="cpu", workers=4, mesh="uniform")
+    assert any(line.startswith("CPU 추출 1개 프로세스 · 프로세스당 스레드 2개") for line in short.details)
     # The GND still has a process of its own.
     assert any(line.startswith("사용 자원") and "작업 프로세스 포함" in line for line in short.details)
     np.testing.assert_allclose(short.z, serial.z, rtol=1e-9)
