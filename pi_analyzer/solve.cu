@@ -34,7 +34,7 @@ extern "C" __global__ void solve(double2 *a, double2 *b, int n, int k) {
     b += blockIdx.x * n * k;
     const int t = threadIdx.x;
     const int lane = t % 32, warp = t / 32, warps = blockDim.x / 32;
-    __shared__ double2 col[256], top[256], rhs[256], inv;
+    __shared__ double2 col[512], top[512], rhs[512], inv;
     __shared__ int pivot;
     double smallest = 0, largest = 0;
 
@@ -80,15 +80,15 @@ extern "C" __global__ void solve(double2 *a, double2 *b, int n, int k) {
             return;
         }
         // Swap and normalize only the trailing columns and right-hand sides.
-        if (t > p && t < n) {
-            double2 z = top[t] = mul(a[pivot*n+t], inv);
-            if (pivot != p) a[pivot*n+t] = a[p*n+t];
-            a[p*n+t] = z;
+        for (int c = p + 1 + t; c < n; c += blockDim.x) {
+            double2 z = top[c] = mul(a[pivot*n+c], inv);
+            if (pivot != p) a[pivot*n+c] = a[p*n+c];
+            a[p*n+c] = z;
         }
-        if (t < k) {
-            double2 z = rhs[t] = mul(b[pivot*k+t], inv);
-            if (pivot != p) b[pivot*k+t] = b[p*k+t];
-            b[p*k+t] = z;
+        for (int j = t; j < k; j += blockDim.x) {
+            double2 z = rhs[j] = mul(b[pivot*k+j], inv);
+            if (pivot != p) b[pivot*k+j] = b[p*k+j];
+            b[p*k+j] = z;
         }
         __syncthreads();
         for (int r = p + 1 + warp; r < n; r += warps) {

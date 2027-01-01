@@ -181,7 +181,8 @@ class Driver:
                 out[count * n * n :][:reach] = np.tile(view(pointers[3], float, n * k), count)[:reach]
             elif name == "solve":
                 n, k = numbers[2:]
-                assert blocks <= 65535 and threads >= max(n, k)
+                # Whole warps share the rows, and any number of them serves every order.
+                assert blocks <= 65535 and threads % 32 == 0
                 self.now += self.cost * blocks
                 _eliminate(
                     view(pointers[0], complex, blocks, n, n), view(pointers[1], complex, blocks, n, k)
@@ -223,6 +224,8 @@ def emulated(**options):
 def test_bundled_ptx():
     ptx = Path(cuda.__file__).with_name("solve.ptx").read_bytes()
     assert all(b".entry " + name + b"(" in ptx for name in (b"assemble", b"solve", b"verify"))
+    # The pivot column, the pivot row and its right-hand sides in shared memory, 16 bytes per entry.
+    assert ptx.count(b"[%d];" % (16 * cuda.MAX_N)) == 3
 
 
 def test_cuda_unavailable(monkeypatch):
@@ -251,7 +254,10 @@ def gpu(request):
 
 
 @pytest.mark.parametrize(
-    "n,k", [(1, 1), (7, 3), (11, 256), (24, 24), (65, 5), (128, 128), (256, 1), (256, 256)]
+    "n,k",
+    [(1, 1), (7, 3), (11, 256), (24, 24), (65, 5), (128, 128), (256, 1), (256, 256)]
+    # More columns or right-hand sides than a block has threads.
+    + [(300, 32), (33, 512), (512, 1)],
 )
 def test_batched_solve_with_pivoting(gpu, n, k):
     rng = np.random.default_rng(n * 257 + k)
@@ -358,8 +364,10 @@ def test_launch_keeps_to_the_grid_and_to_32_bit_indices():
         np.testing.assert_array_equal(gpu.solve(a, b), b / 2)
         assert [blocks for name, blocks, _ in driver.launches if name == "solve"] == [65535, 4465]
         # 68 GiB of scratch would fit this budget, but the kernels count entries in an int.
-        step, _ = gpu._reserve(10**6, 256, 256)
-        assert step == (2**31 - 128) // (256 * 512) < 65535
+        step, first = gpu._reserve(10**6, 256, 256)
+        assert step == (2**31 - 128) // (256 * 512) < 65535 and first == 64
+        # Per byte the largest systems take twice the time, so that their first launch has half the bytes.
+        assert gpu._reserve(10**6, 512, 512) == ((2**31 - 128) // (512 * 1024), 8)
 
 
 def test_out_of_memory_halves_the_scratch_and_then_gives_up(monkeypatch):
@@ -466,4 +474,5 @@ def test_analysis_on_the_emulated_device_matches_the_cpu(monkeypatch):
     assert done == total >= 5 * len(hz)
     # A device for three unknowns solves the S conversion alone. The sparse plane coupling counts too.
     monkeypatch.setattr(solver, "MAX_N", 3)
+    monkeypatch.setattr(solver, "DENSE", 3)
     assert systems(analyze(demo_path(), hz, backend="cuda")) == [len(hz), total]
