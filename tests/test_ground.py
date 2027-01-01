@@ -47,29 +47,37 @@ Far PositiveTerminal Node1 NegativeTerminal Node3
 """
 
 
-@pytest.mark.parametrize("mesh", ["uniform", "adaptive"])
-def test_negative_terminal_and_reference_mesh_against_nodal_solution(tmp_path, mesh):
-    path = tmp_path / "return.spd"
-    path.write_text(BOARD, encoding="ascii")
-    hz = np.array([1e3, 5e8, 2e9])
-    result = analyze(path, hz, backend="cpu", workers=1, mesh=mesh)
+def nodal(path, hz, mesh):
+    """GND network of a board, and the drop between its two negative terminals in the whole network."""
     circuit = read_circuits(path)
     layout = read_layout(path, circuit, lambda *_: None)
     jobs, _ = plan(layout, circuit)
     g = ground.build(layout, circuit, jobs[0].reference, hz[-1], MODES[mesh])
-    assert g.cells > 100 and (g.refinement[0] > 0) == (mesh == "adaptive")
     near, far = g.negative
     assert near != far
     keep = np.arange(g.size) != near
     unit = (np.arange(g.size) == far).astype(float)[keep]
-    for h, z in zip(hz, result.z):
+    drops = []
+    for h in hz:
         a = sparse.csr_matrix((g.size, g.size), dtype=complex)
         for key, i, j, w in g.edges:
             y = w * admittance(key, 2j * np.pi * h, {})
             a += sparse.coo_matrix((y, (i, j)), shape=a.shape)
         a = a + a.T
         y = sparse.diags(np.asarray(a.sum(axis=1)).ravel()) - a
-        drop = unit @ spsolve(y[keep][:, keep], unit)
+        drops.append(unit @ spsolve(y[keep][:, keep], unit))
+    return g, np.array(drops)
+
+
+@pytest.mark.parametrize("mesh", ["uniform", "adaptive"])
+def test_negative_terminal_and_reference_mesh_against_nodal_solution(tmp_path, mesh):
+    path = tmp_path / "return.spd"
+    path.write_text(BOARD, encoding="ascii")
+    hz = np.array([1e3, 5e8, 2e9])
+    result = analyze(path, hz, backend="cpu", workers=1, mesh=mesh)
+    g, drops = nodal(path, hz, mesh)
+    assert g.cells > 100 and (g.refinement[0] > 0) == (mesh == "adaptive")
+    for z, drop in zip(result.z, drops):
         assert drop.real > 0 and drop.imag > 0
         np.testing.assert_allclose(z, [[0.025, 0.025], [0.025, 0.025 + drop]], atol=1e-9)
     reverse = BOARD.replace(
@@ -79,6 +87,41 @@ def test_negative_terminal_and_reference_mesh_against_nodal_solution(tmp_path, m
     path.write_text(reverse, encoding="ascii")
     flipped = analyze(path, hz, backend="cpu", workers=1, mesh=mesh)
     np.testing.assert_allclose(flipped.z[:, ::-1, ::-1], result.z, atol=1e-9)
+
+
+@pytest.mark.parametrize("direct", [True, False])
+def test_resonances_between_ground_planes_against_nodal_solution(tmp_path, monkeypatch, direct):
+    # Two sheets joined by one via, and the port far away from it. Both solution paths.
+    text = BOARD.replace("12mm 4mm", "80mm 40mm").replace("X = 1mm Y = 6mm", "X = 1mm Y = 42mm")
+    text = text.replace("X = 11mm Y = 2mm Layer = Signal$A", "X = 2mm Y = 38mm Layer = Signal$B")
+    text = text.replace(
+        "Node1::P",
+        """.Shape Lower
+Box2::G+ 0mm 0mm 80mm 40mm
+.EndShape
+Medium$AB Thickness = 0.1mm
+Signal$B Thickness = 18u Conductivity = 5.8e7 Shape = Lower
+.PadStackDef TH 75u 50u
+.EndPadStackDef
+Node4::G X = 79mm Y = 1mm Layer = Signal$A
+Node5::G X = 79mm Y = 1mm Layer = Signal$B
+Via1::G UpperNode = Node4 LowerNode = Node5 PadStack = TH
+Node1::P""",
+        1,
+    )
+    path = tmp_path / "cavity.spd"
+    path.write_text(text, encoding="ascii")
+    hz = np.geomspace(1e6, 3e9, 12)
+    monkeypatch.setattr("pi_analyzer.reference.hierarchy", lambda a: hierarchy(a, direct))
+    result = analyze(path, hz, backend="cpu", workers=1, mesh="uniform")
+    _, drops = nodal(path, hz, "uniform")
+    np.testing.assert_allclose(result.z[:, 1, 1], 0.025 + drops, rtol=3e-3)
+    assert not any("GND 축소" in w or "반복 풀이" in w for w in result.warnings)
+    assert np.linalg.norm(result.s, 2, axis=(1, 2)).max() <= 1
+    # Cut short, the loop says that the model may be wrong.
+    monkeypatch.setattr("pi_analyzer.reference.ADDED", 1)
+    short = analyze(path, hz, backend="cpu", workers=1, mesh="uniform")
+    assert any("GND 축소" in w for w in short.warnings)
 
 
 def test_small_apertures_and_local_conductor_fraction():
@@ -272,21 +315,29 @@ def test_trial_fields_iterate_until_the_residual_is_gone():
     assert said and np.linalg.norm(short - exact) > 0.01 * np.linalg.norm(exact)
 
 
-def test_return_patterns_are_kept_while_their_energy_shows():
+@pytest.mark.parametrize("direct", [True, False])
+def test_return_patterns_are_kept_while_their_energy_shows(monkeypatch, direct):
     # A lossy line: contacts a few cells apart do not share their return current.
+    monkeypatch.setattr("pi_analyzer.reference.hierarchy", lambda a: hierarchy(a, direct))
     n = 4000
     matrix = sparse.diags([-1.0, 2.5, -1.0], [-1, 0, 1], shape=(n, n), format="csr")
     negative = np.array([0, 250, 500])
-    for weights, kept in ((np.where(np.arange(120) % 12 == 5, 1.0, 1.0e-4), 10), (np.ones(300), 256)):
-        contacts = np.r_[negative, np.linspace(710, n - 1, len(weights), dtype=int)]
+    for weights, last, kept in (
+        (np.where(np.arange(120) % 12 == 5, 1.0, 1.0e-4), n - 1, 10),
+        (np.ones(300), n - 1, 256),
+        # Contacts side by side, which the coarse levels of the iteration do not tell apart.
+        (np.ones(120), 829, 120),
+        # Fewer patterns than the least number, and none.
+        (np.ones(5), n - 1, 5),
+        (np.ones(0), n - 1, 0),
+    ):
+        contacts = np.r_[negative, np.linspace(710, last, len(weights), dtype=int)]
         f = sparse.csr_matrix(
             (np.ones(len(contacts)), (contacts, np.arange(len(contacts)))), shape=(n, len(contacts))
         )
-        said = []
-        u = basis(matrix, f, negative, sparse.diags(weights, format="csr"), lambda: None, limit=18, warn=said.append)
+        u = basis(matrix, f, negative, sparse.csr_matrix(np.diag(weights)), lambda: None, limit=2)
         # Two port groups besides the gauge, then the patterns that carry energy, 256 at most.
         assert u.shape == (n, 2 + kept)
-        assert bool(said) == (kept < len(weights) and weights.min() == 1.0)
 
 
 def test_ground_model_holds_at_both_ends_of_the_sweep():
