@@ -4,7 +4,6 @@ import multiprocessing
 import re
 import time
 from contextlib import ExitStack
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -13,8 +12,11 @@ from threadpoolctl import threadpool_info, threadpool_limits
 
 from pi_analyzer import api, solver
 from pi_analyzer.api import analyze, demo_path
+from pi_analyzer.circuits import read_circuits
+from pi_analyzer.geometry import extract, plan
+from pi_analyzer.layout import read_layout
 from pi_analyzer.reduce import halted, prepare, span, watch
-from pi_analyzer.solver import Engine, _batch, _response, _share, _worker
+from pi_analyzer.solver import Engine, _batch, _expected, _response, _share, _worker
 
 
 @pytest.mark.parametrize("rows,cols", [(5000, 40), (4860, 40), (30, 40)])
@@ -75,22 +77,27 @@ def test_a_thread_holds_64_mib_of_matrices_at_most():
 
 
 def test_worker_memory_model_covers_measured_rail_groups():
-    def job(nodes, ports, contacts=()):
-        net = SimpleNamespace(nodes=range(nodes), sheets=[SimpleNamespace(contacts=c) for c in contacts])
-        return SimpleNamespace(nets={"A": net}, ports=dict.fromkeys(range(ports)))
-
-    # Nodes, ports, mesh mode, threads and the peak of the worker in MiB.
-    for nodes, ports, mesh, threads, peak in (
-        (666, 8, "uniform", 1, 241),
-        (666, 8, "uniform", 4, 462),
-        (2620, 16, "uniform", 1, 675),
-        (1328, 48, "uniform", 1, 2887),
-        (1328, 48, "adaptive", 1, 4209),
-        (1298, 32, "fine", 1, 8117),
+    # Expected vertices, drives, mesh mode, threads and the peak of the worker in MiB.
+    for vertices, drives, mesh, threads, peak in (
+        (13933, 8, "uniform", 1, 395),
+        (13933, 8, "uniform", 4, 876),
+        (13933, 8, "adaptive", 4, 893),
+        (15774, 29, "uniform", 1, 589),
+        (62701, 4, "uniform", 1, 857),
+        (53257, 32, "uniform", 1, 1799),
+        (73961, 48, "uniform", 1, 2951),
+        (50861, 32, "adaptive", 2, 2257),
     ):
-        assert 1 < _worker(job(nodes, ports), mesh, threads) / (peak * 1024**2) < 1.5
-    coupled = job(100, 3, [{"pair": 1}, {}])
-    assert _worker(coupled, "uniform", 1) == _worker(job(100, 8), "uniform", 1)
+        assert 1 < _worker(vertices, drives, mesh, threads) / (peak * 1024**2) < 1.5
+
+
+def test_mesh_size_is_known_before_meshing():
+    circuit = read_circuits(demo_path())
+    jobs, _ = plan(read_layout(demo_path(), circuit, lambda *_: None), circuit)
+    for job in jobs:
+        vertices, drives = _expected(job, 20e9)
+        assert 0.6 < vertices / len(extract(job, 20e9).parent) < 1.7
+        assert drives == len(job.ports) + 5
 
 
 def test_small_board_leaves_the_pool_unused_and_reports_its_resources():
@@ -119,20 +126,11 @@ def test_cpu_time_of_a_worker_that_has_ended_is_not_taken_off():
 
 
 @pytest.fixture
-def path(tmp_path):
-    """The demo with 800 stub nodes more on each of its two rails, enough for worker processes."""
-    text = Path(demo_path()).read_text(encoding="ascii")
-    stubs = []
-    for net, start, first in (("VCORE", "Node1!!1", 1000), ("VIO", "Node3!!1", 2000)):
-        for k in range(800):
-            name = f"Node{first + k}"
-            stubs.append(
-                f"{name}::{net} X = {2 + 0.04 * k}mm Y = {first / 1000 + 1}mm Layer = Signal$Top"
-            )
-            stubs.append(f"Trace{first + k}::{net} StartingNode = {start} EndingNode = {name}")
-            start = name
-    path = tmp_path / "stubs.spd"
-    path.write_text(text.replace(".EndPackage", "\n".join(stubs) + "\n.EndPackage", 1), encoding="ascii")
+def path(tmp_path, monkeypatch):
+    """A copy of the demo, which gets worker processes although it is too small to need them."""
+    monkeypatch.setattr(solver, "SMALL", 0)
+    path = tmp_path / "demo.spd"
+    path.write_bytes(demo_path().read_bytes())
     return path
 
 
@@ -174,18 +172,32 @@ def run_both_rails(job, *_):
     busy(job.path)
 
 
+def run_rail_here(job, band, loads, mode, threads, check, note):
+    busy(job.path, check)
+
+
 def fail_ground(layout, *_):
     fail(layout.path)
 
 
-@pytest.mark.parametrize("rails", [fail_one_rail, fail_last_rail, run_both_rails])
+def room_for_one_rail(monkeypatch):
+    """One of two rail groups fits in 55 % of the free memory, both do not."""
+    monkeypatch.setattr(solver, "_worker", lambda *_: 400 * 1024**2)
+    monkeypatch.setattr(
+        solver.psutil, "virtual_memory", lambda: SimpleNamespace(available=1200 * 1024**2)
+    )
+
+
+@pytest.mark.parametrize("rails", [fail_one_rail, fail_last_rail, run_both_rails, run_rail_here])
 def test_an_error_in_a_worker_ends_the_analysis_while_another_rail_runs(path, monkeypatch, rails):
     monkeypatch.setattr(solver, "prepare", rails)
     if rails is fail_last_rail:
         # The main process is busy with the response of the first rail.
         monkeypatch.setattr(solver, "_response", lambda engine, *_: busy(path, engine.check))
-    if rails is run_both_rails:
+    if rails in (run_both_rails, run_rail_here):
         monkeypatch.setattr(solver.ground, "build", fail_ground)
+    if rails is run_rail_here:
+        room_for_one_rail(monkeypatch)
     began = time.monotonic()
     with pytest.raises(MemoryError, match="^injected$"):
         analyze(path, np.geomspace(1e5, 1e9, 31), backend="cpu", workers=3, mesh="uniform")
@@ -212,9 +224,9 @@ def test_rail_groups_of_a_small_file_run_in_worker_processes(path, monkeypatch):
             cancelled=lambda: any("회로 추출" in text for text in seen),
         )
     assert ended()
-    # Two refined rail groups at their cap would not fit in what is free here.
-    monkeypatch.setattr(
-        solver.psutil, "virtual_memory", lambda: SimpleNamespace(available=1200 * 1024**2)
-    )
-    short = analyze(path, hz, backend="cpu", workers=2, mesh="fine")
+    room_for_one_rail(monkeypatch)
+    short = analyze(path, hz, backend="cpu", workers=2, mesh="uniform")
     assert any(line.startswith("CPU 추출 1개 프로세스") for line in short.details)
+    # The GND still has a process of its own.
+    assert any(line.startswith("사용 자원") and "작업 프로세스 포함" in line for line in short.details)
+    np.testing.assert_allclose(short.z, serial.z, rtol=1e-9)

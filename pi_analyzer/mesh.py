@@ -280,6 +280,11 @@ def patches(xy, count):
     return split(np.arange(len(xy)), min(count, len(xy)))
 
 
+def spacing(layer, max_hz):
+    """Distance of the grid points on a plane, a 36th of the wavelength and 2 mm at most."""
+    return min(2e-3, 1 / (36 * max_hz * sqrt(MU * EPS * layer.er)))
+
+
 def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()):
     if not locations and not graph.is_ground:
         graph.warnings.add("접점이 없는 전원면 제외 · 도체 연결 확인 필요")
@@ -287,7 +292,7 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
     sites = np.asarray(locations).reshape(-1, 3)
     all_xy = sites[:, :2]
     all_pins = sites[:, 2].astype(np.int64)
-    size = min(2e-3, 1 / (36 * max_hz * sqrt(MU * EPS * layer.er)))
+    size = spacing(layer, max_hz)
     shape, holes, resolved = perforate(sheet, terminals, data)
     if resolved:
         sheet = replace(sheet, shape=shape)

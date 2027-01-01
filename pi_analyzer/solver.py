@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import numpy as np
 import psutil
+import shapely as sh
 from scipy import sparse
 from scipy.sparse.linalg import splu
 from threadpoolctl import threadpool_limits
@@ -17,6 +18,7 @@ from .adapt import MODES
 from .cuda import MAX_N, Cuda, CudaError
 from .fields import coupling
 from .geometry import plan
+from .mesh import spacing
 from .reduce import coefficients, prepare
 
 
@@ -314,24 +316,47 @@ def _narrow(z):
     return 1 + np.flatnonzero((top & (np.minimum(mag[:-2], mag[2:]) < 0.95 * mag[1:-1])).any(axis=1))
 
 
-def _worker(job, mesh, threads):
-    """Bytes that one rail group may take in a worker process, from what is known before meshing.
+# Expected mesh vertices of all rails below which no worker process is started.
+# shortcut: below it workers saved one to two of five to ten seconds on four cores under Linux, measure
+# what it takes to start one under Windows before lowering this
+SMALL = 30000
 
-    Fitted to the high-water mark of the largest rail group of 16 synthetic boards (2 to 48 ports,
-    86 to 2,630 nodes) in a fresh worker on one thread: 127 MiB + 8.8 kB per node + 6.55 MiB per
-    port + 1.21 MiB per port squared, within -16 % and +18 % (9.6 % RMS). The quarter on top covers
-    the worst miss. A tap adds snapshot columns as a port does, at most five per coupled sheet.
+
+def _expected(job, max_hz):
+    """Mesh vertices and drives of a rail group, from its shapes before they are meshed.
+
+    Over 27 runs of 24 synthetic boards it gave 0.67 to 1.6 times the true vertices, and 0.91 to 1.19
+    times in all but three.
     """
-    nodes = sum(len(net.nodes) for net in job.nets.values())
-    ports = len(job.ports) + 5 * sum(bool(s.contacts) for net in job.nets.values() for s in net.sheets)
-    # shortcut: 'adaptive' is budgeted at the 1.5 times it took on 16 boards, although it may grow to
-    # the cap of 'fine' (5.3 times, cells times four), take the cap for both when a board refines that far
-    refined = 1.0 if MODES[mesh] is None else 1.5 if mesh == "adaptive" else 5.3
-    # shortcut: planes much larger than 140 mm or meshed finer than at 6 GHz were not measured,
-    # add their area over the pitch squared to the fit when such a board runs short
-    mib = 1.25 * (127 + 0.0088 * nodes + 6.55 * ports + 1.21 * ports**2) * refined
-    # Every further thread held up to 86 MiB of factors and stamp blocks.
-    return (mib + 90 * (threads - 1)) * 1024**2
+    pins = sum(len(port.positive) for port in job.ports.values())
+    vertices, drives = 0, len(job.ports)
+    for net in job.nets.values():
+        vertices += 2 * len(net.nodes)
+        for sheet in net.sheets:
+            parts = sh.get_parts(sheet.shape)
+            grid = sh.area(parts) / (0.87 * spacing(job.layers[sheet.layer], max_hz) ** 2)
+            # An opening is graded by about 90 vertices. perforate() opens this many of the small ones.
+            holes = sh.get_num_interior_rings(parts).sum()
+            holes += min(len(sheet.apertures), max(32, min(400, 8 * pins)))
+            vertices += grid.clip(300, 35000).sum() + 90 * holes
+            # A coupled sheet has five taps at most, and each is a drive as a port is.
+            drives += 5 * bool(sheet.contacts)
+    return vertices, drives
+
+
+def _worker(vertices, drives, mesh, threads):
+    """Bytes that one rail group may take in a worker process.
+
+    Most of it is the snapshots and their working copies, 36 columns for each drive, and at least as
+    many as the snapshot check may add. Fitted from above to the high-water marks of the largest rail
+    group of 24 synthetic boards, up to 70,000 vertices and 48 ports: 1.04 to 3 times what was taken.
+    """
+    # shortcut: 'adaptive' is budgeted at 1.5 times the cells, more than any large board took, although
+    # it may grow to the cap of 'fine' (four times), take the cap for both when a board refines that far
+    vertices *= 1.0 if MODES[mesh] is None else 1.5 if mesh == "adaptive" else 4.0
+    snapshots = 3.4 * 8 * vertices * max(500, 36 * drives)
+    # Every further thread holds its own factors and stamp blocks.
+    return 275 * 1024**2 + snapshots + (threads - 1) * (125 * 1024**2 + 4700 * vertices)
 
 
 def solve(
@@ -343,12 +368,21 @@ def solve(
     n = len(circuit.ports)
     if 32 * len(hz) * n**2 > available * 0.40:
         raise ValueError("결과 행렬에 필요한 메모리가 부족합니다. 해석점 수를 줄여 주세요.")
+    expected = [_expected(job, hz[-1]) for job in jobs]
+
+    def taken(count):
+        """Memory of the largest rail groups, which may be in work at the same time.
+
+        Fewer of them leave each more threads, and those take memory too.
+        """
+        return sum(sorted(_worker(*rail, mesh, cpus // count) for rail in expected)[-count:])
+
     count = min(cpus, len(jobs), 61)
-    # Fewer rail groups at a time leave each of them more threads, and those take memory too.
-    while count > 1 and count * max(_worker(job, mesh, cpus // count) for job in jobs) > 0.55 * available:
+    while count and taken(count) > 0.55 * available:
         count -= 1
-    if pool is None or sum(len(net.nodes) for job in jobs for net in job.nets.values()) < 1500:
-        count = 1
+    if not count or sum(vertices for vertices, _ in expected) < SMALL:
+        pool = None
+    count = count if pool else 1
     if jobs[0].reference:
         warnings.append("GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값")
         warnings.append(
@@ -385,8 +419,6 @@ def solve(
             return tones, [swept(system, fresh, tones) for system in systems]
 
         update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
-        if count == 1:
-            pool = None
         # Threads left over by the rail groups in flight factorize their frequency samples.
         threads = max(1, cpus // count)
         queue = iter(jobs)
@@ -406,17 +438,17 @@ def solve(
             if task:
                 pending.add(pool.submit(prepare, task, band, loads, MODES[mesh], threads))
 
-        if pool:
-            if jobs[0].reference:
-                reference_task = pool.submit(
-                    ground.build, layout, circuit, jobs[0].reference, hz[-1], MODES[mesh]
-                )
-            for _ in range(count):
-                submit()
+        if pool and jobs[0].reference:
+            reference_task = pool.submit(
+                ground.build, layout, circuit, jobs[0].reference, hz[-1], MODES[mesh]
+            )
+        # A rail at a time stays in this process, which can tell how its mesh comes along.
+        for _ in range(count if count > 1 else 0):
+            submit()
         try:
             while len(local) < len(jobs):
                 poll()
-                if pool:
+                if count > 1:
                     completed, _ = wait(pending, timeout=0.2, return_when=FIRST_COMPLETED)
                     if not completed:
                         continue
@@ -427,7 +459,7 @@ def solve(
                 else:
                     task = next(queue)
                     system = prepare(
-                        task, band, loads, MODES[mesh], threads, check,
+                        task, band, loads, MODES[mesh], threads, poll,
                         note(task.name, lambda: 30 + int(43 * len(local) / len(jobs))),
                     )
                 update(

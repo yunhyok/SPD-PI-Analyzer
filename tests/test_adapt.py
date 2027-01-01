@@ -1,7 +1,6 @@
 """Contact matching against a closed form, and refinement against a converged uniform mesh."""
 
 from math import log, pi
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -295,19 +294,11 @@ def test_no_mesh_is_built_beyond_the_triangle_limit(module, name):
     assert any("적응형 메시" in text for text in result.warnings)
 
 
-def test_rail_groups_in_worker_processes_match_and_stop_on_cancel(tmp_path):
-    """Above 8 MB and 1,500 nodes each rail group is refined in its own process."""
-    text = Path(demo_path()).read_text(encoding="ascii")
-    stubs = []
-    for net, start, first in (("VCORE", "Node1!!1", 1000), ("VIO", "Node3!!1", 2000)):
-        for k in range(800):
-            name = f"Node{first + k}"
-            stubs.append(f"{name}::{net} X = {2 + 0.04 * k}mm Y = {first / 1000 + 1}mm Layer = Signal$Top")
-            stubs.append(f"Trace{first + k}::{net} StartingNode = {start} EndingNode = {name}")
-            start = name
-    text = text.replace(".EndPackage", "\n".join(stubs) + "\n.EndPackage", 1)
+def test_rail_groups_in_worker_processes_match_and_stop_on_cancel(tmp_path, monkeypatch):
+    """Above 8 MB the shapes are parsed in the workers too."""
+    monkeypatch.setattr("pi_analyzer.solver.SMALL", 0)
     path = tmp_path / "large.spd"
-    path.write_text(text + ("* " + "-" * 998 + "\n") * 8400, encoding="ascii")
+    path.write_bytes(demo_path().read_bytes() + (b"* " + b"-" * 998 + b"\n") * 8400)
     hz = np.geomspace(1e5, 1e9, 31)
     serial = analyze(path, hz, backend="cpu", workers=1)
     pooled = analyze(path, hz, backend="cpu", workers=2)
