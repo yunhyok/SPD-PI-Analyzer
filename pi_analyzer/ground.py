@@ -168,7 +168,12 @@ def _network(layout, circuit, reference, net, g, nodes):
         copper = [s.shape for s in net.sheets if s.layer == other]
         sh.prepare(copper)
         inside = sh.intersects_xy(copper, x, y).any()
-        bare.append((i, other, (x, y) if inside else tree.data[j], *barrel))
+        for holes in (s.apertures for s in net.sheets if s.layer == other):
+            # Small openings are kept apart from the outline.
+            inside &= not (np.hypot(holes[:, 0] - x, holes[:, 1] - y) < np.sqrt(holes[:, 2] / pi)).any()
+        # On the rim itself the contact would be lost to rounding.
+        at = (x, y) if inside else tree.data[j] + (tree.data[j] - (x, y)) * LAND / max(gap, LAND)
+        bare.append((i, other, at, *barrel))
     for p in circuit.ports:
         for t in p.negative[1:]:
             g.tie(pins[p.negative[0]], pins[t])

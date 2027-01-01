@@ -93,6 +93,21 @@ def test_assumed_access_via_keeps_its_distance_to_the_next_contact(tmp_path):
     assert (z[1, 1] - z[0, 0]).real == pytest.approx(barrel + spread, rel=0.03)
 
 
+@pytest.mark.parametrize("x", [5, 5.1])
+def test_assumed_access_via_above_an_antipad_does_not_follow_the_mesh(tmp_path, monkeypatch, x):
+    """The pad on the outer layer lies over an opening of the return. Its contact goes to the rim, with a land."""
+    path = tmp_path / "void.spd"
+    text = BOARD.replace("Signal$A Thick", "Signal$T Thickness = 18u\nMedium$M Thickness = 0.1mm\nSignal$A Thick")
+    text = text.replace("Node2::G X = 1mm Y = 2mm Layer = Signal$A", f"Node2::G X = {x}mm Y = 2mm Layer = Signal$T")
+    path.write_text(text.replace("12mm 4mm", "30mm 20mm\nCircle1::G- 5mm 2mm 0.25mm"), encoding="ascii")
+    drop = []
+    for passes in (0, 6):
+        monkeypatch.setitem(MODES, "fixed", (0.0, passes))
+        z = analyze(path, np.array([1e3, 1e4]), backend="cpu", workers=1, mesh="fixed").z[0]
+        drop.append((z[1, 1] - z[0, 1]).real)
+    assert drop[1] == pytest.approx(drop[0], rel=0.05), drop
+
+
 def test_small_apertures_and_local_conductor_fraction():
     sheet = Sheet("G", sh.box(0, 0, 0.01, 0.01), 1.0)
     data = b"Circle1::G- 5mm 5mm 0.04mm\n"

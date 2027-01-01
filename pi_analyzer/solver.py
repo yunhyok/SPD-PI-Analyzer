@@ -423,7 +423,7 @@ def solve(
             + (f" · {summary('GND', [network.refinement])}" if network else ""),
         )
         if not all(row[3] for row in (*refinements, *([network.refinement] if network else ()))):
-            warnings.append(f"적응형 메시 · 목표 변화 {target}에 도달하기 전에 세분화 한도 도달 · 결과 확인 필요")
+            warnings.append(f"적응형 메시 · 목표 변화 {target}에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요")
     # The device is named only when it solved something. A failed start or check leaves the CPU.
     device = engine.device if engine.gpu_count else "CPU"
     details = (

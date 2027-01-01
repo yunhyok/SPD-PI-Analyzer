@@ -49,8 +49,16 @@ def _modes(xy, mass, a, b, weights, wavelength):
     k = sparse.diags(np.asarray(adj.sum(axis=1)).ravel()) - adj
     inv = sparse.diags(1 / np.sqrt(mass))
     values, basis = eigsh(
-        (inv @ k @ inv).tocsc(), k=count, sigma=-1 / extent**2, v0=np.linspace(0.5, 1.5, n), tol=1e-7
+        (inv @ k @ inv).tocsc(),
+        k=min(n - 1, count + 2),
+        sigma=-1 / extent**2,
+        v0=np.linspace(0.5, 1.5, n),
+        tol=1e-7,
     )
+    # Equal standing waves are kept together. The mesh would pick one of them at random.
+    while count < len(values) and values[count] < 1.02 * values[count - 1]:
+        count += 1
+    values, basis = values[:count], basis[:, :count]
     values[0] = 0
     if np.any(values[1:] <= 0):
         raise ValueError("평면 모드 고유값 확인 필요")

@@ -233,6 +233,14 @@ def test_adaptive_mesh_approaches_the_converged_uniform_result(tmp_path):
         analyze(path, hz, mesh="finest")
 
 
+def test_equal_standing_waves_of_a_square_plane_are_kept_together(tmp_path):
+    """Two ports that are mirror images about the diagonal. One wave of a pair would favour one of them."""
+    path = tmp_path / "square.spd"
+    path.write_text(board("Box1::P+ 1mm 1mm 18mm 18mm", (5, 12, 5, 12.8), (12, 5, 12.8, 5)), encoding="ascii")
+    z = abs(analyze(path, np.geomspace(1e8, 2e9, 61), backend="cpu", workers=1, mesh="uniform").z)
+    assert abs(z[:, 0, 0] / z[:, 1, 1] - 1).max() < 0.01
+
+
 @pytest.mark.parametrize(
     "power, xs, pair",
     [
@@ -255,6 +263,8 @@ def test_obstructed_lands_are_refined_until_the_loop_is_right(tmp_path, power, x
             result = analyze(path, np.geomspace(1e5, 1e9, 9), backend="cpu", workers=1, mesh=mesh)
         drive = np.zeros(len(xs))
         drive[list(pair)] = 1, -1
+        # Lands that touch are one conductor, so that their ports cannot differ by more than their barrels.
+        assert pair != (0, 2) or abs(result.z[:, 1, 1] / result.z[:, 0, 0] - 1).max() < 0.05
         return drive @ result.z @ drive, result.warnings
 
     z, warnings = loop("fine")
