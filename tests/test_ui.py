@@ -179,13 +179,13 @@ def test_mesh_level_and_frequencies_added_by_the_core(window, monkeypatch):
         "CUDA로 계산한 선형계 0개",
         "CPU 추출 2개 프로세스 · 스레드 상한 4개 · CPU",
         "나중에 추가될 항목",
-        "사용 자원 · RAM 최대 1.1 GB",
+        "사용 자원 · RAM 최대 1.1 GB (프로그램 시작 이후 최고치)",
     )
     asked = solved(w, monkeypatch, np.linspace(1e3, 1e6, 7), details=details)
     assert asked["mesh"] == "adaptive" and asked["peaks"] is True
     assert len(w.responses.x) == 7 and "7개 주파수" in w.summary.text()
     assert "7개 주파수" in w.statusBar().currentMessage()
-    assert w.compute.text().splitlines()[1] == details[3]
+    assert w.compute.text().splitlines()[1] == "사용 자원 · RAM 최대 1.1 GB"
     shown = []
     monkeypatch.setattr(w, "_text_dialog", lambda title, text: shown.append(text))
     w.details()
@@ -442,6 +442,11 @@ def test_ticks_within_a_decade_are_round_numbers(app):
     axis.setLogMode(True)
     step, ticks = axis.tickValues(np.log10(1.3e7), np.log10(5.8e7), 900)[0]
     assert axis.tickStrings(ticks, 1, step) == ["20 MHz", "30 MHz", "40 MHz", "50 MHz"]
+    step, ticks = axis.tickValues(np.log10(2.1e6), np.log10(2.9e6), 900)[0]
+    assert axis.tickStrings(ticks, 1, step) == ["2.2 MHz", "2.4 MHz", "2.6 MHz", "2.8 MHz"]
+    # Over some decades only these are always labelled. All the numbers between them run into each other.
+    step, ticks = axis.tickValues(6, 9, 900)[0]
+    assert axis.tickStrings(ticks, 1, step) == ["1 MHz", "10 MHz", "100 MHz", "1 GHz"]
 
 
 def test_open_lists_show_every_entry_and_mark_the_current_one(window, app, monkeypatch):
@@ -525,6 +530,10 @@ def test_double_click_and_esc_do_not_lose_a_run(window, app, monkeypatch):
     window.cancel_button.click()
     assert window.job.stop.is_set() and len(asked) == 2
     finish(window)
+    # Nor does one on the cancel button start the next run.
+    QTest.mouseDClick(window.go, Qt.MouseButton.LeftButton)
+    QTest.mouseRelease(window.go, Qt.MouseButton.LeftButton)
+    assert window.job is None
 
 
 def test_cancel_and_close_wait_for_worker(window, monkeypatch):

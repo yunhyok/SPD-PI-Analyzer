@@ -84,7 +84,15 @@ class Axis(pg.AxisItem):
             ticks = self.tickValues(10.0**minVal, 10.0**maxVal, size)
             self.logMode = True
             return [(step, np.log10(at).tolist()) for step, at in ticks]
-        return super().logTickValues(minVal, maxVal, size, stdTicks)
+        ticks = super().logTickValues(minVal, maxVal, size, stdTicks)
+        if len(ticks) == 1:
+            # The first level is always labelled, a later one only where its labels have room.
+            decades = np.arange(np.floor(minVal), np.ceil(maxVal) + 1)
+            levels = [
+                np.add.outer(decades, np.log10(d)).ravel() for d in ([1], [2, 5], [3, 4, 6, 7, 8, 9])
+            ]
+            ticks = [(None, at[(at >= minVal) & (at <= maxVal)].tolist()) for at in levels]
+        return ticks
 
     def tickStrings(self, values, scale, spacing):
         fmt = frequency if self.orientation == "bottom" else number

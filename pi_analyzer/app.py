@@ -161,8 +161,8 @@ class MainWindow(QMainWindow):
         return super().event(event)
 
     def eventFilter(self, field, event):
-        # The second half of a double click on the run button, whose place the cancel button takes.
-        if event.type() == QEvent.Type.MouseButtonDblClick and field is self.cancel_button:
+        # The second half of a double click. The run and the cancel button take each other's place.
+        if event.type() == QEvent.Type.MouseButtonDblClick and field in (self.go, self.cancel_button):
             return True
         # The wheel belongs to the panel under the pointer unless the setting is being edited.
         if event.type() == QEvent.Type.Wheel and not field.hasFocus():
@@ -377,6 +377,7 @@ class MainWindow(QMainWindow):
         self.go.setToolTip("전체 포트 해석 · Ctrl+Enter")
         self.cancel_button = button("해석 취소  ·  Esc", self.ask_cancel, "warning")
         self.cancel_button.setMinimumHeight(38)
+        self.go.installEventFilter(self)
         self.cancel_button.installEventFilter(self)
         side.addWidget(self.go)
         side.addWidget(self.cancel_button)
@@ -700,8 +701,10 @@ class MainWindow(QMainWindow):
             starts = "사용 자원", "CPU 추출"
             used = [d for start in starts for d in self.result.details if d.startswith(start)]
             missed = [x for x in warnings if "미수렴" in x or "한도 도달" in x]
-            # Both would push the button with the number of notes out of the panel on a 1366x768 display.
-            self.compute.setText("\n".join([f"해석 시간 {duration(self.ran[0])}", *(missed or used[:1])]))
+            # Both, or the remark behind the memory, would push the button with the number of notes
+            # out of the panel on a small display.
+            used = [x.split(" (프로그램")[0] for x in used[:1]]
+            self.compute.setText("\n".join([f"해석 시간 {duration(self.ran[0])}", *(missed or used)]))
         self.warnings = list(dict.fromkeys(warnings))
         self.info_button.setText(
             f"해석 정보  ·  주의 {len(self.warnings)}건" if self.warnings else "해석 정보"
