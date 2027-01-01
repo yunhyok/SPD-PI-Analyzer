@@ -126,19 +126,18 @@ def _response(engine, system, check):
 
 
 def _couple(tt, tp, row, col, values, engine):
-    """Eliminate inter-plane electric and magnetic coupling currents."""
+    """Inter-plane electric and magnetic coupling currents."""
     rows, cols, blocks = tt
     nt = tp.shape[1]
     if not nt:
-        return 0.0
+        return tp
     if nt <= MAX_N:
         shape = (len(tp), nt, nt)
         y = np.zeros(shape, complex)
         y[:, row, col] = y[:, col, row] = values
         ztt = np.zeros(shape, complex)
         ztt[:, rows, cols] = blocks
-        x = engine.solve(np.eye(nt) - y @ ztt, y @ tp)
-        return tp.transpose(0, 2, 1) @ x
+        return engine.solve(np.eye(nt) - y @ ztt, y @ tp)
     eye = sparse.eye(nt, format="csc")
 
     def close(k):
@@ -146,17 +145,19 @@ def _couple(tt, tp, row, col, values, engine):
         y = y + y.T
         ztt = sparse.csc_matrix((blocks[k], (rows, cols)), shape=(nt, nt))
         try:
-            x = splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
+            return splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
         except RuntimeError as exc:
             raise ValueError("층간 결합 행렬 확인 필요") from exc
-        return tp[k].T @ x
 
     engine.count += len(tp)
     return np.stack(list(engine.pool.map(close, range(len(tp)))))
 
 
-def _interface(local, pairs, modes, nports, hz, engine, update, ground):
-    """Close power-plane modes, then eliminate the shared GND voltage unknowns."""
+def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=None):
+    """Close power-plane modes, then eliminate the shared GND voltage unknowns.
+
+    `sinks` takes the currents that every port drives into the contacts of the GND network.
+    """
     taps = {t: i for i, t in enumerate(t for _, names, _, _ in local for t in names)}
     nt = len(taps)
     ng = ground.drive.shape[1] if ground is not None else 0
@@ -207,12 +208,26 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground):
             out[:, nports:, p] += mapped[:, :n].transpose(0, 2, 1)
             tp[:, t, nports:] = mapped[:, n:m]
             out[:, nports:, nports:] += by.transpose(0, 2, 1) @ (mapped[:, m:] - h)
-        out += _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
+        x = _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
+        out += tp.transpose(0, 2, 1) @ x
         z[block] = out[:, :nports, :nports]
         if ng:
             current = out[:, nports:, :nports]
             v = engine.solve(-out[:, nports:, nports:], current)
             z[block] += current.transpose(0, 2, 1) @ v
+        if sinks is None:
+            continue
+        sinks[block, :nports] = -np.eye(nports)
+        tap = x[:, :, :nports] + x[:, :, nports:] @ v
+        for p, t, response, span in systems:
+            r = response[block]
+            n = len(p)
+            m = n + len(t)
+            y = ground.shunts[block, span, None]
+            lift = y * (ground.drive[nports + span.start : nports + span.stop] @ v)
+            rise = r[:, m:, n:m] @ tap[:, t] + r[:, m:, m:] @ lift
+            rise[:, :, p] += r[:, m:, :n]
+            sinks[block, nports + span.start : nports + span.stop] = y * rise - lift
     return z
 
 
@@ -227,6 +242,66 @@ def _assemble(local, pairs, modes, nports, hz, z0, engine, update, ground=None):
     if not np.isfinite(s).all() or not np.isfinite(z).all():
         raise ValueError("해석 결과가 유한하지 않습니다. 도체 및 포트 연결을 확인하세요.")
     return z, s
+
+
+def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update, check):
+    """Reduce the GND network, and extend the model until the port impedance no longer moves with it.
+
+    Its two metrics miss the resonances between GND planes, and a return pattern that they leave out
+    can matter to a port. Exact voltages of the port currents at one frequency settle both there.
+    """
+    model = reference.reduce_network(network, local, hz, models, check, engine.pool)
+    if not len(model.drive.T):
+        return model
+    # Half of the places by ratio and half by distance, however coarse or dense the sweep is.
+    watch = np.unique(np.r_[np.geomspace(hz[0], hz[-1], 50), np.linspace(hz[0], hz[-1], 50)])
+    tones, watched = rails(watch)
+    shunts, coeff = reference.tables(network, [b for *_, items in local for b in items], watch, tones)
+
+    def response(part, sinks=None):
+        return _interface(
+            [(ports, names, z[part], items) for ports, names, z, items in watched],
+            pairs,
+            modes,
+            n,
+            watch[part],
+            engine,
+            lambda *_: check(),
+            replace(model, shunts=shunts[part], coefficients=coeff[part]),
+            sinks,
+        )
+
+    before = response(slice(None))
+    k = abs(watch - watch[[0, -1]].mean()).argmin()
+    change = np.inf
+    for step in range(reference.ADDED):
+        # The added fields stay within a quarter of the free memory.
+        if 64 * network.size * n > psutil.virtual_memory().available:
+            break
+        sinks = np.empty((1, len(model.drive), n), complex)
+        response(slice(k, k + 1), sinks)
+        model = reference.extend(network, model, coeff[k], sinks[0], check, engine.pool)
+        after = response(slice(None))
+        scale = np.sqrt(abs(np.einsum("fii->fi", after)))
+        bound = scale[:, :, None] * scale[:, None, :]
+        moved = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
+        moved = moved.max(axis=(1, 2))
+        # At the newest place this is the exact error of the model before.
+        change = moved.max()
+        update(min(85, 76 + step), f"GND 축소 모델 보강 {step + 1}회 · 임피던스 변화 {100 * change:.2f}%")
+        # shortcut: a model of more than 1536 unknowns grows no further, for the time and the memory
+        # it takes (128 ports with 458 capacitors need 1,250); revisit when a real board gets there
+        if change < reference.SETTLED or len(model.drive.T) > 1536:
+            break
+        before = after
+        # The new fields explain what moved next to them. Go where they do not.
+        moved[max(0, k - 2) : k + 3] = 0.0
+        k = moved.argmax()
+    if change >= reference.SETTLED:
+        network.warnings.add(
+            "GND 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 또는 가용 메모리 확보 권장"
+        )
+    return replace(model, trial=())
 
 
 def _narrow(z):
@@ -295,6 +370,24 @@ def solve(
     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
         engine = Engine(stack, backend, cpus, warnings, poll)
         models = {k: model.impedance(hz) for k, model in circuit.models.items()}
+
+        def rails(fresh):
+            """The reduced systems hold at any frequency of the band."""
+            tones = {k: model.impedance(fresh) for k, model in circuit.models.items()}
+            return tones, [
+                (
+                    system.ports,
+                    system.taps,
+                    _response(
+                        engine,
+                        replace(system, coefficients=coefficients(system.law, fresh, tones)),
+                        check,
+                    ),
+                    system.bridges,
+                )
+                for system in systems
+            ]
+
         update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
         if count == 1:
             pool = None
@@ -356,12 +449,13 @@ def solve(
                 local.append(
                     (system.ports, system.taps, _response(engine, system, check), system.bridges)
                 )
-                if peaks:
+                if peaks or jobs[0].reference:
                     systems.append(system)
         finally:
             for future in pending:
                 future.cancel()
         local.sort(key=lambda item: min(item[0]))
+        systems.sort(key=lambda system: min(system.ports))
         if jobs[0].reference:
             update(73, "GND 메시 및 비아 연결")
             if pool:
@@ -376,11 +470,12 @@ def solve(
             boundaries += network.boundaries
             subgrid += network.subgrid
             update(75, f"GND 전압 분포 계산 · {network.cells:,}개 삼각형")
-            ref_model = reference.reduce_network(network, local, hz, models, check, engine.pool)
+            ref_model = _settle(
+                network, local, hz, models, rails, pairs, modes, n, engine, update, check
+            )
             warnings.extend(sorted(network.warnings))
         z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update, ref_model)
-        # The reduced systems hold at any frequency of the band, so a peak costs a few more solves.
-        systems.sort(key=lambda system: min(system.ports))
+        # A peak costs a few more solves of the reduced systems.
         requested = len(hz)
         for _ in range(8 if peaks else 0):
             at = _narrow(z)
@@ -389,20 +484,7 @@ def solve(
             if not len(fresh):
                 break
             update(99, f"공진 피크 보강 · 주파수 {len(hz) - requested + len(fresh):,}개 추가")
-            tones = {k: model.impedance(fresh) for k, model in circuit.models.items()}
-            again = [
-                (
-                    system.ports,
-                    system.taps,
-                    _response(
-                        engine,
-                        replace(system, coefficients=coefficients(system.law, fresh, tones)),
-                        check,
-                    ),
-                    system.bridges,
-                )
-                for system in systems
-            ]
+            tones, again = rails(fresh)
             ref = ref_model and reference.ReturnModel(
                 ref_model.drive,
                 *reference.tables(network, [b for *_, items in local for b in items], fresh, tones),

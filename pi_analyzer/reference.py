@@ -11,6 +11,11 @@ from scipy import sparse
 
 from .reduce import admittance, factor
 
+# Change of the port impedance that still calls for exact fields, and how often they may be added.
+# Errors of up to four times the last change were seen on a board with a model for every capacitor.
+SETTLED = 2.0e-3
+ADDED = 64
+
 
 @dataclass
 class ReturnModel:
@@ -18,6 +23,8 @@ class ReturnModel:
     shunts: np.ndarray
     coefficients: np.ndarray
     stamps: np.ndarray
+    # Contact columns, voltage fields on the nodes and their stamps, for a model to be extended.
+    trial: tuple = ()
 
 
 def contacts(ground, bridges):
@@ -42,12 +49,12 @@ def contacts(ground, bridges):
 
 
 def metric(ground, coeff):
-    """Positive real reference problem for constructing the approximation space only."""
+    """Nodal matrix. Magnitudes of the admittances make it a positive real reference problem."""
     edges = ground.edges
     if not edges:
         return sparse.csr_matrix((ground.size, ground.size))
     a, b = [np.concatenate([e[i] for e in edges]) for i in (1, 2)]
-    y = np.concatenate([e[3] * abs(c) for e, c in zip(edges, coeff)])
+    y = np.concatenate([e[3] * c for e, c in zip(edges, coeff)])
     adj = sparse.csr_matrix((y, (a, b)), shape=(ground.size, ground.size))
     adj = adj + adj.T
     adj.eliminate_zeros()
@@ -61,7 +68,8 @@ def hierarchy(matrix, direct=None):
         # Sheets stacked through many vias fill like a volume, as n ** (4 / 3).
         # shortcut: the constant is a guess from synthetic stacks (35 to 70 bytes at peak on one
         # to three sheets, over 145 on sixteen); replace it by the measured fill of real boards
-        direct = n < 20000 or 400 * n ** (4 / 3) < 0.5 * psutil.virtual_memory().available
+        need = 50 * matrix.dtype.itemsize * n ** (4 / 3)
+        direct = n < 20000 or need < 0.5 * psutil.virtual_memory().available
     if direct:
         try:
             return [], factor(matrix)
@@ -69,6 +77,11 @@ def hierarchy(matrix, direct=None):
             pass
     import pyamg
 
+    if np.iscomplexobj(matrix):
+        # Levels of the magnitudes, a positive real problem, precondition the complex iteration.
+        off = abs(matrix - sparse.diags(matrix.diagonal()))
+        own = np.asarray(off.sum(axis=1) + abs(matrix.sum(axis=1))).ravel()
+        matrix = (sparse.diags(own) - off).tocsr()
     # Aggregates smoothed along the strong couplings take a third to two thirds of the steps
     # that classical coarsening does on stacked sheets. pyamg starts its estimate of a spectral
     # radius from the global random state, which would make two runs differ.
@@ -100,30 +113,33 @@ def _cycle(levels, lu, b, lock):
     return x
 
 
-def _trial(levels, lu, b, check, lock=None, warn=None, steps=200):
+def _trial(levels, lu, b, check, lock=None, warn=None, a=None, steps=200):
     if not levels:
         return lu.solve(b)
     if lock is None:
         lock = Lock()
     # Preconditioned conjugate gradients, to a residual that no longer shows in the impedance.
-    a = levels[0][0]
+    # Without conjugation the recurrence also holds for a complex symmetric matrix. The real cycle
+    # then takes the two parts of a complex residual as columns.
+    a = levels[0][0] if a is None else a
     residual = b
     x = np.zeros_like(b)
     direction = previous = None
-    target = 1.0e-6 * np.linalg.norm(b, axis=0)
+    # An exact complex field enters the impedance at its frequency with the square of its error.
+    target = (1.0e-4 if np.iscomplexobj(b) else 1.0e-6) * np.linalg.norm(b, axis=0)
     for step in range(steps):
         check()
         if np.all(np.linalg.norm(residual, axis=0) <= target):
             break
-        z = _cycle(levels, lu, residual, lock)
+        z = _cycle(levels, lu, residual.view(float), lock).view(residual.dtype)
         energy = np.einsum("ij,ij->j", residual, z)
         if step:
-            beta = np.divide(energy, previous, out=np.zeros_like(energy), where=previous > 0)
+            beta = np.divide(energy, previous, out=np.zeros_like(energy), where=previous != 0)
             z += direction * beta
         direction = z
         applied = a @ direction
         norm = np.einsum("ij,ij->j", direction, applied)
-        alpha = np.divide(energy, norm, out=np.zeros_like(energy), where=norm > 0)
+        alpha = np.divide(energy, norm, out=np.zeros_like(energy), where=norm != 0)
         x += direction * alpha
         residual = residual - applied * alpha
         previous = energy
@@ -133,42 +149,40 @@ def _trial(levels, lu, b, check, lock=None, warn=None, steps=200):
     return x
 
 
-def _sources(load, levels, lu, negative, importance, limit, spread, warn):
+def _sources(load, levels, lu, negative, importance, limit, spread, check):
     if load.shape[1] <= limit:
         return np.eye(load.shape[1])
-    # Rank return-current patterns in the coarse mesh energy norm. Keep every port group.
-    f = load
-    for _, _, r, _ in levels:
-        f = r @ f
-    f = f.tocsc()
+    # Rank return-current patterns by their energy in the mesh. Keep every port group.
     active = np.unique(negative, return_index=True)[1]
     active = active[negative[active] != negative[0]]
-    h = (f[:, len(negative) :] @ importance).tocsc()
+    h = (load.tocsc()[:, len(negative) :] @ importance).tocsc()
     # The dense trial fields of both metrics stay within a quarter of the free memory.
     room = psutil.virtual_memory().available // (64 * load.shape[0]) - len(active)
     width = int(max(8, min(256, h.shape[1], room)))
     # A deterministic randomized range finder avoids a dense contact-by-contact impedance matrix.
     rng = np.random.default_rng(13437)
     sketch = rng.standard_normal((h.shape[1], min(h.shape[1], width + 16)))
+    lock = Lock()
 
-    def solve(b):
+    def respond(b):
+        """Voltages across the patterns. One multigrid cycle is close enough to rank them."""
         x = np.empty_like(b)
 
         def block(i):
-            x[:, i : i + 8] = lu.solve(b[:, i : i + 8])
+            check()
+            part = slice(i, i + 8)
+            current = h @ b[:, part]
+            x[:, part] = h.T @ (_cycle(levels, lu, current, lock) if levels else lu.solve(current))
 
         spread(block, b.shape[1])
         return x
 
     for _ in range(2):
-        sketch = np.linalg.qr(h.T @ solve(h @ sketch), mode="reduced")[0]
-    gram = sketch.T @ (h.T @ solve(h @ sketch))
+        sketch = np.linalg.qr(respond(sketch), mode="reduced")[0]
+    gram = sketch.T @ respond(sketch)
     energy, v = np.linalg.eigh((gram + gram.T) / 2)
-    # A pattern left out with more than this share of the largest energy shows in the impedance.
-    felt = energy > 1.0e-4 * energy[-1]
-    if warn and felt[: len(felt) - width].any():
-        warn("GND 귀환 전류 패턴 일부 생략 · 귀환 경로가 많은 포트의 임피던스 오차 가능")
-    width = max(8, min(width, int(felt.sum())))
+    # What the patterns left out do to a port is settled by the fields that `extend` adds.
+    width = max(8, min(width, np.count_nonzero(energy > 1.0e-4 * energy.max(initial=0.0))))
     directions = importance @ (sketch @ v[:, -width:])
     q = np.zeros((load.shape[1], len(active) + directions.shape[1]))
     q[active, np.arange(len(active))] = 1.0
@@ -195,7 +209,7 @@ def basis(matrix, f, negative, importance, check, limit=96, pool=None, warn=None
         levels, lu = hierarchy(sub)
         check()
         # Free memory bounds the dense work arrays in flight, the pool bounds the threads.
-        count = psutil.virtual_memory().available // (len(labels) * 3200)
+        count = psutil.virtual_memory().available // (len(labels) * 400 * matrix.dtype.itemsize)
 
         def spread(task, width):
             """Run a task on every block of eight columns. The blocks do not depend on the threads."""
@@ -206,15 +220,15 @@ def basis(matrix, f, negative, importance, check, limit=96, pool=None, warn=None
                 for i in range(0, width, 8):
                     task(i)
 
-        q = _sources(load, levels, lu, negative, importance, limit, spread, warn)
-        u = np.zeros((len(labels), q.shape[1] + len(other)))
+        q = _sources(load, levels, lu, negative, importance, limit, spread, check)
+        u = np.zeros((len(labels), q.shape[1] + len(other)), matrix.dtype)
         lock = Lock()
 
         def solve_fields(i):
             check()
             part = slice(i, min(i + 8, q.shape[1]))
             b = load @ q[:, part]
-            u[keep, part] = _trial(levels, lu, b, check, lock, warn)
+            u[keep, part] = _trial(levels, lu, b, check, lock, warn, sub)
 
         spread(solve_fields, q.shape[1])
     else:
@@ -224,17 +238,22 @@ def basis(matrix, f, negative, importance, check, limit=96, pool=None, warn=None
     return u
 
 
-def _stamps(ground, u, check, pool):
-    result = np.zeros((len(ground.edges), u.shape[1], u.shape[1]))
+def _stamps(ground, fields, known, check, pool):
+    """Stamps between all fields. Those of all but the last block of fields are known."""
+    m = known.shape[1]
+    size = m + fields[-1].shape[1]
+    result = np.zeros((len(ground.edges), size, size))
+    result[:, :m, :m] = known
 
     def accumulate(index):
         _, a, b, w = ground.edges[index]
         out = result[index]
-        check()
         for start in range(0, len(a), 16384):
+            check()
             s = slice(start, start + 16384)
-            diff = u[a[s]] - u[b[s]]
-            out += diff.T @ (w[s, None] * diff)
+            diff = np.column_stack([u[a[s]] - u[b[s]] for u in fields])
+            out[m:] += diff[:, m:].T @ (w[s, None] * diff)
+        out[:m, m:] = out[m:, :m].T
 
     run = pool.map if pool and ground.size > 20000 else map
     list(run(accumulate, range(len(result))))
@@ -272,12 +291,29 @@ def project(ground, bridges, hz, models, importance, check, pool=None):
     # Return currents spread by resistance at the bottom of the sweep and by inductance at its top.
     u = np.column_stack(
         [
-            basis(metric(ground, c), f, ground.negative, importance, check, limit, pool, ground.warnings.add)
+            basis(metric(ground, abs(c)), f, ground.negative, importance, check, limit, pool, ground.warnings.add)
             for c in (coeff[-1], coeff[0])
         ]
     )
-    probes = f.T @ u
-    stamps = _stamps(ground, u, check, pool)
+    return _galerkin(ground, f, [u], np.empty((len(ground.edges), 0, 0)), shunts, coeff, check, pool)
+
+
+def extend(ground, model, coeff, sinks, check, pool=None):
+    """The model with the exact voltages of the contact currents `sinks` at one frequency added."""
+    f, fields, stamps = model.trial
+    n = sinks.shape[1]
+    load = sparse.csr_matrix(f @ sinks)
+    v = basis(
+        metric(ground, coeff), load, ground.negative, None, check, max(96, n), pool, ground.warnings.add
+    )
+    # The real and the imaginary part are two fields.
+    v = v[:, :n].view(float)
+    return _galerkin(ground, f, [*fields, v], stamps, model.shunts, model.coefficients, check, pool)
+
+
+def _galerkin(ground, f, fields, known, shunts, coeff, check, pool):
+    probes = np.column_stack([f.T @ u for u in fields])
+    stamps = _stamps(ground, fields, known, check, pool)
     # Whiten independent voltage fields before solving the frequency-dependent GND system.
     gram = np.einsum("i,ijk->jk", abs(coeff[-1]), stamps)
     norm = np.maximum(np.diag(gram), np.sum(probes**2, axis=0))
@@ -286,7 +322,9 @@ def project(ground, bridges, hz, models, importance, check, pool=None):
     eig, rot = np.linalg.eigh(scale[:, None] * gram * scale)
     keep = eig > 1.0e-11 * max(1.0, eig[-1]) if len(eig) else np.array([], bool)
     transform = scale[:, None] * rot[:, keep] / np.sqrt(eig[keep])
-    return ReturnModel(probes @ transform, shunts, coeff, transform.T @ stamps @ transform)
+    return ReturnModel(
+        probes @ transform, shunts, coeff, transform.T @ stamps @ transform, (f, fields, stamps)
+    )
 
 
 def reduce_network(ground, local, hz, models, check, pool=None):
