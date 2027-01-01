@@ -78,9 +78,12 @@ class Axis(pg.AxisItem):
         self.setStyle(tickTextOffset=7, tickLength=-4)
 
     def logTickValues(self, minVal, maxVal, size, stdTicks):
-        # Retain ticks when the entire view is between adjacent powers of ten.
+        # Within a decade the round numbers are those of the linear axis.
         if maxVal - minVal < 0.85:
-            return stdTicks
+            self.logMode = False
+            ticks = self.tickValues(10.0**minVal, 10.0**maxVal, size)
+            self.logMode = True
+            return [(step, np.log10(at).tolist()) for step, at in ticks]
         return super().logTickValues(minVal, maxVal, size, stdTicks)
 
     def tickStrings(self, values, scale, spacing):
@@ -146,6 +149,7 @@ class Responses(QSplitter):
         layout.addWidget(self.controls)
         self.stack = QStackedWidget()
         self.empty = label(IDLE, "muted")
+        self.empty.setWordWrap(True)
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setStyleSheet("background: #15181d; border: 1px solid #414751")
         self.stack.addWidget(self.empty)
@@ -218,9 +222,8 @@ class Responses(QSplitter):
         self.table.horizontalHeader().setMinimumSectionSize(76)
         # A value drawn with its middle cut out reads as another value, so the columns hold the
         # longest text of their format. 18 is the margin of a cell and a pixel to spare.
-        # shortcut: 1000 ports or a peak below 0.1 Hz give longer texts that are cut, widen if seen
-        longest = "S888,888", "-0.000123456", "-0.000123456", "-0.000123456 · 888.8 MHz"
-        for k, text in enumerate(longest, 1):
+        # shortcut: 1000 ports give longer texts that are cut, widen if seen
+        for k, text in enumerate(("S888,888", "-0.000123456"), 1):
             self.table.setColumnWidth(k, self.table.fontMetrics().horizontalAdvance(text) + 18)
         self.table.setMinimumHeight(84)
         # Tab would otherwise walk the cells for ever and never leave the table.
@@ -362,6 +365,11 @@ class Responses(QSplitter):
                         if fn is peak and series[k] < np.nanmax(series):
                             tip += f"\n공진 피크 · 해석 범위 끝은 {np.nanmax(series):.9g} {unit}"
                         cell.setToolTip(tip)
+        # Only as wide as the values of all rows ask for, hidden ones included: names need the room.
+        advance, head = self.table.fontMetrics().horizontalAdvance, self.table.horizontalHeader()
+        for k in (3, 4):
+            longest = max(advance(self.table.item(i, k).text()) for i in range(self.table.rowCount()))
+            self.table.setColumnWidth(k, max(head.sectionSizeHint(k), longest + 18))
         self.redraw()
 
     def _goal(self, typed=None):

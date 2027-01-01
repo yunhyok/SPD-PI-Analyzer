@@ -67,7 +67,10 @@ def explain(exc):
     if isinstance(exc, MemoryError) or (
         system and (exc.errno == errno.ENOMEM or getattr(exc, "winerror", None) in (8, 14, 1455))
     ):
-        return "메모리가 부족합니다. 해석점 수나 메시 수렴 단계를 낮추거나 다른 프로그램을 닫고 다시 실행하세요."
+        return (
+            "메모리가 부족합니다. 해석점 수를 줄이거나 메시 수렴을 ‘세분화 없음’으로 바꾸거나"
+            " 다른 프로그램을 닫고 다시 실행하세요."
+        )
     # Only an error that names a file is about one. A worker that cannot start names none.
     if system and (exc.filename2 or exc.filename):
         reason = (
@@ -79,7 +82,7 @@ def explain(exc):
     if isinstance(exc, BrokenExecutor):
         return (
             "계산 프로세스가 예기치 않게 종료되었습니다."
-            " 메모리 부족일 수 있으니 CPU 작업 수를 낮추고 다시 실행하세요."
+            " 메모리 부족일 수 있으니 CPU 작업 수를 1 또는 2로 정하고 다시 실행하세요."
         )
     return str(exc) or type(exc).__name__
 
@@ -144,9 +147,11 @@ class MainWindow(QMainWindow):
         self.clock = QTimer(self, interval=1000, timeout=self._tick)
         self.statusBar().showMessage("파일 읽기와 해석, 저장을 이 PC에서 처리합니다.")
         self._enable()
-        # Below this the port names and the chart are too small to read. The layout sets the width.
-        self.setMinimumHeight(560)
         size = self.screen().availableGeometry().size()
+        # Below this the port names and the chart are too small to read. The layout sets the width, and
+        # the height as well on a screen without the room for this, such as Full HD at 200 %.
+        if size.height() * 0.91 > 560:
+            self.setMinimumHeight(560)
         self.resize(min(1360, round(size.width() * 0.94)), min(860, round(size.height() * 0.91)))
 
     def event(self, event):
@@ -156,6 +161,9 @@ class MainWindow(QMainWindow):
         return super().event(event)
 
     def eventFilter(self, field, event):
+        # The second half of a double click on the run button, whose place the cancel button takes.
+        if event.type() == QEvent.Type.MouseButtonDblClick and field is self.cancel_button:
+            return True
         # The wheel belongs to the panel under the pointer unless the setting is being edited.
         if event.type() == QEvent.Type.Wheel and not field.hasFocus():
             event.ignore()
@@ -180,10 +188,8 @@ class MainWindow(QMainWindow):
         self.solve_action = action(analysis, "해석 실행", "Ctrl+Enter", self.run_analysis)
         # Enter is the keypad key. Return is the one on the main block.
         self.solve_action.setShortcuts([QKeySequence("Ctrl+Enter"), QKeySequence("Ctrl+Return")])
-        self.cancel_action = action(analysis, "해석 취소", "Esc", self.cancel)
-        self.find_action = action(
-            analysis, "포트 검색", "Ctrl+F", lambda: self.responses.search.setFocus()
-        )
+        self.cancel_action = action(analysis, "해석 취소", "Esc", self.ask_cancel)
+        self.find_action = action(analysis, "포트 검색", "Ctrl+F", self._find)
         self.details_action = action(analysis, "해석 정보", "Ctrl+I", self.details)
         help_menu = self.menuBar().addMenu("도움말(&H)")
         action(help_menu, "사용 방법", "F1", self._help)
@@ -369,8 +375,9 @@ class MainWindow(QMainWindow):
         self.go = button("해석 실행", self.run_analysis, "primary")
         self.go.setMinimumHeight(38)
         self.go.setToolTip("전체 포트 해석 · Ctrl+Enter")
-        self.cancel_button = button("해석 취소  ·  Esc", self.cancel, "warning")
+        self.cancel_button = button("해석 취소  ·  Esc", self.ask_cancel, "warning")
         self.cancel_button.setMinimumHeight(38)
+        self.cancel_button.installEventFilter(self)
         side.addWidget(self.go)
         side.addWidget(self.cancel_button)
         self.compute = label("", "muted")
@@ -405,7 +412,7 @@ class MainWindow(QMainWindow):
         """Convert S from the kept Z when only the reference impedance differs. True when it did."""
         r, key = self.result, self._settings_key()
         # shortcut: converted on the GUI thread, so a large result still needs a run, use a Job if missed
-        if key[:-1] != self.last_settings[:-1] or len(r.frequencies) * len(r.names) ** 3 >= 5e7:
+        if key[:-1] != self.last_settings[:-1] or len(r.frequencies) * len(r.names) ** 3 >= 3e8:
             return False
         eye = np.eye(len(r.names)) * key[-1]
         self.result = type(r)(**{**vars(r), "s": np.linalg.solve(r.z + eye, r.z - eye), "z0": key[-1]})
@@ -510,6 +517,14 @@ class MainWindow(QMainWindow):
         box.setTextFormat(Qt.TextFormat.PlainText)
         box.setText(text)
         box.exec()
+
+    def ask_cancel(self):
+        """Ask before a long run is lost. Esc is also the key that one leaves the port search with."""
+        age = time.monotonic() - self.started
+        text = f"{duration(age)} 동안 진행한 해석을 취소하시겠습니까?"
+        yes, no = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
+        if age < 30 or QMessageBox.question(self, "해석 취소", text, yes | no, no) == yes:
+            self.cancel()
 
     def cancel(self):
         if self.job is not None and self.job.cancellable:
@@ -677,14 +692,16 @@ class MainWindow(QMainWindow):
         )
 
     def _notes(self):
-        warnings = list(self.info.warnings)
+        # A run reads the file again, so its notes replace those of opening it.
+        warnings = (self.result or self.info).warnings
         self.compute.setVisible(self.result is not None)
         if self.result is not None:
             # The core adds and reorders detail lines, so a line is known by how it starts.
             starts = "사용 자원", "CPU 추출"
             used = [d for start in starts for d in self.result.details if d.startswith(start)]
-            self.compute.setText("\n".join([f"해석 시간 {duration(self.ran[0])}", *used[:1]]))
-            warnings.extend(self.result.warnings)
+            missed = [x for x in warnings if "미수렴" in x or "한도 도달" in x]
+            # Both would push the button with the number of notes out of the panel on a 1366x768 display.
+            self.compute.setText("\n".join([f"해석 시간 {duration(self.ran[0])}", *(missed or used[:1])]))
         self.warnings = list(dict.fromkeys(warnings))
         self.info_button.setText(
             f"해석 정보  ·  주의 {len(self.warnings)}건" if self.warnings else "해석 정보"
@@ -705,6 +722,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(buttons)
         dialog.resize(min(self.width() - 40, 680), min(self.height() - 80, 520))
         dialog.exec()
+
+    def _find(self):
+        self.responses.search.setFocus()
+        self.responses.search.selectAll()
 
     def details(self):
         lines = [str(self.path), "", LIMITS]

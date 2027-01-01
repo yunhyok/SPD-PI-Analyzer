@@ -21,6 +21,9 @@ from .layout import read_layout
 from .reduce import watch
 from .solver import solve
 
+# Where Windows refuses new files, Python 3.12 tries two billion names before it fails. Later ones try 20.
+tempfile.TMP_MAX = 20
+
 
 @dataclass(frozen=True)
 class Info:
