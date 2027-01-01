@@ -17,17 +17,20 @@ def indicators(mesh, volts, scale):
     across the edges. `scale` weights each column in units of its own excitation energy.
     """
     points, faces, cot, fraction, _, _, r, exempt = mesh
-    v = volts[faces]
-    # Current leaving through the edge opposite a corner is minus twice its element residual.
-    out = -2 * (
-        np.roll(cot, 1, axis=1)[..., None] * (v - np.roll(v, -1, axis=1))
-        + np.roll(cot, -1, axis=1)[..., None] * (v - np.roll(v, 1, axis=1))
-    ).reshape(-1, volts.shape[1])
     a, b = np.roll(faces, -1, axis=1).ravel(), np.roll(faces, 1, axis=1).ravel()
     keys = np.minimum(a, b).astype(np.int64) * len(points) + np.maximum(a, b)
     _, edge, count = np.unique(keys, return_inverse=True, return_counts=True)
     gather = sparse.csr_matrix((np.ones(len(edge)), (edge, np.arange(len(edge)))))
-    jump = abs(gather @ out) ** 2 @ scale
+    jump = np.zeros(len(count))
+    # A few columns at a time. All of them took several times the memory of the fields.
+    for part in (slice(i, i + 8) for i in range(0, volts.shape[1], 8)):
+        v = volts[:, part][faces]
+        # Current leaving through the edge opposite a corner is minus twice its element residual.
+        out = -2 * (
+            np.roll(cot, 1, axis=1)[..., None] * (v - np.roll(v, -1, axis=1))
+            + np.roll(cot, -1, axis=1)[..., None] * (v - np.roll(v, 1, axis=1))
+        ).reshape(-1, v.shape[2])
+        jump += abs(gather @ out) ** 2 @ scale[part]
     # An open copper edge carries no normal current. Its whole flux is the residual of one face.
     jump *= np.where(count == 1, 1.0, 0.5)
     eta = jump[edge].reshape(-1, 3).sum(axis=1) / (fraction * r)

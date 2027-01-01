@@ -204,6 +204,9 @@ def test_indicators_point_at_the_reentrant_corner():
     volts[free] = spsolve(laplace.tocsr()[free][:, free].tocsc(), -laplace.tocsr()[free][:, high].sum(axis=1).A1)
     mesh = (points, faces, cot, np.ones(len(faces)), None, None, 1.0, np.zeros(len(faces), bool))
     eta = indicators(mesh, volts[:, None], np.ones(1))
+    # The columns are taken a few at a time, and each counts with its own weight.
+    weight = np.arange(1.0, 20.0)
+    np.testing.assert_allclose(indicators(mesh, volts[:, None] / np.sqrt(weight), weight), 19 * eta)
     # The two electrodes are not natural boundaries. Leave their faces out.
     eta[(high | low)[faces].any(axis=1)] = 0
     worst = corners.mean(axis=1)[np.argsort(-eta)[:6]]
