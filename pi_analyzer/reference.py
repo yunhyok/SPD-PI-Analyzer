@@ -113,7 +113,7 @@ def _cycle(levels, lu, b, lock):
     return x
 
 
-def _trial(levels, lu, b, check, lock=None, warn=None, a=None, steps=200):
+def _trial(levels, lu, b, check, lock=None, warn=None, a=None, steps=None):
     if not levels:
         return lu.solve(b)
     if lock is None:
@@ -125,9 +125,11 @@ def _trial(levels, lu, b, check, lock=None, warn=None, a=None, steps=200):
     residual = b
     x = np.zeros_like(b)
     direction = previous = None
-    # An exact complex field enters the impedance at its frequency with the square of its error.
-    target = (1.0e-4 if np.iscomplexobj(b) else 1.0e-6) * np.linalg.norm(b, axis=0)
-    for step in range(steps):
+    # An exact complex field enters the impedance at its frequency with the square of its error. Every
+    # resonance of the planes below that frequency takes steps, 520 in all on 400 by 300 mm at 2.5 GHz.
+    exact = np.iscomplexobj(b)
+    target = (1.0e-4 if exact else 1.0e-6) * np.linalg.norm(b, axis=0)
+    for step in range(steps or (1000 if exact else 200)):
         check()
         if np.all(np.linalg.norm(residual, axis=0) <= target):
             break
@@ -299,13 +301,18 @@ def project(ground, bridges, hz, models, importance, check, pool=None):
 
 
 def extend(ground, model, coeff, sinks, check, pool=None):
-    """The model with the exact voltages of the contact currents `sinks` at one frequency added."""
+    """The model with the exact voltages of the contact currents `sinks` at one frequency added.
+
+    It is the model itself when the iteration for these voltages does not converge.
+    """
     f, fields, stamps = model.trial
     n = sinks.shape[1]
     load = sparse.csr_matrix(f @ sinks)
-    v = basis(
-        metric(ground, coeff), load, ground.negative, None, check, max(96, n), pool, ground.warnings.add
-    )
+    said = []
+    v = basis(metric(ground, coeff), load, ground.negative, None, check, max(96, n), pool, said.append)
+    if said:
+        ground.warnings.update(said)
+        return model
     # The real and the imaginary part are two fields.
     v = v[:, :n].view(float)
     return _galerkin(ground, f, [*fields, v], stamps, model.shunts, model.coefficients, check, pool)

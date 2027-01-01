@@ -145,8 +145,11 @@ Node1::P""",
     np.testing.assert_allclose(result.z[:, 1, 1], 0.025 + drops, rtol=3e-3)
     assert not any("GND 축소" in w or "반복 풀이" in w for w in result.warnings)
     assert np.linalg.norm(result.s, 2, axis=(1, 2)).max() <= 1
-    # Cut short, the loop says that the model may be wrong.
-    monkeypatch.setattr("pi_analyzer.reference.ADDED", 1)
+    # Cut short, or without converged fields, the loop says that the model may be wrong.
+    if direct:
+        monkeypatch.setattr("pi_analyzer.reference.ADDED", 1)
+    else:
+        monkeypatch.setattr("pi_analyzer.reference._trial", lambda *call: _trial(*call[:7], steps=9))
     short = analyze(path, hz, backend="cpu", workers=1, mesh="uniform")
     assert any("GND 축소" in w for w in short.warnings)
 

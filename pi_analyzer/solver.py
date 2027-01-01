@@ -128,18 +128,19 @@ def _response(engine, system, check):
 
 
 def _couple(tt, tp, row, col, values, engine):
-    """Inter-plane electric and magnetic coupling currents."""
+    """Inter-plane electric and magnetic coupling currents, and their part of the system."""
     rows, cols, blocks = tt
     nt = tp.shape[1]
     if not nt:
-        return tp
+        return tp, 0.0
     if nt <= MAX_N:
         shape = (len(tp), nt, nt)
         y = np.zeros(shape, complex)
         y[:, row, col] = y[:, col, row] = values
         ztt = np.zeros(shape, complex)
         ztt[:, rows, cols] = blocks
-        return engine.solve(np.eye(nt) - y @ ztt, y @ tp)
+        x = engine.solve(np.eye(nt) - y @ ztt, y @ tp)
+        return x, tp.transpose(0, 2, 1) @ x
     eye = sparse.eye(nt, format="csc")
 
     def close(k):
@@ -147,12 +148,14 @@ def _couple(tt, tp, row, col, values, engine):
         y = y + y.T
         ztt = sparse.csc_matrix((blocks[k], (rows, cols)), shape=(nt, nt))
         try:
-            return splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
+            x = splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
         except RuntimeError as exc:
             raise ValueError("층간 결합 행렬 확인 필요") from exc
+        return x, tp[k].T @ x
 
     engine.count += len(tp)
-    return np.stack(list(engine.pool.map(close, range(len(tp)))))
+    x, part = zip(*engine.pool.map(close, range(len(tp))))
+    return np.stack(x), np.stack(part)
 
 
 def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=None):
@@ -210,8 +213,8 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
             out[:, nports:, p] += mapped[:, :n].transpose(0, 2, 1)
             tp[:, t, nports:] = mapped[:, n:m]
             out[:, nports:, nports:] += by.transpose(0, 2, 1) @ (mapped[:, m:] - h)
-        x = _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
-        out += tp.transpose(0, 2, 1) @ x
+        x, part = _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
+        out += part
         z[block] = out[:, :nports, :nports]
         if ng:
             current = out[:, nports:, :nports]
@@ -282,7 +285,10 @@ def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update, 
             break
         sinks = np.empty((1, len(model.drive), n), complex)
         response(slice(k, k + 1), sinks)
-        model = reference.extend(network, model, coeff[k], sinks[0], check, engine.pool)
+        known = model
+        model = reference.extend(network, known, coeff[k], sinks[0], check, engine.pool)
+        if model is known:
+            break
         after = response(slice(None))
         scale = np.sqrt(abs(np.einsum("fii->fi", after)))
         bound = scale[:, :, None] * scale[:, None, :]
