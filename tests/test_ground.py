@@ -92,8 +92,12 @@ def test_negative_terminal_and_reference_mesh_against_nodal_solution(tmp_path, m
 def test_assumed_access_via_keeps_its_distance_to_the_next_contact(tmp_path):
     """A pad on the outer layer 0.15 mm from a contact of the return, closer than the coarse mesh resolves."""
     path = tmp_path / "pad.spd"
-    text = BOARD.replace("Signal$A Thick", "Signal$T Thickness = 18u\nMedium$M Thickness = 0.1mm\nSignal$A Thick")
-    text = text.replace("Node2::G X = 1mm Y = 2mm Layer = Signal$A", "Node2::G X = 5.15mm Y = 2mm Layer = Signal$T")
+    text = BOARD.replace(
+        "Signal$A Thick", "Signal$T Thickness = 18u\nMedium$M Thickness = 0.1mm\nSignal$A Thick"
+    )
+    text = text.replace(
+        "Node2::G X = 1mm Y = 2mm Layer = Signal$A", "Node2::G X = 5.15mm Y = 2mm Layer = Signal$T"
+    )
     path.write_text(text.replace("Node3::G X = 11mm", "Node3::G X = 5mm"), encoding="ascii")
     z = analyze(path, np.array([1e3, 1e4]), backend="cpu", workers=1).z[0]
     barrel = 0.118e-3 / (np.pi * ground.LAND**2 * 5.8e7)
@@ -105,8 +109,12 @@ def test_assumed_access_via_keeps_its_distance_to_the_next_contact(tmp_path):
 def test_assumed_access_via_above_an_antipad_does_not_follow_the_mesh(tmp_path, monkeypatch, x):
     """The pad on the outer layer lies over an opening of the return. Its contact goes to the rim, with a land."""
     path = tmp_path / "void.spd"
-    text = BOARD.replace("Signal$A Thick", "Signal$T Thickness = 18u\nMedium$M Thickness = 0.1mm\nSignal$A Thick")
-    text = text.replace("Node2::G X = 1mm Y = 2mm Layer = Signal$A", f"Node2::G X = {x}mm Y = 2mm Layer = Signal$T")
+    text = BOARD.replace(
+        "Signal$A Thick", "Signal$T Thickness = 18u\nMedium$M Thickness = 0.1mm\nSignal$A Thick"
+    )
+    text = text.replace(
+        "Node2::G X = 1mm Y = 2mm Layer = Signal$A", f"Node2::G X = {x}mm Y = 2mm Layer = Signal$T"
+    )
     path.write_text(text.replace("12mm 4mm", "30mm 20mm\nCircle1::G- 5mm 2mm 0.25mm"), encoding="ascii")
     drop = []
     for passes in (0, 6):
@@ -329,12 +337,16 @@ def test_trial_fields_iterate_until_the_residual_is_gone():
     # Four sheets with holes, of very different conductance and joined by six vias a pair.
     rng = np.random.default_rng(3)
     centres = np.column_stack((rng.uniform(0.002, 0.058, 150), rng.uniform(0.002, 0.038, 150)))
-    plate = sh.box(0, 0, 0.06, 0.04).difference(sh.union_all(sh.buffer(sh.points(centres), 0.5e-3, quad_segs=4)))
+    plate = sh.box(0, 0, 0.06, 0.04).difference(
+        sh.union_all(sh.buffer(sh.points(centres), 0.5e-3, quad_segs=4))
+    )
     points, faces, areas, _ = triangulate(plate, 0.6e-3, np.empty((0, 2)))
     corners = points[faces]
     e = np.roll(corners, -1, axis=1) - corners
     cot = -(e * np.roll(e, 1, axis=1)).sum(axis=2) / (4 * areas[:, None])
-    y = sparse.coo_matrix((cot.ravel(), (np.roll(faces, -1, axis=1).ravel(), np.roll(faces, 1, axis=1).ravel())))
+    y = sparse.coo_matrix(
+        (cot.ravel(), (np.roll(faces, -1, axis=1).ravel(), np.roll(faces, 1, axis=1).ravel()))
+    )
     y = (y + y.T).tocsr()
     sheet = sparse.diags(np.asarray(y.sum(axis=1)).ravel()) - y
     blocks = [[None] * 4 for _ in range(4)]

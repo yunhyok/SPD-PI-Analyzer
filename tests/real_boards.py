@@ -64,7 +64,9 @@ def touchstone(path):
 
 
 def reference(board):
-    found = [p for p in board.parent.glob(f"{board.stem}.s*p") if re.fullmatch(r"\.s\d+p", p.suffix.lower())]
+    found = [
+        p for p in board.parent.glob(f"{board.stem}.s*p") if re.fullmatch(r"\.s\d+p", p.suffix.lower())
+    ]
     return touchstone(found[0]) if found else None
 
 
@@ -136,7 +138,10 @@ def solve(a):
         (out / f"{board.stem}.memory").write_text(str(peak))
         failed += child.returncode != 0
         state = "완료" if child.returncode == 0 else f"실패 {child.returncode} · {log.name} 확인"
-        print(f"{board.stem} · {time.perf_counter() - began:,.0f}초 · {peak / 1024**3:.1f} GiB · {state}", flush=True)
+        print(
+            f"{board.stem} · {time.perf_counter() - began:,.0f}초 · {peak / 1024**3:.1f} GiB · {state}",
+            flush=True,
+        )
     return failed
 
 
@@ -217,7 +222,8 @@ def accuracy(a):
             off = ~np.eye(len(names), dtype=bool)
             at = [int(abs(hz - f).argmin()) for f in (5e8, 1e9, 2e9)]
             transfer[key] = [
-                100 * np.linalg.norm((z[k] - r[k])[off]) / max(np.linalg.norm(r[k][off]), 1e-300) for k in at
+                100 * np.linalg.norm((z[k] - r[k])[off]) / max(np.linalg.norm(r[k][off]), 1e-300)
+                for k in at
             ]
     labels = [r.name for r in runs]
     stems = list(dict.fromkeys(stem for _, stem in errors))
@@ -240,7 +246,9 @@ def accuracy(a):
             hz, size, phase, gap = errors[label, "전체"]
             part = (hz >= low) & (hz < high)
             p50, p90 = np.percentile(size[part], (50, 90))
-            cells.append(f"{p50:.2f}% / {p90:.2f}% · {np.median(phase[part]):.2f}° · {np.median(gap[part]):.2f} mΩ")
+            cells.append(
+                f"{p50:.2f}% / {p90:.2f}% · {np.median(phase[part]):.2f}° · {np.median(gap[part]):.2f} mΩ"
+            )
         row(f"{low / 1e6:g} MHz 이상" + (f", {high / 1e6:g} MHz 미만" if high < np.inf else ""), *cells)
     print("\n### 공진 피크 · 일치 / 기준 / 계산\n")
     row("도면", *labels)
@@ -282,7 +290,9 @@ def differ(a):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("task", choices=("solve", "accuracy", "differ", "one"))
     parser.add_argument("paths", type=Path, nargs="+")
     parser.add_argument("--tree", type=Path, default=Path(__file__).parents[1], help="source tree to run")
@@ -292,7 +302,9 @@ def main():
     parser.add_argument("--points", type=int, default=0, help="only so many of the frequencies")
     parser.add_argument("--only", nargs="+", help="names of the boards to run")
     parser.add_argument("--limit", type=float, default=0, help="minutes after which a board is given up")
-    parser.add_argument("--set", action="append", default=[], metavar="MODULE.NAME=VALUE", help="a constant")
+    parser.add_argument(
+        "--set", action="append", default=[], metavar="MODULE.NAME=VALUE", help="a constant"
+    )
     a = parser.parse_args()
     return {"solve": solve, "accuracy": accuracy, "differ": differ, "one": one}[a.task](a)
 

@@ -44,7 +44,9 @@ class Ground:
 
 def _fields(ground, meshes, max_hz, check):
     """Return currents from each port sink to the part pads and to the sheet area it can reach."""
-    coeff = [0.0 if e[0][0] == "part" else abs(admittance(e[0], 2j * pi * max_hz, None)) for e in ground.edges]
+    coeff = [
+        0.0 if e[0][0] == "part" else abs(admittance(e[0], 2j * pi * max_hz, None)) for e in ground.edges
+    ]
     matrix = metric(ground, coeff)
     # A current that had to leave an island through its gauge node would be a false singularity.
     island = sparse.csgraph.connected_components(matrix, directed=False)[1]
@@ -127,7 +129,9 @@ def build(layout, circuit, reference, max_hz, mesh=None, check=halted, note=None
         if done or step == passes:
             break
         last = energy
-        grown = refine(seeds, meshes, [field[m[4]] for m in meshes], [scale[m[5]] / energy for m in meshes])
+        grown = refine(
+            seeds, meshes, [field[m[4]] for m in meshes], [scale[m[5]] / energy for m in meshes]
+        )
         done = grown == 0 and (changes[-1] or 0) < tolerance
         if not grown or ground.cells + 2 * grown > max(4 * cells[0], cells[0] + 20000):
             break
@@ -218,6 +222,14 @@ def _network(layout, circuit, reference, net, g, nodes):
     surfaces = {layer: (tree, idx[ids]) for layer, (tree, ids) in sheets.items()}
     meshes = [(*m[:4], idx[m[4]], *m[5:]) for m in g.meshes]
     network = Ground(
-        surfaces, pins, negative, bundles, int(idx.max() + 1), g.cells, g.boundaries, g.subgrid, g.warnings
+        surfaces,
+        pins,
+        negative,
+        bundles,
+        int(idx.max() + 1),
+        g.cells,
+        g.boundaries,
+        g.subgrid,
+        g.warnings,
     )
     return network, meshes, bare

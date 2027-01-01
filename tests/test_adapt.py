@@ -39,13 +39,17 @@ def board(power, *sites):
         for net, n, (x, y) in (("P", 4 * k + 1, site[:2]), ("G", 4 * k + 3, site[2:])):
             lines.append(f"Node{n}::{net} X = {x}mm Y = {y}mm Layer = Signal$Top")
             lines.append(f"Node{n + 1}::{net} X = {x}mm Y = {y}mm Layer = Signal${net}")
-            lines.append(f"Via{n}::{net} UpperNode = Node{n}::{net} LowerNode = Node{n + 1}::{net} PadStack = V")
+            lines.append(
+                f"Via{n}::{net} UpperNode = Node{n}::{net} LowerNode = Node{n + 1}::{net} PadStack = V"
+            )
         ports.append(f"Port{k} PositiveTerminal Node{4 * k + 1} NegativeTerminal Node{4 * k + 3}")
     return "\n".join([*lines, *ports, ".EndPort", ".EndPackage", ""])
 
 
 BOARD = board(
-    "Polygon1::P+ 0mm 0mm 30mm 0mm 30mm 10mm 10mm 10mm 10mm 30mm 0mm 30mm", (27, 5, 27.8, 5), (5, 27, 5.8, 27)
+    "Polygon1::P+ 0mm 0mm 30mm 0mm 30mm 10mm 10mm 10mm 10mm 30mm 0mm 30mm",
+    (27, 5, 27.8, 5),
+    (5, 27, 5.8, 27),
 )
 
 
@@ -80,7 +84,9 @@ def potential(stiffness, at):
     return spsolve(stiffness.tocsc(), current)
 
 
-DISC = np.column_stack((np.cos(np.linspace(0, 2 * pi, 361)[:-1]), np.sin(np.linspace(0, 2 * pi, 361)[:-1])))
+DISC = np.column_stack(
+    (np.cos(np.linspace(0, 2 * pi, 361)[:-1]), np.sin(np.linspace(0, 2 * pi, 361)[:-1]))
+)
 
 
 @pytest.mark.parametrize("ratio", [0.7, 1.5, 3, 5, 8, 20])
@@ -88,7 +94,9 @@ def test_contact_matches_the_radial_field_at_any_mesh_ratio(ratio):
     land = 50e-6
     radius = 4e-3 if ratio < 4 else 20e-3
     centre = (0.13 * radius, -0.07 * radius)
-    _, stiffness, _, at, squares, covered = spreading(sh.Polygon(radius * DISC), radius, ratio * land, centre, land)
+    _, stiffness, _, at, squares, covered = spreading(
+        sh.Polygon(radius * DISC), radius, ratio * land, centre, land
+    )
     exact = log((radius**2 - np.hypot(*centre) ** 2) / (radius * land)) / (2 * pi)
     # The shipped rule 0.35 sqrt(area / pi) is 2 to 20 percent off over this range.
     assert abs((potential(stiffness, at)[at] + squares) / exact - 1) < 0.004
@@ -108,14 +116,18 @@ def test_contact_next_to_a_straight_edge_matches_its_mirror_image(gap, image):
     for source, size in ((centre, land), (centre * (1, -1), image * land)):
         # A line source in a grounded disc, at its own land and at the land of its image.
         inverse = radius**2 * source / (source @ source)
-        exact += log(np.linalg.norm(source) * np.linalg.norm(centre - inverse) / (radius * size)) / (2 * pi)
+        exact += log(np.linalg.norm(source) * np.linalg.norm(centre - inverse) / (radius * size)) / (
+            2 * pi
+        )
     assert abs(potential(stiffness, at)[at] + squares - exact) < 0.003
 
 
 def test_self_term_of_a_land_leaves_the_sheet_plain_for_every_other_current():
     """Where the mesh is finer than five land radii the land alone is lowered, by a rank-one term."""
     radius, land = 4e-3, 50e-6
-    plain, stiffness, _, at, squares, _ = spreading(sh.Polygon(radius * DISC), radius, 3 * land, (0.0, 0.0), land)
+    plain, stiffness, _, at, squares, _ = spreading(
+        sh.Polygon(radius * DISC), radius, 3 * land, (0.0, 0.0), land
+    )
     other = np.flatnonzero(np.arange(plain.shape[0]) != at)[:: plain.shape[0] // 7]
     assert squares == 0
     for source in other:
@@ -146,19 +158,17 @@ def test_marking_takes_the_bulk_and_bisection_splits_the_longest_edge():
     # The neighbour across the longest edge has a longer one. Both are split, and no more.
     points = np.array([(0.0, 0.0), (2e-3, 0.0), (1e-3, 1e-3), (5e-3, 0.5e-3), (-1e-3, 3e-3)])
     mesh = (points, np.array([(0, 1, 2), (1, 3, 2), (0, 2, 4)]))
-    np.testing.assert_allclose(
-        bisect(mesh, np.array([False, False, True])), [(-0.5e-3, 1.5e-3)]
-    )
-    np.testing.assert_allclose(
-        bisect(mesh, np.array([True, False, False])), [(1e-3, 0.0)]
-    )
+    np.testing.assert_allclose(bisect(mesh, np.array([False, False, True])), [(-0.5e-3, 1.5e-3)])
+    np.testing.assert_allclose(bisect(mesh, np.array([True, False, False])), [(1e-3, 0.0)])
     points[1] = 1.2e-3, 0.0
     np.testing.assert_allclose(
         bisect((points, mesh[1]), np.array([True, False, False])), [(-0.5e-3, 1.5e-3), (0.5e-3, 0.5e-3)]
     )
     # Two faces that share their longest edge end the path.
     points[4] = 0.2e-3, 1.3e-3
-    np.testing.assert_allclose(bisect((points, mesh[1]), np.array([True, False, False])), [(0.5e-3, 0.5e-3)])
+    np.testing.assert_allclose(
+        bisect((points, mesh[1]), np.array([True, False, False])), [(0.5e-3, 0.5e-3)]
+    )
 
 
 def test_seeds_become_vertices_on_the_boundary_and_inside():
@@ -200,7 +210,9 @@ def test_indicators_point_at_the_reentrant_corner():
     free = ~(high | low)
     volts = np.zeros(len(points))
     volts[high] = 1.0
-    volts[free] = spsolve(laplace.tocsr()[free][:, free].tocsc(), -laplace.tocsr()[free][:, high].sum(axis=1).A1)
+    volts[free] = spsolve(
+        laplace.tocsr()[free][:, free].tocsc(), -laplace.tocsr()[free][:, high].sum(axis=1).A1
+    )
     mesh = (points, faces, cot, np.ones(len(faces)), None, None, 1.0, np.zeros(len(faces), bool))
     eta = indicators(mesh, volts[:, None], np.ones(1))
     # The columns are taken a few at a time, and each counts with its own weight.
@@ -221,7 +233,10 @@ def test_adaptive_mesh_approaches_the_converged_uniform_result(tmp_path):
         def fine(poly, pitch, *rest):
             return triangulate(poly, pitch * scale, *rest)
 
-        with patch("pi_analyzer.mesh.triangulate", side_effect=fine), patch.dict(adapt.MODES, {"fixed": (0.0, 0)}):
+        with (
+            patch("pi_analyzer.mesh.triangulate", side_effect=fine),
+            patch.dict(adapt.MODES, {"fixed": (0.0, 0)}),
+        ):
             result = analyze(path, hz, backend="cpu", workers=1, mesh=mesh)
         return abs(np.diagonal(result.z, axis1=1, axis2=2)), result.details
 
@@ -238,7 +253,9 @@ def test_adaptive_mesh_approaches_the_converged_uniform_result(tmp_path):
 def test_equal_standing_waves_of_a_square_plane_are_kept_together(tmp_path):
     """Two ports that are mirror images about the diagonal. One wave of a pair would favour one of them."""
     path = tmp_path / "square.spd"
-    path.write_text(board("Box1::P+ 1mm 1mm 18mm 18mm", (5, 12, 5, 12.8), (12, 5, 12.8, 5)), encoding="ascii")
+    path.write_text(
+        board("Box1::P+ 1mm 1mm 18mm 18mm", (5, 12, 5, 12.8), (12, 5, 12.8, 5)), encoding="ascii"
+    )
     z = abs(analyze(path, np.geomspace(1e8, 2e9, 61), backend="cpu", workers=1, mesh="uniform").z)
     assert abs(z[:, 0, 0] / z[:, 1, 1] - 1).max() < 0.01
 
@@ -255,13 +272,18 @@ def test_equal_standing_waves_of_a_square_plane_are_kept_together(tmp_path):
 def test_obstructed_lands_are_refined_until_the_loop_is_right(tmp_path, power, xs, pair):
     """Lands on a finger three radii wide, five radii apart, and one radius apart as a single conductor."""
     path = tmp_path / "lands.spd"
-    path.write_text(board(power, *((x, 5, x, 6 - 2 * (k % 2)) for k, x in enumerate(xs))), encoding="ascii")
+    path.write_text(
+        board(power, *((x, 5, x, 6 - 2 * (k % 2)) for k, x in enumerate(xs))), encoding="ascii"
+    )
 
     def loop(mesh, scale=1.0):
         def fine(poly, pitch, *rest):
             return triangulate(poly, pitch * scale, *rest)
 
-        with patch("pi_analyzer.mesh.triangulate", side_effect=fine), patch.dict(adapt.MODES, {"fixed": (0.0, 0)}):
+        with (
+            patch("pi_analyzer.mesh.triangulate", side_effect=fine),
+            patch.dict(adapt.MODES, {"fixed": (0.0, 0)}),
+        ):
             result = analyze(path, np.geomspace(1e5, 1e9, 9), backend="cpu", workers=1, mesh=mesh)
         drive = np.zeros(len(xs))
         drive[list(pair)] = 1, -1
@@ -307,7 +329,11 @@ def test_rail_groups_in_worker_processes_match_and_stop_on_cancel(tmp_path, monk
     seen = []
     with pytest.raises(InterruptedError):
         analyze(
-            path, hz, backend="cpu", workers=2, progress=lambda _, text: seen.append(text),
+            path,
+            hz,
+            backend="cpu",
+            workers=2,
+            progress=lambda _, text: seen.append(text),
             cancelled=lambda: any("회로 추출" in text for text in seen),
         )
 
@@ -323,7 +349,11 @@ def test_refinement_reports_each_pass_and_stops_between_them(tmp_path):
     seen.clear()
     with pytest.raises(InterruptedError):
         analyze(
-            path, hz, backend="cpu", workers=1, progress=lambda _, text: seen.append(text),
+            path,
+            hz,
+            backend="cpu",
+            workers=1,
+            progress=lambda _, text: seen.append(text),
             cancelled=lambda: any("메시 적응" in text for text in seen),
         )
     assert sum("메시 적응" in text for text in seen) == 1

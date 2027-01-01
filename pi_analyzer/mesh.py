@@ -36,7 +36,9 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
     def outside(free):
         if clear is None or not len(free) or not len(contacts):
             return free
-        near = cKDTree(contacts).sparse_distance_matrix(cKDTree(free), clear.max(), output_type="coo_matrix")
+        near = cKDTree(contacts).sparse_distance_matrix(
+            cKDTree(free), clear.max(), output_type="coo_matrix"
+        )
         inside = np.zeros(len(free), bool)
         inside[near.col[near.data < clear[near.row]]] = True
         return free[~inside]
@@ -207,10 +209,16 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
     row_land = np.r_[land[~away], far_land[inner]]
     row_local = np.r_[np.zeros((~away).sum(), int), local[inner]]
     spans = np.diff(w.indptr)[row_vertex]
-    at = np.arange(spans.sum()) - np.repeat(np.cumsum(spans) - spans, spans) + np.repeat(w.indptr[row_vertex], spans)
+    at = (
+        np.arange(spans.sum())
+        - np.repeat(np.cumsum(spans) - spans, spans)
+        + np.repeat(w.indptr[row_vertex], spans)
+    )
     to, conductance = w.indices[at], w.data[at]
     of, i = np.repeat(row_land, spans), np.repeat(row_local, spans)
-    j = np.where(owner[to] == of, 0, 1 + np.searchsorted(lookup, of.astype(np.int64) * n + to) - start[of])
+    j = np.where(
+        owner[to] == of, 0, 1 + np.searchsorted(lookup, of.astype(np.int64) * n + to) - start[of]
+    )
     size = np.diff(start) + 1
     radius = np.linalg.norm(points[far_vertex] - points[pins[far_land]], axis=1) / lands[far_land]
     image = np.linalg.norm(points[far_vertex] - mirror[far_land], axis=1) / reach[far_land]
@@ -312,7 +320,9 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
         xmin, ymin, xmax, ymax = poly.bounds
         # triangulate() never lays more than about 30,000 grid points over one outline.
         if (xmax - xmin) * (ymax - ymin) > 30000 * size**2:
-            graph.warnings.add("평면 크기에 비해 최고 주파수가 높아 메시 간격 확대 · 고주파 공진 오차 가능")
+            graph.warnings.add(
+                "평면 크기에 비해 최고 주파수가 높아 메시 간격 확대 · 고주파 공진 오차 가능"
+            )
         outline = poly.simplify(min(1e-6 if poly.interiors else 5e-6, pitch / 50))
         if (
             abs(outline.area - poly.area) > poly.area * 0.002
@@ -381,7 +391,9 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
                     for k in group:
                         graph.tie(int(nodes[k]), int(nodes[hub]))
             nodes, pins, lands, tied = nodes[hubs], pins[hubs], lands[hubs], [tied[k] for k in hubs]
-            star = [np.bincount(np.r_[ia, ib], np.tile(w, 2), len(points))[pins] for w in (cot.ravel(), solid)]
+            star = [
+                np.bincount(np.r_[ia, ib], np.tile(w, 2), len(points))[pins] for w in (cot.ravel(), solid)
+            ]
             squares, extra, covered = wells(points, ia, ib, solid, pins, lands, tied, star[0] / star[1])
             if graph.is_ground:
                 graph.tri_edges.append((key, ids[extra[0]], ids[extra[1]], extra[2] / r))

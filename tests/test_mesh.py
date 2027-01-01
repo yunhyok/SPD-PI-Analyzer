@@ -94,7 +94,9 @@ P1 PositiveTerminal Node1 NegativeTerminal Node2
         path = tmp_path / f"{side}.spd"
         path.write_text(board.replace("SIDE", side), encoding="ascii")
         with patch("pi_analyzer.mesh.triangulate", side_effect=coarse):
-            warnings = analyze(path, np.geomspace(1e6, 1e9, 5), backend="cpu", workers=1, mesh="uniform").warnings
+            warnings = analyze(
+                path, np.geomspace(1e6, 1e9, 5), backend="cpu", workers=1, mesh="uniform"
+            ).warnings
         told.append(any("메시 간격 확대" in w for w in warnings))
     assert told == [True, False]
 

@@ -117,7 +117,9 @@ def test_small_board_leaves_the_pool_unused_and_reports_its_resources():
     assert len(at) == 1 and result.details[at[0] + 1].startswith("CPU 추출 1개 프로세스")
     assert not any(line.startswith("CUDA로 계산한") for line in result.details)
     line = result.details[at[0]]
-    cores, peak = re.search(r"초 · 평균 ([\d.]+)코어 · 주 프로세스 최대 메모리 ([\d,]+) MiB", line).groups()
+    cores, peak = re.search(
+        r"초 · 평균 ([\d.]+)코어 · 주 프로세스 최대 메모리 ([\d,]+) MiB", line
+    ).groups()
     assert 0 < float(cores) <= 2.5 and int(peak.replace(",", "")) > 10 and "작업 프로세스" not in line
 
 

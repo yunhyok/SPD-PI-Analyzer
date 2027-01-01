@@ -358,10 +358,14 @@ def project(graph, hz, models, threads=1, check=halted):
                 nodal = (coeff[part] @ flat).reshape(len(part), order, order)
                 # The model before is the leading block: one elimination gives its response and the change.
                 load = np.broadcast_to(drive[:old], (len(part), old, many))
-                x = np.linalg.solve(nodal[:, :old, :old], np.concatenate((load, nodal[:, :old, old:]), axis=2))
+                x = np.linalg.solve(
+                    nodal[:, :old, :old], np.concatenate((load, nodal[:, :old, old:]), axis=2)
+                )
                 left = nodal[:, old:, :old] @ x
                 rest = drive[old:] - left[:, :, :many]
-                gain = rest.transpose(0, 2, 1) @ np.linalg.solve(nodal[:, old:, old:] - left[:, :, many:], rest)
+                gain = rest.transpose(0, 2, 1) @ np.linalg.solve(
+                    nodal[:, old:, old:] - left[:, :, many:], rest
+                )
                 scale = np.sqrt(abs(np.einsum("fii->fi", drive[:old].T @ x[:, :, :many] + gain)))
                 bound = scale[:, :, None] * scale[:, None, :]
                 change = np.divide(abs(gain), bound, out=np.zeros(bound.shape), where=bound > 0)
@@ -370,7 +374,9 @@ def project(graph, hz, models, threads=1, check=halted):
                 change[:, :primary, primary:] *= SETTLED / 0.01
                 return change.max(axis=2)
 
-            return np.concatenate(list(pool.map(solve, [watch[i : i + step] for i in range(0, len(watch), step)])))
+            return np.concatenate(
+                list(pool.map(solve, [watch[i : i + step] for i in range(0, len(watch), step)]))
+            )
 
         # SuperLU and LAPACK release the interpreter lock. Each frequency is independent.
         with ThreadPoolExecutor(concurrent(size, threads, len(grid))) as pool:
@@ -419,7 +425,9 @@ def project(graph, hz, models, threads=1, check=halted):
                 else:
                     break
                 if len(grid) == most or basis.shape[1] > 768:
-                    graph.warnings.add("전원망 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 권장")
+                    graph.warnings.add(
+                        "전원망 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 권장"
+                    )
                     break
                 k = change.max(axis=1).argmax()
                 grid.append(watch[k])

@@ -88,7 +88,9 @@ def hierarchy(matrix, direct=None):
     state = np.random.get_state()
     np.random.seed(0)
     try:
-        mg = pyamg.smoothed_aggregation_solver(matrix, strength="evolution", max_coarse=2300, max_levels=15)
+        mg = pyamg.smoothed_aggregation_solver(
+            matrix, strength="evolution", max_coarse=2300, max_levels=15
+        )
     finally:
         np.random.set_state(state)
     levels = []
@@ -296,7 +298,16 @@ def project(ground, bridges, hz, models, importance, check, pool=None):
     # Return currents spread by resistance at the bottom of the sweep and by inductance at its top.
     u = np.column_stack(
         [
-            basis(metric(ground, abs(c)), f, ground.negative, importance, check, limit, pool, ground.warnings.add)
+            basis(
+                metric(ground, abs(c)),
+                f,
+                ground.negative,
+                importance,
+                check,
+                limit,
+                pool,
+                ground.warnings.add,
+            )
             for c in (coeff[-1], coeff[0])
         ]
     )

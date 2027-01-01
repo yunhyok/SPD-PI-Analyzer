@@ -401,9 +401,7 @@ def _worker(vertices, drives, mesh, threads):
     return 275 * 1024**2 + snapshots + (threads - 1) * (125 * 1024**2 + 4700 * vertices)
 
 
-def solve(
-    layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive", peaks=False
-):
+def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive", peaks=False):
     warnings = list(layout.warnings)
     jobs, pairs = plan(layout, circuit)
     available = psutil.virtual_memory().available
@@ -502,7 +500,12 @@ def solve(
                 else:
                     task = next(queue)
                     system = prepare(
-                        task, band, loads, MODES[mesh], threads, poll,
+                        task,
+                        band,
+                        loads,
+                        MODES[mesh],
+                        threads,
+                        poll,
                         note(task.name, lambda: 30 + int(43 * len(local) / len(jobs))),
                     )
                 update(
@@ -534,14 +537,18 @@ def solve(
                 network = reference_task.result()
             else:
                 network = ground.build(
-                    layout, circuit, jobs[0].reference, hz[-1], MODES[mesh], check, note("GND", lambda: 74)
+                    layout,
+                    circuit,
+                    jobs[0].reference,
+                    hz[-1],
+                    MODES[mesh],
+                    check,
+                    note("GND", lambda: 74),
                 )
             boundaries += network.boundaries
             subgrid += network.subgrid
             update(75, f"GND 전압 분포 계산 · {network.cells:,}개 삼각형")
-            ref_model = _settle(
-                network, local, hz, models, rails, pairs, modes, n, engine, update, check
-            )
+            ref_model = _settle(network, local, hz, models, rails, pairs, modes, n, engine, update, check)
             warnings.extend(sorted(network.warnings))
         z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update, ref_model)
         # A peak costs a few more solves of the reduced systems.
@@ -584,7 +591,9 @@ def solve(
             + (f" · {summary('GND', [network.refinement])}" if network else ""),
         )
         if not all(row[3] for row in (*refinements, *([network.refinement] if network else ()))):
-            warnings.append(f"적응형 메시 · 목표 변화 {target}에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요")
+            warnings.append(
+                f"적응형 메시 · 목표 변화 {target}에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요"
+            )
     # The device is named only when it solved something. A failed start or check leaves the CPU.
     device = engine.device if engine.gpu_count else "CPU"
     details = (
@@ -605,8 +614,6 @@ def solve(
             else ()
         ),
         f"CPU 추출 {count}개 프로세스 · 프로세스당 스레드 {threads}개 · 풀이 스레드 {cpus}개 · {device}",
-        *(
-            (f"CUDA로 계산한 선형계 {engine.gpu_count:,}/{engine.count:,}개",) if engine.gpu_count else ()
-        ),
+        *((f"CUDA로 계산한 선형계 {engine.gpu_count:,}/{engine.count:,}개",) if engine.gpu_count else ()),
     )
     return hz, z, s, tuple(dict.fromkeys(warnings)), details
