@@ -157,7 +157,9 @@ def analyze(
         # Creating the pool starts no process. Workers appear with the first task.
         context = multiprocessing.get_context()
         halt = context.Event()
-        pool = ProcessPoolExecutor(limit, mp_context=context, initializer=watch, initargs=(halt,))
+        # Left to itself the program meshes the GND next to the rail groups, in a process of its own.
+        size = limit if workers else min(61, limit + 1)
+        pool = ProcessPoolExecutor(size, mp_context=context, initializer=watch, initargs=(halt,))
     try:
         # Parsing shapes in workers pays only for a large file.
         board = read_layout(path, c, update, pool if stamp.st_size > 8 * 1024**2 else None)

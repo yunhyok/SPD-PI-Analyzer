@@ -246,19 +246,22 @@ def _stamps(ground, fields, known, check, pool):
     size = m + fields[-1].shape[1]
     result = np.zeros((len(ground.edges), size, size))
     result[:, :m, :m] = known
+    # A thread holds 32 MiB of voltage differences at a time. The sums do not depend on the threads.
+    step = max(1, 2**22 // max(1, size))
+    parts = [(i, start) for i, edge in enumerate(ground.edges) for start in range(0, len(edge[1]), step)]
 
-    def accumulate(index):
+    def rows(part):
+        check()
+        index, start = part
         _, a, b, w = ground.edges[index]
-        out = result[index]
-        for start in range(0, len(a), 16384):
-            check()
-            s = slice(start, start + 16384)
-            diff = np.column_stack([u[a[s]] - u[b[s]] for u in fields])
-            out[m:] += diff[:, m:].T @ (w[s, None] * diff)
-        out[:m, m:] = out[m:, :m].T
+        s = slice(start, start + step)
+        diff = np.column_stack([u[a[s]] - u[b[s]] for u in fields])
+        return diff[:, m:].T @ (w[s, None] * diff)
 
     run = pool.map if pool and ground.size > 20000 else map
-    list(run(accumulate, range(len(result))))
+    for (index, _), new in zip(parts, run(rows, parts)):
+        result[index, m:] += new
+    result[:, :m, m:] = result[:, m:, :m].transpose(0, 2, 1)
     return result
 
 

@@ -216,20 +216,16 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
     step = max(
         1, min(128, (128 * 1024**2) // (16 * (size * size + nt * (size + (nt if nt <= DENSE else 0)))))
     )
-    for start in range(0, len(hz), step):
-        stop = min(len(hz), start + step)
-        update(86 + int(9 * start / len(hz)), f"전원면·GND 연립 풀이 · {stop}/{len(hz)}")
-        block = slice(start, stop)
-        out = np.zeros((stop - start, size, size), complex)
-        tp = np.zeros((stop - start, nt, size), complex)
+
+    def fill(first, out, tp):
+        """Currents of the frequencies from `first` on, as many as `out` and `tp` hold."""
+        part = slice(first, first + len(out))
         if ng:
             # N is the physical current sink at the port's negative terminal.
             out[:, nports:, :nports] = -ground.drive[:nports].T
-            out[:, nports:, nports:] = -(
-                ground.coefficients[block] @ ground.stamps.reshape(-1, ng * ng)
-            ).reshape(-1, ng, ng)
+            out[:, nports:, nports:] = -_matrices(ground.coefficients[part], ground.stamps)
         for p, t, response, span in systems:
-            r = response[block]
+            r = response[part]
             n = len(p)
             m = n + len(t)
             out[:, p[:, None], p] = r[:, :n, :n]
@@ -237,12 +233,22 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
             if not ng or span.start == span.stop:
                 continue
             h = ground.drive[nports + span.start : nports + span.stop]
-            y = ground.shunts[block, span]
+            y = ground.shunts[part, span]
             by = y[:, :, None] * h
             mapped = r[:, :, m:] @ by
             out[:, nports:, p] += mapped[:, :n].transpose(0, 2, 1)
             tp[:, t, nports:] = mapped[:, n:m]
             out[:, nports:, nports:] += by.transpose(0, 2, 1) @ (mapped[:, m:] - h)
+
+    for start in range(0, len(hz), step):
+        stop = min(len(hz), start + step)
+        update(86 + int(9 * start / len(hz)), f"전원면·GND 연립 풀이 · {stop}/{len(hz)}")
+        block = slice(start, stop)
+        out = np.zeros((stop - start, size, size), complex)
+        tp = np.zeros((stop - start, nt, size), complex)
+        shares = list(_blocks(stop - start, _share(size)))
+        firsts = [start + s.start for s in shares]
+        list(engine.pool.map(fill, firsts, [out[s] for s in shares], [tp[s] for s in shares]))
         x, part = _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
         out += part
         z[block] = out[:, :nports, :nports]
