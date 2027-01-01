@@ -303,7 +303,7 @@ class MainWindow(QMainWindow):
             self.mesh.addItem("세분화 없음" if rule is None else f"변화 {100 * rule[0]:g}% 이내", mode)
         self.mesh.setCurrentIndex(self.mesh.findData("adaptive"))
         self.mesh.setToolTip(
-            "포트 임피던스 변화가 이 값 이내가 될 때까지 메시 세분 · 측정이나 기준 해석 대비 정확도 아님"
+            "포트 임피던스 변화가 이 값 이내에서 안정될 때까지 메시 세분 · 측정이나 기준 해석 대비 정확도 아님"
         )
         self.mesh.currentIndexChanged.connect(self._enable)
         self.backend = QComboBox()
