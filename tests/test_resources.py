@@ -1,8 +1,10 @@
 """Use of cores and memory: results must not depend on it, and the bounds must hold."""
 
 import multiprocessing
+import os
 import re
 import time
+from concurrent.futures.process import BrokenProcessPool
 from contextlib import ExitStack
 from types import SimpleNamespace
 
@@ -10,7 +12,7 @@ import numpy as np
 import pytest
 from threadpoolctl import threadpool_info, threadpool_limits
 
-from pi_analyzer import api, solver
+from pi_analyzer import api, reduce, solver
 from pi_analyzer.api import analyze, demo_path
 from pi_analyzer.circuits import read_circuits
 from pi_analyzer.geometry import extract, plan
@@ -201,7 +203,24 @@ def test_an_error_in_a_worker_ends_the_analysis_while_another_rail_runs(path, mo
     began = time.monotonic()
     with pytest.raises(MemoryError, match="^injected$"):
         analyze(path, np.geomspace(1e5, 1e9, 31), backend="cpu", workers=3, mesh="uniform")
+    # A pool that is still ending could hang the forked workers of the next one.
+    if multiprocessing.get_start_method() == "fork":
+        assert not multiprocessing.active_children()
     assert time.monotonic() - began < 30 and ended()
+
+
+def die_in_the_poll(job, *_):
+    if job.name == "VIO":
+        # What an Event holds while it is read. A semaphore holds nothing.
+        getattr(reduce._halt, "_cond", reduce._halt).acquire(False)
+        os._exit(1)
+    busy(job.path)
+
+
+def test_a_worker_that_dies_while_it_polls_does_not_hang_the_analysis(path, monkeypatch):
+    monkeypatch.setattr(solver, "prepare", die_in_the_poll)
+    with pytest.raises(BrokenProcessPool):
+        analyze(path, np.geomspace(1e5, 1e9, 31), backend="cpu", workers=3, mesh="uniform")
 
 
 def test_rail_groups_of_a_small_file_run_in_worker_processes(path, monkeypatch):

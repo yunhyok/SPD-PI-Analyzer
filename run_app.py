@@ -54,7 +54,7 @@ def self_test():
     if path == api.demo_path():
         # The demo is too small for worker processes, which nearly every other board needs.
         context = multiprocessing.get_context("spawn")
-        with ProcessPoolExecutor(1, context, watch, (context.Event(),)) as pool:
+        with ProcessPoolExecutor(1, context, watch, (context.Semaphore(0),)) as pool:
             try:
                 cpu = pool.submit(api.analyze, path, hz, backend="cpu", workers=1).result(timeout=120)
             finally:

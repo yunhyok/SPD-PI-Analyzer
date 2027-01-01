@@ -40,16 +40,17 @@ class Reduced:
 _halt = None
 
 
-def watch(event):
-    """Pool initializer. A worker then stops its rail group once the analysis is cancelled or fails."""
+def watch(halt):
+    """Pool initializer. A worker then stops its rail group once the semaphore `halt` is released."""
     global _halt
-    _halt = event
+    _halt = halt
     # A spawned worker does not inherit the caller's limit, and BLAS threads only slow SuperLU down.
     threadpool_limits(limits=1, user_api="blas")
 
 
 def halted():
-    if _halt is not None and _halt.is_set():
+    if _halt is not None and _halt.acquire(False):
+        _halt.release()
         raise InterruptedError("해석을 취소했습니다.")
 
 

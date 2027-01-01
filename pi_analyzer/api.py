@@ -78,19 +78,20 @@ def _validate(hz, z0):
 
 
 def _cpu_seconds():
-    """CPU time of this process, under None, and of each live child, which are the workers of a pool."""
+    """CPU time of this process, under None, and of each live worker of a pool."""
     used = {None: time.process_time()}
-    for child in psutil.Process().children():
+    for worker in multiprocessing.active_children():
         try:
-            used[child] = sum(child.cpu_times()[:2])
+            used[worker] = sum(psutil.Process(worker.pid).cpu_times()[:2])
         except psutil.Error:
             pass
     return used
 
 
 def _spent(before):
-    """CPU seconds since `before`. A worker of a cancelled analysis that has ended since is left out."""
-    return sum(seconds - before.get(process, 0.0) for process, seconds in _cpu_seconds().items())
+    """CPU seconds since `before`. Workers of an earlier analysis that are still ending are left out."""
+    now = _cpu_seconds()
+    return now[None] - before[None] + sum(now[p] for p in now.keys() - before.keys())
 
 
 def _usage(wall, cpu, pooled):
@@ -156,7 +157,8 @@ def analyze(
     if limit > 1:
         # Creating the pool starts no process. Workers appear with the first task.
         context = multiprocessing.get_context()
-        halt = context.Event()
+        # An Event has a lock that a worker killed in its poll would keep, and setting it would hang.
+        halt = context.Semaphore(0)
         # Left to itself the program meshes the GND next to the rail groups, in a process of its own.
         size = limit if workers else min(61, limit + 1)
         pool = ProcessPoolExecutor(size, mp_context=context, initializer=watch, initargs=(halt,))
@@ -168,18 +170,19 @@ def analyze(
             board, c, hz, z0, backend, cpus, update, check, pool, mesh, peaks
         )
         # The workers are still alive here, so their CPU time can be read.
+        pooled = bool(_cpu_seconds().keys() - cpu.keys())
         cpu = _spent(cpu)
-        pooled = bool(multiprocessing.active_children())
         done = True
     except (KeyError, IndexError) as exc:
         raise ValueError(f"필수 도체 정보 누락 · {exc}") from exc
     finally:
         if pool is not None:
             # After a cancel or an error nothing waits for the workers. They stop at their next
-            # poll, which a meshing step can delay by seconds.
+            # poll, which a meshing step can delay by seconds. Except where workers are forked:
+            # the next ones would copy the locks of a pool that is still ending, and could hang.
             if not done:
-                halt.set()
-            pool.shutdown(wait=done, cancel_futures=True)
+                halt.release()
+            pool.shutdown(wait=done or context.get_start_method() == "fork", cancel_futures=True)
     after = path.stat()
     if (stamp.st_ino, stamp.st_size, stamp.st_mtime_ns) != (
         after.st_ino,
