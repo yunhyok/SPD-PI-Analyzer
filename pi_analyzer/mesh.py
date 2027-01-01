@@ -131,17 +131,17 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
     touches, which is where one mirror image still describes the field.
 
     `weights` are those of solid copper and `fill` the conductance around every land relative
-    to it. Returns the squares, the extra edges and the vertices the patches cover.
+    to it. Returns the squares, the extra edges and the vertices inside the patches that kept
+    all of their rings and hold no other land. Only there is the field left to this model.
     """
     n, count = len(points), len(pins)
     squares, surplus, total = np.zeros(count), np.zeros(count), np.ones(count)
     if not count:
         none = np.empty(0, int)
         return squares, (none, none, squares), np.zeros(n, bool)
-    owner, lands_at = np.full(n, -1), np.zeros(n, int)
+    owner = np.full(n, -1)
     for index, row in enumerate(tied):
         owner[row] = index
-        lands_at[row] += 1
     half = sparse.csr_matrix((weights, (a, b)), shape=(n, n))
     w = (half + half.T).tocsr()
     w.eliminate_zeros()
@@ -158,11 +158,11 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
     best = np.arange(count), np.linalg.norm(foot - centre, axis=2).argmin(axis=1)
     foot, tangent = foot[best], span[near[best]] / np.linalg.norm(span[near[best]], axis=1)[:, None]
     mirror = 2 * foot - points[pins]
-    # A land that straddles the edge is half a land on the edge of a half plane.
-    reach = np.maximum(np.linalg.norm(mirror - points[pins], axis=1), lands)
-    # Overlapping lands are one conductor. They are tied and get no correction.
-    clean = np.array([np.all(lands_at[row] == 1) for row in tied], bool)
-    cluster = np.flatnonzero((owner >= 0) & clean[owner])
+    # A land and its image are two discs that push the current of each other away, as if they were
+    # farther apart. This fit is within 0.004 squares of them, from half a land on the edge outwards.
+    reach = np.linalg.norm(mirror - points[pins], axis=1)
+    reach = np.sqrt(reach**2 + lands * (lands + np.minimum(reach, lands)))
+    cluster = np.flatnonzero(owner >= 0)
     level = sparse.csr_matrix((np.ones(len(cluster), bool), (cluster, owner[cluster])), shape=(n, count))
     wide = np.array([len(row) > 1 for row in tied], bool)
     link = w.astype(bool)
@@ -182,17 +182,19 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
     behind = -off * np.sign(tangent[:, 0] * inward[:, 1] - tangent[:, 1] * inward[:, 0])[land]
     slack = 0.36 * np.linalg.norm(offset, axis=1) + 1e-9
     astray = (rim[vertex] & (abs(off) > slack)) | (behind > slack)
-    crowded = (ring > 0) & (owner[vertex] >= 0) & wide[owner[vertex]]
+    other = (ring > 0) & (owner[vertex] >= 0)
+    crowded = other & wide[owner[vertex]]
     depth = np.zeros(count, int)
     np.maximum.at(depth, land, ring)
-    clean &= depth > 0
+    clean = depth > 0
     np.minimum.at(depth, land[astray], np.maximum(ring[astray] - 1, 1))
     np.minimum.at(depth, land[crowded], ring[crowded])
+    whole = depth == rings
+    whole[land[other]] = False
     keep = clean[land] & (ring <= depth[land])
     vertex, land, ring = vertex[keep], land[keep], ring[keep]
     covered = np.zeros(n, bool)
-    covered[vertex[ring < depth[land]]] = True
-    covered[owner >= 0] = True
+    covered[vertex[whole[land] & (ring < rings)]] = True
     # Local numbering of a patch: the land is 0, then its other vertices in sorted order.
     away = ring > 0
     order = np.lexsort((vertex[away], land[away]))
@@ -354,11 +356,26 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
                 for q in row:
                     if p != q:
                         graph.tie(int(ids[p]), int(ids[q]))
+        nodes = all_pins[inside]
         if graph.seeds is None:
             squares = [
                 log(max(1.0, 0.35 * sqrt(mass[p] / pi) / land)) / (2 * pi) for p, land in zip(pins, lands)
             ]
         else:
+            # Lands that share a vertex are one conductor, which spreads like a disc of their area.
+            groups, hubs = {}, []
+            for index, p in enumerate(pins):
+                groups.setdefault(graph.root(int(ids[p])), []).append(index)
+            for group in groups.values():
+                hub = max(group, key=lands.__getitem__)
+                hubs.append(hub)
+                if len(group) > 1:
+                    discs = sh.buffer(sh.points(points[pins[group]]), lands[group])
+                    lands[hub] = sqrt(sh.union_all(discs).area / pi)
+                    tied[hub] = sorted(set().union(*(tied[k] for k in group)))
+                    for k in group:
+                        graph.tie(int(nodes[k]), int(nodes[hub]))
+            nodes, pins, lands, tied = nodes[hubs], pins[hubs], lands[hubs], [tied[k] for k in hubs]
             star = [np.bincount(np.r_[ia, ib], np.tile(w, 2), len(points))[pins] for w in (cot.ravel(), solid)]
             squares, extra, covered = wells(points, ia, ib, solid, pins, lands, tied, star[0] / star[1])
             if graph.is_ground:
@@ -366,7 +383,7 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
             else:
                 graph.edges[key].extend(zip(ids[extra[0]], ids[extra[1]], extra[2] / r))
             graph.meshes.append((points, faces, cot, fraction, ids, key, r, covered[faces].any(axis=1)))
-        for node, p, count in zip(all_pins[inside], pins, squares):
+        for node, p, count in zip(nodes, pins, squares):
             graph.copper(node, int(ids[p]), r * count, ell * count, skin)
         if graph.is_ground:
             continue

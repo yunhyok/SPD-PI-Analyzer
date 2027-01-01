@@ -81,6 +81,18 @@ def test_negative_terminal_and_reference_mesh_against_nodal_solution(tmp_path, m
     np.testing.assert_allclose(flipped.z[:, ::-1, ::-1], result.z, atol=1e-9)
 
 
+def test_assumed_access_via_keeps_its_distance_to_the_next_contact(tmp_path):
+    """A pad on the outer layer 0.15 mm from a contact of the return, closer than the coarse mesh resolves."""
+    path = tmp_path / "pad.spd"
+    text = BOARD.replace("Signal$A Thick", "Signal$T Thickness = 18u\nMedium$M Thickness = 0.1mm\nSignal$A Thick")
+    text = text.replace("Node2::G X = 1mm Y = 2mm Layer = Signal$A", "Node2::G X = 5.15mm Y = 2mm Layer = Signal$T")
+    path.write_text(text.replace("Node3::G X = 11mm", "Node3::G X = 5mm"), encoding="ascii")
+    z = analyze(path, np.array([1e3, 1e4]), backend="cpu", workers=1).z[0]
+    barrel = 0.118e-3 / (np.pi * ground.LAND**2 * 5.8e7)
+    spread = np.log(0.15e-3**2 / (ground.LAND * 40e-6)) / (2 * np.pi * 18e-6 * 5.8e7)
+    assert (z[1, 1] - z[0, 0]).real == pytest.approx(barrel + spread, rel=0.03)
+
+
 def test_small_apertures_and_local_conductor_fraction():
     sheet = Sheet("G", sh.box(0, 0, 0.01, 0.01), 1.0)
     data = b"Circle1::G- 5mm 5mm 0.04mm\n"

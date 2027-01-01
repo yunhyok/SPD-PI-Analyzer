@@ -84,13 +84,30 @@ def bisect(mesh, chosen, floor=FLOOR):
     return np.unique(ends[rows, longest].mean(axis=1)[split].round(12), axis=0)
 
 
+def settled(cells, changes, tolerance):
+    """Whether the mesh is fine enough, from the cells and the change of every pass. The first is None.
+
+    The changes do not fall steadily, and a single one below the tolerance can be chance. It takes
+    two in a row, or one that leaves an error below the tolerance. The error of P1 elements falls as
+    one over the cells, so that what is left is the change over the relative growth of this pass.
+    """
+    prior, change = changes[-2:]
+    growth = min(1.0, cells[-1] / cells[-2] - 1)
+    return change < tolerance * (1.0 if prior is not None and prior < tolerance else growth)
+
+
 def refine(seeds, meshes, fields, scales):
-    """Add the bisection vertices of the marked faces to `seeds`. False when nothing can be split."""
+    """Add the bisection vertices of the marked faces to `seeds`.
+
+    Returns how many there are, zero where no edge is long enough, or None if the fields are not numbers.
+    """
     etas = [indicators(mesh, volts, scale) for mesh, volts, scale in zip(meshes, fields, scales)]
-    grown = False
+    if not all(np.isfinite(eta).all() for eta in etas):
+        return None
+    grown = 0
     for index, (mesh, chosen) in enumerate(zip(meshes, mark(etas))):
         points = bisect(mesh, chosen)
         if len(points):
             seeds[index] = np.vstack((seeds[index], points)) if index in seeds else points
-            grown = True
+            grown += len(points)
     return grown

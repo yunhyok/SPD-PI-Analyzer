@@ -8,10 +8,11 @@ from math import log1p, pi
 from mmap import ACCESS_READ, mmap
 
 import numpy as np
+import shapely as sh
 from scipy import sparse
 from scipy.spatial import cKDTree
 
-from .adapt import refine
+from .adapt import refine, settled
 from .geometry import Graph, Task, _net
 from .geometry import sheets as mesh_sheets
 from .mesh import MU
@@ -95,38 +96,36 @@ def build(layout, circuit, reference, max_hz, mesh=None, check=halted, note=None
         return _network(layout, circuit, reference, net, g, nodes)[0]
     g.access = []
     tolerance, passes = mesh
-    seeds, last, change = {}, None, None
+    seeds, last, cells, changes = {}, None, [], [None]
     for step in range(passes + 1):
         check()
         ground, meshes, bare = _network(layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds), nodes)
-        if step == 0:
-            if bare:
-                # An estimated access via becomes a contact with its own land, so that its
-                # spreading term no longer follows the mesh. Mesh once more with these.
-                for i, layer, xy, r, ell in bare:
-                    g.access.append((i, g.new(), r, ell))
-                    g.drills[g.access[-1][1]] = LAND
-                    next(c for c in calls if c[1].layer == layer)[3].append((*xy, g.access[-1][1]))
-                ground, meshes, _ = _network(
-                    layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds), nodes
-                )
-            coarse = ground.cells
-            budget = max(4 * coarse, coarse + 20000)
-        settled = False
-        if step == passes or ground.cells > budget:
-            break
+        if step == 0 and bare:
+            # An estimated access via becomes a contact with its own land, so that its
+            # spreading term no longer follows the mesh. Mesh once more with these.
+            for i, layer, xy, r, ell in bare:
+                g.access.append((i, g.new(), r, ell))
+                g.drills[g.access[-1][1]] = LAND
+                next(c for c in calls if c[1].layer == layer)[3].append((*xy, g.access[-1][1]))
+            ground, meshes, _ = _network(
+                layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds), nodes
+            )
+        cells.append(ground.cells)
         field, energy, scale = _fields(ground, meshes, max_hz, check)
+        done = False
         if last is not None:
-            change = float(np.max(abs(energy - last) / energy))
-            settled = change < tolerance
+            changes.append(float(np.max(abs(energy - last) / energy)))
+            done = settled(cells, changes, tolerance)
         if note:
-            note(step, ground.cells, change)
-        if settled:
+            note(step, ground.cells, changes[-1])
+        if done or step == passes:
             break
         last = energy
-        if not refine(seeds, meshes, [field[m[4]] for m in meshes], [scale[m[5]] / energy for m in meshes]):
+        grown = refine(seeds, meshes, [field[m[4]] for m in meshes], [scale[m[5]] / energy for m in meshes])
+        done = grown == 0 and (changes[-1] or 0) < tolerance
+        if not grown or ground.cells + 2 * grown > max(4 * cells[0], cells[0] + 20000):
             break
-    ground.refinement = step, change, coarse, settled
+    ground.refinement = step, changes[-1], cells[0], done
     return ground
 
 
@@ -165,7 +164,11 @@ def _network(layout, circuit, reference, net, g, nodes):
         barrel = h / (pi * LAND**2 * metal.sigma), MU * h / (2 * pi) * log1p(0.25e-3 / LAND)
         g.copper(i, int(ids[j]), *barrel, 0.0)
         g.warnings.add("도체 연결이 없는 GND 패드에 인접층 접근 비아 추정")
-        bare.append((i, other, tree.data[j], *barrel))
+        # At the nearest vertex of the coarse mesh it could fall together with another via.
+        copper = [s.shape for s in net.sheets if s.layer == other]
+        sh.prepare(copper)
+        inside = sh.intersects_xy(copper, x, y).any()
+        bare.append((i, other, (x, y) if inside else tree.data[j], *barrel))
     for p in circuit.ports:
         for t in p.negative[1:]:
             g.tie(pins[p.negative[0]], pins[t])

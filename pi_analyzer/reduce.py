@@ -12,7 +12,7 @@ from scipy import sparse
 from scipy.sparse.linalg import splu
 from threadpoolctl import threadpool_limits
 
-from .adapt import refine
+from .adapt import refine, settled
 from .fields import skin_tanh
 from .geometry import extract, sheets
 
@@ -448,24 +448,23 @@ def refined(job, hz, models, tolerance, passes, threads=1, check=halted, note=No
     local = {k: v[grid] for k, v in models.items()}
     calls = []
     base = extract(job, hz[-1], calls)
-    seeds, last, change = {}, None, None
+    seeds, last, cells, changes = {}, None, [], [None]
     for step in range(passes + 1):
         check()
         graph = sheets(job, base, calls, seeds)
-        if step == 0:
-            coarse = graph.cells
-            budget = max(4 * coarse, coarse + 20000)
+        cells.append(graph.cells)
         # A rail without sheets has nothing to refine.
-        settled = not graph.meshes
-        if step == passes or settled or graph.cells > budget:
+        done = not graph.meshes
+        if done:
             break
         specs, coeff, z, volts = _probe(graph, hz[grid], local, threads, check)
         if last is not None:
-            change = max(np.linalg.norm(a - b) / np.linalg.norm(a) for a, b in zip(z, last))
-            settled = change < tolerance
+            moved = [np.linalg.norm(a - b) / np.linalg.norm(a) for a, b in zip(z, last)]
+            changes.append(float(np.max(moved)))
+            done = settled(cells, changes, tolerance)
         if note:
-            note(step, graph.cells, change)
-        if settled:
+            note(step, graph.cells, changes[-1])
+        if done or step == passes:
             break
         last = z
         energy = np.maximum(abs(np.einsum("kii->ki", z)), 1e-300)
@@ -474,9 +473,12 @@ def refined(job, hz, models, tolerance, passes, threads=1, check=halted, note=No
             u = graph.unknown[mesh[4]]
             fields.append(np.hstack([np.where(u[:, None] >= 0, v[u], 0) for v in volts]))
             scales.append((coeff[:, specs.index(mesh[5]), None] / energy).ravel())
-        if not refine(seeds, graph.meshes, fields, scales):
+        grown = refine(seeds, graph.meshes, fields, scales)
+        # A mesh that cannot be split any further is not short of refinement.
+        done = grown == 0 and (changes[-1] or 0) < tolerance
+        if not grown or graph.cells + 2 * grown > max(4 * cells[0], cells[0] + 20000):
             break
-    return graph, (step, change, coarse, settled)
+    return graph, (step, changes[-1], cells[0], done)
 
 
 def prepare(job, hz, models, mesh=None, threads=1, check=halted, note=None):

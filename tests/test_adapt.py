@@ -12,14 +12,14 @@ from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
 from pi_analyzer import adapt
-from pi_analyzer.adapt import bisect, indicators, mark
+from pi_analyzer.adapt import bisect, indicators, mark, settled
 from pi_analyzer.api import analyze, demo_path
 from pi_analyzer.mesh import triangulate, wells
 
-BOARD = """
+HEAD = """
 .Package $Board
 .Shape Power
-Polygon1::P+ 0mm 0mm 30mm 0mm 30mm 10mm 10mm 10mm 10mm 30mm 0mm 30mm
+{power}
 .EndShape
 .Shape Return
 Box1::G+ 0mm 0mm 30mm 30mm
@@ -30,24 +30,24 @@ Medium$A Thickness = 0.2mm Permittivity = 4 LossTangent = 0.02
 Signal$P Thickness = 18u Conductivity = 5.8e7 Shape = Power
 Medium$B Thickness = 0.1mm Permittivity = 4 LossTangent = 0.02
 Signal$G Thickness = 18u Conductivity = 5.8e7 Shape = Return
-Node1::P X = 27mm Y = 5mm Layer = Signal$Top
-Node2::P X = 27mm Y = 5mm Layer = Signal$P
-Node3::G X = 27.8mm Y = 5mm Layer = Signal$Top
-Node4::G X = 27.8mm Y = 5mm Layer = Signal$G
-Node5::P X = 5mm Y = 27mm Layer = Signal$Top
-Node6::P X = 5mm Y = 27mm Layer = Signal$P
-Node7::G X = 5.8mm Y = 27mm Layer = Signal$Top
-Node8::G X = 5.8mm Y = 27mm Layer = Signal$G
-Via1::P UpperNode = Node1::P LowerNode = Node2::P PadStack = V
-Via2::G UpperNode = Node3::G LowerNode = Node4::G PadStack = V
-Via3::P UpperNode = Node5::P LowerNode = Node6::P PadStack = V
-Via4::G UpperNode = Node7::G LowerNode = Node8::G PadStack = V
-.Port
-Near PositiveTerminal Node1 NegativeTerminal Node3
-Far PositiveTerminal Node5 NegativeTerminal Node7
-.EndPort
-.EndPackage
 """
+
+
+def board(power, *sites):
+    """A power shape over a solid return. A port per site (x, y, x, y): its power via and its return via in mm."""
+    lines, ports = [HEAD.format(power=power)], [".Port"]
+    for k, site in enumerate(sites):
+        for net, n, (x, y) in (("P", 4 * k + 1, site[:2]), ("G", 4 * k + 3, site[2:])):
+            lines.append(f"Node{n}::{net} X = {x}mm Y = {y}mm Layer = Signal$Top")
+            lines.append(f"Node{n + 1}::{net} X = {x}mm Y = {y}mm Layer = Signal${net}")
+            lines.append(f"Via{n}::{net} UpperNode = Node{n}::{net} LowerNode = Node{n + 1}::{net} PadStack = V")
+        ports.append(f"Port{k} PositiveTerminal Node{4 * k + 1} NegativeTerminal Node{4 * k + 3}")
+    return "\n".join([*lines, *ports, ".EndPort", ".EndPackage", ""])
+
+
+BOARD = board(
+    "Polygon1::P+ 0mm 0mm 30mm 0mm 30mm 10mm 10mm 10mm 10mm 30mm 0mm 30mm", (27, 5, 27.8, 5), (5, 27, 5.8, 27)
+)
 
 
 def spreading(shape, radius, pitch, centre, land):
@@ -96,15 +96,17 @@ def test_contact_matches_the_radial_field_at_any_mesh_ratio(ratio):
     assert covered.any()
 
 
-@pytest.mark.parametrize("gap", [1.5, 3, 10])
-def test_contact_next_to_a_straight_edge_matches_its_mirror_image(gap):
+# The image size is c^2 in land radii, with c the logarithmic capacity of the land and its image as two
+# equipotential discs: pi / 2 where they touch, else from sources inside the discs fitted on their rims.
+@pytest.mark.parametrize("gap, image", [(1, pi**2 / 4), (1.5, 3.329), (3, 6.167), (10, 20.05)])
+def test_contact_next_to_a_straight_edge_matches_its_mirror_image(gap, image):
     """Half a disc with an open diameter. The coarse mesh cannot hold the image on its own."""
     radius, land = 20e-3, 50e-6
     half = sh.Polygon(radius * DISC[:181])
     centre = np.array((1.3e-3, gap * land))
     _, stiffness, _, at, squares, _ = spreading(half, radius, 1e-3, centre, land)
     exact = 0.0
-    for source, size in ((centre, land), (centre * (1, -1), 2 * gap * land)):
+    for source, size in ((centre, land), (centre * (1, -1), image * land)):
         # A line source in a grounded disc, at its own land and at the land of its image.
         inverse = radius**2 * source / (source @ source)
         exact += log(np.linalg.norm(source) * np.linalg.norm(centre - inverse) / (radius * size)) / (2 * pi)
@@ -122,6 +124,15 @@ def test_self_term_of_a_land_leaves_the_sheet_plain_for_every_other_current():
     change = potential(plain, at) - potential(stiffness, at)
     assert change[at] > 0.05 and abs(np.delete(change, at)).max() < 1e-10
     assert np.linalg.eigvalsh((stiffness - plain).toarray()).min() > -1e-9
+
+
+def test_refinement_ends_on_two_small_changes_or_on_a_small_error():
+    cells = [1000, 1250, 1560]
+    assert not settled(cells[:2], [None, 0.019], 0.02)
+    assert settled(cells[:2], [None, 0.004], 0.02)
+    assert settled(cells, [None, 0.019, 0.019], 0.02)
+    assert not settled(cells, [None, 0.05, 0.019], 0.02)
+    assert not settled(cells, [None, 0.004, np.nan], 0.02)
 
 
 def test_marking_takes_the_bulk_and_bisection_splits_the_longest_edge():
@@ -220,6 +231,55 @@ def test_adaptive_mesh_approaches_the_converged_uniform_result(tmp_path):
     assert any("적응형 메시" in line for line in details)
     with pytest.raises(ValueError, match="메시 방식"):
         analyze(path, hz, mesh="finest")
+
+
+@pytest.mark.parametrize(
+    "power, xs, pair",
+    [
+        ("Box1::P+ 0mm 0mm 10mm 10mm\nBox2::P+ 9.9mm 4.925mm 10mm 0.15mm", (15, 3), (0, 1)),
+        ("Box1::P+ 0mm 0mm 20mm 10mm", (10, 10.25), (0, 1)),
+        ("Box1::P+ 0mm 0mm 20mm 10mm", (10, 10.05, 3), (0, 2)),
+    ],
+    ids=["finger", "neighbours", "shared"],
+)
+def test_obstructed_lands_are_refined_until_the_loop_is_right(tmp_path, power, xs, pair):
+    """Lands on a finger three radii wide, five radii apart, and one radius apart as a single conductor."""
+    path = tmp_path / "lands.spd"
+    path.write_text(board(power, *((x, 5, x, 6 - 2 * (k % 2)) for k, x in enumerate(xs))), encoding="ascii")
+
+    def loop(mesh, scale=1.0):
+        def fine(poly, pitch, *rest):
+            return triangulate(poly, pitch * scale, *rest)
+
+        with patch("pi_analyzer.mesh.triangulate", side_effect=fine), patch.dict(adapt.MODES, {"fixed": (0.0, 0)}):
+            result = analyze(path, np.geomspace(1e5, 1e9, 9), backend="cpu", workers=1, mesh=mesh)
+        drive = np.zeros(len(xs))
+        drive[list(pair)] = 1, -1
+        return drive @ result.z @ drive, result.warnings
+
+    z, warnings = loop("fine")
+    assert abs(z / loop("fixed", 0.25)[0] - 1).max() < 0.006
+    assert not any("적응형 메시" in text for text in warnings)
+
+
+def test_copper_too_small_to_refine_counts_as_settled(tmp_path, monkeypatch):
+    path = tmp_path / "small.spd"
+    path.write_text(board("Box1::P+ 0mm 0mm 0.4mm 0.4mm", (0.2, 0.3, 1.2, 0.3)), encoding="ascii")
+    result = analyze(path, np.geomspace(1e6, 1e9, 9), backend="cpu", workers=1)
+    assert any("전원면 세분화 0회" in text for text in result.details)
+    assert not any("적응형 메시" in text for text in result.warnings)
+    # Fields that are not numbers stop the refinement as well, but leave the warning.
+    monkeypatch.setattr("pi_analyzer.adapt.indicators", lambda mesh, *_: np.full(len(mesh[1]), np.nan))
+    result = analyze(path, np.geomspace(1e6, 1e9, 9), backend="cpu", workers=1)
+    assert any("적응형 메시" in text for text in result.warnings)
+
+
+@pytest.mark.parametrize("module, name", [("reduce", "전원면"), ("ground", "GND")])
+def test_no_mesh_is_built_beyond_the_triangle_limit(module, name):
+    with patch(f"pi_analyzer.{module}.refine", return_value=100000):
+        result = analyze(demo_path(), np.geomspace(1e6, 1e9, 9), backend="cpu", workers=1)
+    assert any(f"{name} 세분화 0회" in text for text in result.details)
+    assert any("적응형 메시" in text for text in result.warnings)
 
 
 def test_rail_groups_in_worker_processes_match_and_stop_on_cancel(tmp_path):
