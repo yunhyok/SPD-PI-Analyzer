@@ -10,9 +10,11 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
-from pi_analyzer import adapt
-from pi_analyzer.adapt import bisect, indicators, mark, settled
+from pi_analyzer import adapt, ground
+from pi_analyzer.adapt import MODES, bisect, indicators, mark, settled
 from pi_analyzer.api import analyze, demo_path
+from pi_analyzer.circuits import read_circuits
+from pi_analyzer.layout import read_layout
 from pi_analyzer.mesh import triangulate, wells
 
 HEAD = """
@@ -336,6 +338,20 @@ def test_rail_groups_in_worker_processes_match_and_stop_on_cancel(tmp_path, monk
             progress=lambda _, text: seen.append(text),
             cancelled=lambda: any("회로 추출" in text for text in seen),
         )
+
+
+def test_the_gnd_mesh_is_the_same_on_any_number_of_threads(tmp_path):
+    """Six return terminals give twelve fields, which are solved eight at a time."""
+    path = tmp_path / "six.spd"
+    path.write_text(
+        board("Box2::P+ 0mm 0mm 30mm 30mm", *((x, y, x + 0.8, y) for x in (4, 14, 24) for y in (6, 21)))
+    )
+    circuit = read_circuits(path)
+    layout = read_layout(path, circuit, lambda *_: None)
+    one, many = (ground.build(layout, circuit, "G", 2e9, MODES["adaptive"], n) for n in (1, 3))
+    assert one.refinement == many.refinement and one.refinement[0]
+    for a, b in zip(one.edges, many.edges, strict=True):
+        assert a[0] == b[0] and all(map(np.array_equal, a[1:], b[1:]))
 
 
 def test_refinement_reports_each_pass_and_stops_between_them(tmp_path):

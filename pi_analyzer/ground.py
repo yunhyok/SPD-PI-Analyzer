@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from math import log1p, pi
 from mmap import ACCESS_READ, mmap
@@ -42,7 +43,7 @@ class Ground:
         return ids[tree.query(xy)[1]]
 
 
-def _fields(ground, meshes, max_hz, check):
+def _fields(ground, meshes, max_hz, threads, check):
     """Return currents from each port sink to the part pads and to the sheet area it can reach."""
     coeff = [
         0.0 if e[0][0] == "part" else abs(admittance(e[0], 2j * pi * max_hz, None)) for e in ground.edges
@@ -70,13 +71,14 @@ def _fields(ground, meshes, max_hz, check):
     rows, cols, values = (np.concatenate(v or [[]]) for v in (rows, cols, values))
     load = sparse.csr_matrix((values, (rows, cols)), shape=shape)
     check()
-    field = basis(matrix, load, ground.negative, None, check, limit=load.shape[1])
+    with ThreadPoolExecutor(threads) as pool:
+        field = basis(matrix, load, ground.negative, None, check, load.shape[1], pool)
     field = field[:, : load.shape[1]]
     energy = np.maximum((load.T @ field).diagonal(), 1e-300)
     return field, energy, {e[0]: c for e, c in zip(ground.edges, coeff)}
 
 
-def build(layout, circuit, reference, max_hz, mesh=None, check=halted, note=None):
+def build(layout, circuit, reference, max_hz, mesh=None, threads=1, check=halted, note=None):
     """Triangulate the reference, connect its traces, via barrels and actual terminal pads."""
     net = layout.nets[reference]
     returns = tuple(s.layer for s in net.sheets)
@@ -118,7 +120,7 @@ def build(layout, circuit, reference, max_hz, mesh=None, check=halted, note=None
                 layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds, check), nodes
             )
         cells.append(ground.cells)
-        field, energy, scale = _fields(ground, meshes, max_hz, check)
+        field, energy, scale = _fields(ground, meshes, max_hz, threads, check)
         # Without a field there is nothing to refine.
         done = not len(energy)
         if last is not None:

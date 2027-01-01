@@ -57,3 +57,7 @@ def test_a_board_is_solved_and_compared_with_its_reference(tmp_path, monkeypatch
     monkeypatch.setattr(sys, "argv", ["real_boards.py", "differ", *map(str, (boards, runs[0], runs[0]))])
     real_boards.main()
     assert "| demo | 0.0e+00 |" in capsys.readouterr().out
+    (runs[1] / "demo.npz").unlink()
+    monkeypatch.setattr(sys, "argv", ["real_boards.py", "differ", *map(str, (boards, *runs))])
+    real_boards.main()
+    assert "demo · 결과 없음(adaptive)" in capsys.readouterr().out

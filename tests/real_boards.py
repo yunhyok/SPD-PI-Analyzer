@@ -63,11 +63,15 @@ def touchstone(path):
     return rows[:, 0] * unit, r * np.linalg.solve(eye - s, eye + s), [names.get(i + 1) for i in range(n)]
 
 
+def beside(board):
+    """The reference file of a board."""
+    files = board.parent.glob(f"{board.stem}.s*p")
+    return next((p for p in files if re.fullmatch(r"\.s\d+p", p.suffix.lower())), None)
+
+
 def reference(board):
-    found = [
-        p for p in board.parent.glob(f"{board.stem}.s*p") if re.fullmatch(r"\.s\d+p", p.suffix.lower())
-    ]
-    return touchstone(found[0]) if found else None
+    file = beside(board)
+    return touchstone(file) if file else None
 
 
 def one(a):
@@ -114,8 +118,13 @@ def solve(a):
     failed = 0
     for board in sorted(folder.glob("*.spd"), key=lambda p: p.stat().st_size):
         target = out / f"{board.stem}.npz"
-        if target.exists() or (a.only and board.stem not in a.only):
+        if a.only and board.stem not in a.only:
             continue
+        if target.exists():
+            print(f"{board.stem} · 결과가 이미 있어 건너뜀")
+            continue
+        if not beside(board):
+            print(f"{board.stem} · 기준 Touchstone 없음 · SPD에 적힌 주파수로 해석", flush=True)
         command = [sys.executable, __file__, "one", board, target, "--tree", a.tree, "--mesh", a.mesh]
         command += ["--backend", a.backend, "--workers", str(a.workers), "--points", str(a.points)]
         command += [x for item in a.set for x in ("--set", item)]
@@ -161,6 +170,18 @@ def own(z):
     return np.einsum("fii->fi", z)
 
 
+def finished(folder, runs):
+    """Boards with a result in every run. The tables and their totals leave the others out."""
+    boards = []
+    for board in sorted(folder.glob("*.spd")):
+        lost = [r.name for r in runs if not (r / f"{board.stem}.npz").exists()]
+        if lost:
+            print(f"{board.stem} · 결과 없음({', '.join(lost)}) · 표와 전체에서 제외\n")
+        else:
+            boards.append(board)
+    return boards
+
+
 def quantiles(x):
     return " / ".join(f"{v:,.2f}%" for v in (*np.percentile(x, (50, 90)), x.max()))
 
@@ -191,11 +212,8 @@ def row(*cells):
 
 def accuracy(a):
     folder, *runs = a.paths
-    boards = [
-        b for b in sorted(folder.glob("*.spd")) if all((r / f"{b.stem}.npz").exists() for r in runs)
-    ]  # fmt: skip
     errors, peaks, transfer = {}, {}, {}
-    for board in boards:
+    for board in finished(folder, runs):
         ref = reference(board)
         if not ref:
             print(f"{board.stem} · 기준 Touchstone 없음, 제외")
@@ -208,6 +226,10 @@ def accuracy(a):
                 k = next(i for i, pair in enumerate(zip(names, ref[2])) if pair[0] != pair[1])
                 print(f"{board.stem} · 포트 이름 대조 필요 · {k + 1}번 {names[k]} / 기준 {ref[2][k]}")
             i, j = shared(data["hz"], ref[0])
+            if len(i) < len(ref[0]):
+                print(
+                    f"{board.stem} · {data['label']} · 기준 주파수 {len(ref[0])}개 중 {len(i)}개만 비교"
+                )
             hz, z, r = data["hz"][i], data["z"][i], ref[1][j]
             mine, theirs = own(z), own(r)
             key = data["label"], board.stem
@@ -249,7 +271,8 @@ def accuracy(a):
             cells.append(
                 f"{p50:.2f}% / {p90:.2f}% · {np.median(phase[part]):.2f}° · {np.median(gap[part]):.2f} mΩ"
             )
-        row(f"{low / 1e6:g} MHz 이상" + (f", {high / 1e6:g} MHz 미만" if high < np.inf else ""), *cells)
+        band = f"{low / 1e6:g} MHz 이상" + (f", {high / 1e6:g} MHz 미만" if high < np.inf else "")
+        row(f"{band} · {part.sum():,}개", *cells)
     print("\n### 공진 피크 · 일치 / 기준 / 계산\n")
     row("도면", *labels)
     row(":---", *["---:"] * len(labels))
@@ -264,11 +287,10 @@ def accuracy(a):
 
 def differ(a):
     folder, *runs = a.paths
+    boards = finished(folder, runs)
     row("도면", "최대 차이", "위치", "자체 중앙값 / P90 / 최대", "초", "GiB", "S 최대 특이값", "새 경고")
     row(":---", "---:", ":---", "---:", "---:", "---:", "---:", ":---")
-    for board in sorted(folder.glob("*.spd")):
-        if not all((r / f"{board.stem}.npz").exists() for r in runs):
-            continue
+    for board in boards:
         x, y = (load(r, board) for r in runs)
         i, j = shared(x["hz"], y["hz"])
         p, q = x["z"][i], y["z"][j]

@@ -480,8 +480,9 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
                 pending.add(pool.submit(prepare, task, band, loads, MODES[mesh], threads))
 
         if pool and jobs[0].reference:
+            # On every core, although the rails hold them too: the GND may well take longer than they do.
             reference_task = pool.submit(
-                ground.build, layout, circuit, jobs[0].reference, hz[-1], MODES[mesh]
+                ground.build, layout, circuit, jobs[0].reference, hz[-1], MODES[mesh], cpus
             )
         # A rail at a time stays in this process, which can tell how its mesh comes along.
         for _ in range(count if count > 1 else 0):
@@ -542,6 +543,7 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
                     jobs[0].reference,
                     hz[-1],
                     MODES[mesh],
+                    cpus,
                     check,
                     note("GND", lambda: 74),
                 )

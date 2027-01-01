@@ -23,7 +23,7 @@ SPD PI Analyzer v0.4.0 · 적응형 메시와 축소 모델 점검
 
 v0.4.0 열의 메시 시험은 기본값인 `변화 2% 이내`. 내장 예제에서 301점 스윕의 최고 피크 높이는 10,001점 결과보다 8.8~32.5% 낮았고, 피크 보강 후 325점에서는 0.2% 이내입니다. GPU 경로의 변경은 실제 장치에서 실행하지 못했습니다. 드라이버를 흉내 낸 시험으로 호스트 쪽 논리를, 블록과 스레드를 흉내 낸 CPU 환경으로 커널의 계산 결과를 확인했으며, 계산 검증에 실패한 구간은 이전과 같이 CPU로 다시 계산합니다. 설계 판정 전 개별 공진 위치, 피크 높이와 전달 임피던스를 측정 또는 별도 해석 결과와 대조할 것.
 
-**계산량은 v0.3.0보다 늘었습니다.** 4코어에서 합성 도면 두 개의 경과 시간은 17초에서 23초, 80초에서 57초이며 CPU 시간은 2~3배입니다. 전원 삼각형이 백만 개를 넘는 도면의 시간은 재지 못했습니다. 실제 도면과 GPU가 있는 PC에서 할 검증은 [오프라인 PC 검증 지시서](https://github.com/yunhyok/SPD-PI-Analyzer/blob/v0.4.0/docs/offline-verification.md)로 정리했습니다.
+**계산량은 v0.3.0보다 늘었습니다.** 4코어에서 합성 도면 세 개의 경과 시간은 17초 → 23초, 80초 → 57초, 293초 → 611초입니다. 코어가 많으면 줄어들지만, 전원 삼각형이 백만 개를 넘는 도면의 시간은 재지 못했습니다. 실제 도면과 GPU가 있는 PC에서 할 검증은 [오프라인 PC 검증 지시서](https://github.com/yunhyok/SPD-PI-Analyzer/blob/v0.4.0/docs/offline-verification.md)로 정리했습니다.
 
 [시험 조건, 도면별 결과 및 한계](https://github.com/yunhyok/SPD-PI-Analyzer/blob/v0.4.0/docs/adaptive-mesh.md) · [사용 방법](https://github.com/yunhyok/SPD-PI-Analyzer/blob/v0.4.0/README.md)
 
