@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import ExitStack
 from dataclasses import replace
+from time import perf_counter
 
 import numpy as np
 import psutil
@@ -62,6 +64,9 @@ class Engine:
         self.threads = workers
         self.check = check
         self.pool = stack.enter_context(ThreadPoolExecutor(workers))
+        # Part of the systems that goes to the device, by the binary size of their order. The threads
+        # solve the rest at the same time. A device that was asked for takes all it can hold.
+        self.split = defaultdict(lambda: 1.0 if backend == "cuda" else 0.5)
         if backend != "cpu":
             try:
                 self.gpu = stack.enter_context(Cuda())
@@ -74,31 +79,53 @@ class Engine:
     def solve(self, a, b, reduced=None, left=None):
         """X of AX=B per frequency, or `left` X. With `reduced`, A is its stamps weighted by `a`."""
         n, k = b.shape[-2:]
-        self.count += len(a)
-        if self.gpu and max(k, n) <= MAX_N:
+        count, size = len(a), n.bit_length()
+        self.count += count
+        x = np.empty((count, n if left is None else len(left), k), complex)
+        began = perf_counter()
+
+        def host(first, stop):
+            """The threads solve these systems, a share at a time, as many at once as fit in memory."""
+            share = _share(n)
+            starts = range(first, stop, share)
+            queue = iter(starts)
+
+            def work():
+                for i in queue:
+                    if self.check:
+                        self.check()
+                    s = slice(i, min(i + share, stop))
+                    if reduced is None:
+                        y = _cpu(a[s], b[s])
+                    else:
+                        y = _cpu(_matrices(a[s], reduced), np.broadcast_to(b, (s.stop - i, n, k)))
+                    x[s] = y if left is None else left @ y
+                return perf_counter() - began
+
+            workers = min(len(starts), _batch(n, self.threads) // share)
+            return [self.pool.submit(work) for _ in range(workers)]
+
+        cut = round(count * self.split[size]) if self.gpu and max(k, n) <= MAX_N else 0
+        tasks = host(cut, count)
+        spent = 0.0
+        if cut:
             try:
                 if reduced is None:
-                    x = self.gpu.solve(a, b)
+                    y = self.gpu.solve(a[:cut], b[:cut])
                 else:
-                    x = self.gpu.solve_reduced(a, reduced, b, self.check)
-                self.gpu_count += len(a)
-                return x if left is None else left @ x
+                    y = self.gpu.solve_reduced(a[:cut], reduced, b, self.check)
+                x[:cut] = y if left is None else left @ y
+                self.gpu_count += cut
+                spent = perf_counter() - began
             except CudaError as exc:
                 self.warnings.append(f"CUDA 계산 검증 실패 · 해당 구간 CPU 재계산 · {exc}")
-
-        def part(s):
-            if self.check:
-                self.check()
-            if reduced is None:
-                x = _cpu(a[s], b[s])
-            else:
-                x = _cpu(_matrices(a[s], reduced), np.broadcast_to(b, (len(a[s]), n, k)))
-            return x if left is None else left @ x
-
-        share = _share(n)
-        parts = [slice(i, i + share) for i in range(0, len(a), share)]
-        run = self.pool.map if len(parts) > 1 and self.threads > 1 else map
-        return np.concatenate(list(run(part, parts)))
+                tasks += host(0, cut)
+        ended = [task.result() for task in tasks]
+        if spent and ended:
+            # Next time the device and the threads shall need the same time.
+            device, threads = cut / spent, (count - cut) / max(ended)
+            self.split[size] = device / (device + threads)
+        return x
 
 
 def _batch(n, threads):

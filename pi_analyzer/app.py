@@ -308,7 +308,10 @@ class MainWindow(QMainWindow):
         self.mesh.currentIndexChanged.connect(self._enable)
         self.backend = QComboBox()
         self.backend.addItems(["자동", "CPU", "CUDA"])
-        self.backend.setToolTip("CUDA 연산에는 호환 NVIDIA GPU와 드라이버가 필요합니다.")
+        self.backend.setToolTip(
+            "자동은 GPU와 CPU가 주파수를 나눠 함께 계산하고, CUDA는 GPU로 가능한 계산을 모두 GPU에 맡깁니다.\n"
+            "GPU 계산에는 호환 NVIDIA GPU와 드라이버가 필요합니다."
+        )
         if not cuda_driver():
             # Offered without a driver, it fails only after the run has started.
             self.backend.setItemText(2, "CUDA · 드라이버 없음")

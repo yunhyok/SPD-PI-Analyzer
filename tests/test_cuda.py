@@ -7,6 +7,7 @@ nothing about the kernels on a device or about real launch times.
 
 import ctypes as ct
 import re
+import time
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -407,6 +408,47 @@ def test_engine_recomputes_on_the_cpu_when_the_device_is_out_of_memory():
         assert engine.gpu_count == 40 and engine.count == 80
 
 
+def test_device_and_threads_share_the_systems_by_their_speed(monkeypatch):
+    rng = np.random.default_rng(8)
+    a = rng.normal(size=(400, 24, 24)) + 1j * rng.normal(size=(400, 24, 24))
+    b = rng.normal(size=(400, 24, 3)) + 0j
+    exact = np.linalg.solve(a, b)
+    monkeypatch.setattr(solver, "_share", lambda n: 8)
+    driver, pace = Driver(), {"cpu": 0.0}
+    launch, host = driver.cuLaunchKernel, solver._cpu
+
+    def launched(kernel, blocks, *rest):
+        if kernel.value == 2:
+            time.sleep(pace["device"] * blocks)
+        return launch(kernel, blocks, *rest)
+
+    def solved(a, b):
+        time.sleep(pace["cpu"] * len(a))
+        return host(a, b)
+
+    monkeypatch.setattr(driver, "cuLaunchKernel", launched)
+    monkeypatch.setattr(solver, "_cpu", solved)
+    with ExitStack() as stack:
+        with emulation(driver):
+            engine = solver.Engine(stack, "auto", 2, [])
+        # Seconds per system. Two threads work at a time.
+        for pace["device"], pace["cpu"], low, high in ((2e-3, 1e-3, 10, 190), (1e-4, 4e-3, 210, 400)):
+            engine.split.clear()
+            before = engine.gpu_count
+            np.testing.assert_allclose(engine.solve(a, b), exact, rtol=1e-9, atol=1e-12)
+            assert engine.gpu_count - before == 200
+            np.testing.assert_allclose(engine.solve(a, b), exact, rtol=1e-9, atol=1e-12)
+            assert low < engine.gpu_count - before - 200 < high  # 80 and 360 without the real solves
+        # A single system is not worth a launch, and a failed part is solved by the threads.
+        engine.split.clear()
+        before = engine.gpu_count
+        engine.solve(a[:1], b[:1])
+        driver.refuse, engine.gpu.budget = 99, 2 * cuda._BATCH_BYTES
+        wide = np.broadcast_to(a @ np.ones((24, 200)), (400, 24, 200))
+        np.testing.assert_allclose(engine.solve(a, wide), np.ones((400, 24, 200)), rtol=1e-9)
+        assert engine.gpu_count == before and "CPU 재계산" in engine.warnings[0]
+
+
 def test_a_rejected_frequency_sends_only_its_block_to_the_cpu():
     # The last pivot of the last matrix is within the rounding of a matrix of order 8.
     weights = np.ones((1500, 2), complex)
@@ -472,6 +514,10 @@ def test_analysis_on_the_emulated_device_matches_the_cpu(monkeypatch):
 
     done, total = systems(device)
     assert done == total >= 5 * len(hz)
+    # Left to itself the program gives the threads a part of them.
+    both = analyze(demo_path(), hz)
+    np.testing.assert_allclose(both.z, host.z, rtol=1e-8, atol=1e-12 * abs(host.z).max())
+    assert 0 < systems(both)[0] < systems(both)[1] == total
     # A device for three unknowns solves the S conversion alone. The sparse plane coupling counts too.
     monkeypatch.setattr(solver, "MAX_N", 3)
     monkeypatch.setattr(solver, "DENSE", 3)
