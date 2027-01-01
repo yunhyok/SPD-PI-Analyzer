@@ -2,6 +2,7 @@
 
 import ctypes as ct
 import sys
+from contextlib import suppress
 from pathlib import Path
 from threading import get_ident
 from time import perf_counter
@@ -91,7 +92,10 @@ class Cuda:
             # Destroying this context releases its module and scratch buffer too.
             context, self.context = self.context, ct.c_void_p()
             self.capacity = 0
-            self._call("cuCtxDestroy_v2", context)
+            # After a launch that timed out every call returns its error, this one too. The CPU has solved
+            # those systems again, so the results must not get lost here.
+            with suppress(CudaError):
+                self._call("cuCtxDestroy_v2", context)
 
     def __exit__(self, *_):
         self.close()

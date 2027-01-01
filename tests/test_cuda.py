@@ -408,6 +408,22 @@ def test_engine_recomputes_on_the_cpu_when_the_device_is_out_of_memory():
         assert engine.gpu_count == 40 and engine.count == 80
 
 
+def test_a_lost_device_leaves_the_results_of_the_cpu():
+    # After a launch timeout every driver call returns that error, also the one that closes the context.
+    a = np.broadcast_to(np.array([[0, -1j], [2, 3]], dtype=complex), (40, 2, 2))
+    b = (1 + 1j) * np.arange(40 * 4).reshape(40, 2, 2)
+    driver = Driver()
+    warnings = []
+    with ExitStack() as stack:
+        with emulation(driver):
+            engine = solver.Engine(stack, "cuda", 2, warnings)
+        for name in ("cuMemAlloc_v2", "cuCtxDestroy_v2"):
+            setattr(driver, name, lambda *_: 702)
+        x = engine.solve(a, b)
+    np.testing.assert_array_equal(x, np.linalg.solve(a, b))
+    assert not engine.gpu_count and len(warnings) == 1
+
+
 def test_device_and_threads_share_the_systems_by_their_speed(monkeypatch):
     rng = np.random.default_rng(8)
     a = rng.normal(size=(400, 24, 24)) + 1j * rng.normal(size=(400, 24, 24))
