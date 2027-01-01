@@ -19,6 +19,9 @@ from .fields import coupling
 from .geometry import plan
 from .reduce import coefficients, prepare
 
+# Taps up to which the coupling between planes is solved as a dense system. It does not follow the device.
+DENSE = 256
+
 
 def _cpu(a, b):
     try:
@@ -131,7 +134,7 @@ def _couple(tt, tp, row, col, values, engine):
     nt = tp.shape[1]
     if not nt:
         return tp
-    if nt <= MAX_N:
+    if nt <= DENSE:
         shape = (len(tp), nt, nt)
         y = np.zeros(shape, complex)
         y[:, row, col] = y[:, col, row] = values
@@ -179,7 +182,7 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
     z = np.empty((len(hz), nports, nports), complex)
     size = nports + ng
     step = max(
-        1, min(128, (128 * 1024**2) // (16 * (size * size + nt * (size + (nt if nt <= MAX_N else 0)))))
+        1, min(128, (128 * 1024**2) // (16 * (size * size + nt * (size + (nt if nt <= DENSE else 0)))))
     )
     for start in range(0, len(hz), step):
         stop = min(len(hz), start + step)

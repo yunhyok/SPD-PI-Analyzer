@@ -4,6 +4,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 import shapely as sh
+from scipy.sparse.linalg import splu
 
 from pi_analyzer import reduce
 from pi_analyzer.api import analyze, demo_path
@@ -265,10 +266,12 @@ def test_sparse_interface_matches_dense_over_multiple_modes():
     hz = np.geomspace(1e4, 2e9, 29)
     dense = analyze(demo_path(), hz, backend="cpu", workers=2)
     with (
-        patch("pi_analyzer.solver.MAX_N", 1),
+        patch("pi_analyzer.solver.DENSE", 1),
+        patch("pi_analyzer.solver.splu", wraps=splu) as sparse,
         patch("pi_analyzer.solver.coupling", wraps=coupling) as used,
     ):
         reduced = analyze(demo_path(), hz, backend="cpu", workers=2)
+    assert sparse.called
     assert any(len(mode.keys) > 1 for mode in used.call_args.args[0])
     np.testing.assert_allclose(reduced.z, dense.z, rtol=1e-8, atol=1e-11)
     assert np.max(np.linalg.norm(reduced.s, ord=2, axis=(1, 2))) <= 1 + 1e-9

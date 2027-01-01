@@ -8,7 +8,7 @@ from time import perf_counter
 
 import numpy as np
 
-MAX_N = 256
+MAX_N = 512  # length of the shared arrays in solve.cu
 _BATCH_BYTES = 128 * 1024**2
 
 
@@ -123,7 +123,10 @@ class Cuda:
             else:
                 self.capacity = size
                 break
-        return step, min(step, max(1, (2 * _BATCH_BYTES - extra) // per_matrix))
+        # Nothing is timed yet, and the time per byte grows with the order. 256 MiB of systems with
+        # n = k = 512 would keep a slow device busy for the two seconds of the display watchdog.
+        first = 2 * _BATCH_BYTES * 512 // max(512, n + k)
+        return step, min(step, max(1, (first - extra) // per_matrix))
 
     def _paced(self, count, step, size, check=None):
         """Slices of the systems, one launch each. A launch grows while quick and shrinks once slow."""
