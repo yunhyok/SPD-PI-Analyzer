@@ -14,8 +14,8 @@
 | TRACK | `research/multilayer` |
 | REPO | `<repo>` (HEAD `ffd08a5`, v0.4.0, 패키지 `pi_analyzer`) |
 | WAVES | `<scratch>/main/waves` (이 연구 이전의 시제품 트리와 출력, 05:12~05:25 UTC 생성) |
-| T1 | `<session>/subagents/workflows/wf_7fe941d0-95c/agent-ab186260509c26254.jsonl` (1차) |
-| T2 | 같은 폴더의 `agent-aef6f92e627afe70a.jsonl` (2차) |
+| T1 | (저장소에 없는 파일) (1차) |
+| T2 | (저장소에 없는 파일) (2차) |
 
 - 항목 번호는 `python3 <scratch>/digest/extract.py FILE`의 기본 번호임. "T1#84"는 1차 기록의 84번 항목.
 - 상태 표기: 측정 완료 = 스크립트가 끝났고 출력이 디스크나 결과에 있음. 진행 중 = 일부만 있거나 확인할 실행이 끊김. 미검증 = 의도이거나, 연구 에이전트 또는 이 기록 작성자의 추론.
