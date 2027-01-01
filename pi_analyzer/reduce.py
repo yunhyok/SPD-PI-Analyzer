@@ -114,12 +114,14 @@ def _index(graph):
     adjacency = sparse.coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n))
     _, cluster = sparse.csgraph.connected_components(adjacency, directed=False)
     active, pins = {}, []
-    for i, j in graph.ports.values():
+    for k, (i, j) in graph.ports.items():
         u, v = roots[i], roots[j]
         if u == v:
-            raise ValueError("포트 양극과 음극이 단락되어 있습니다.")
+            raise ValueError(f"P{k + 1} · 포트 양극과 음극이 단락되어 있습니다.")
         if cluster[u] != cluster[v]:
-            raise ValueError("포트의 전류 귀환 경로가 없습니다. 소자 연결, 평면 및 기준 NET 확인 필요")
+            raise ValueError(
+                f"P{k + 1} · 포트의 전류 귀환 경로가 없습니다. 소자 연결, 평면 및 기준 NET 확인 필요"
+            )
         active[cluster[u]] = 0 if cluster[u] == cluster[0] else v
         pins.append((u, v))
     keep = np.isin(cluster, list(active)) & (np.arange(n) == roots)
@@ -511,5 +513,7 @@ def prepare(job, hz, models, mesh=None, threads=1, check=halted, note=None):
         system = project(graph, hz, models, threads, check)
         system.refinement = refinement
         return system
-    except (KeyError, IndexError, ValueError) as exc:
+    except (KeyError, IndexError) as exc:
+        raise ValueError(f"{job.name} · 필수 도체 정보 누락 · {exc}") from exc
+    except ValueError as exc:
         raise ValueError(f"{job.name} · {exc}") from exc

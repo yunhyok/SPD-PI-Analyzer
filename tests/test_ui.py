@@ -4,6 +4,7 @@ import ctypes as ct
 import errno
 import os
 import re
+import tempfile
 import threading
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
@@ -11,14 +12,22 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, Qt, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QFontDatabase, QStatusTipEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialogButtonBox, QFileDialog, QScrollArea
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialogButtonBox,
+    QFileDialog,
+    QMessageBox,
+    QScrollArea,
+)
 
 from pi_analyzer import api
+from pi_analyzer.adapt import MODES
 from pi_analyzer.app import LIMITS, MainWindow, apply_theme, duration, hertz
-from pi_analyzer.plot import IDLE, frequency, peak, values
+from pi_analyzer.plot import IDLE, Axis, frequency, peak, values
 
 
 @pytest.fixture(scope="module")
@@ -189,6 +198,22 @@ def test_mesh_level_and_frequencies_added_by_the_core(window, monkeypatch):
     assert w.compute.text().splitlines()[1] == details[1]
 
 
+def test_notes_of_a_run_replace_those_of_opening_the_file(window, monkeypatch):
+    assert window.warnings == ["주의"]
+    solved(window, monkeypatch, warnings=("추가",))  # the file was repaired and saved in between
+    assert window.warnings == ["추가"]
+
+
+def test_missed_mesh_target_is_said_next_to_the_run_time(window, monkeypatch):
+    monkeypatch.setitem(MODES, "adaptive", (0.02, 0))  # without a single pass nothing settles
+    window.path = api.demo_path()
+    window.backend.setCurrentIndex(1)
+    window.workers.setValue(1)
+    window.go.click()
+    finish(window)
+    assert "한도 도달" in window.compute.text()
+
+
 def test_same_frequency_typed_differently_and_new_reference(window, monkeypatch):
     w = window
     solved(w, monkeypatch)
@@ -210,6 +235,10 @@ def test_same_frequency_typed_differently_and_new_reference(window, monkeypatch)
     w.result.names *= 200  # as if it had 800 ports: too much to convert between two key presses
     w.z0.setValue(75)
     assert not w.save_button.isEnabled() and w.result.z0 == 20
+    w.info.names = tuple(f"VDD{i}" for i in range(99))  # the most at 301 frequencies, as README says
+    solved(w, monkeypatch, np.linspace(1e3, 1e6, 301))
+    w.z0.setValue(50)
+    assert w.save_button.isEnabled() and w.result.z0 == 50
 
 
 def test_progress_clock_and_cancel_label(window, monkeypatch):
@@ -261,6 +290,8 @@ def test_failures_are_explained_in_korean(window, tmp_path, monkeypatch):
     assert "보드.spd" in shown[0] and "결과.s4p" in shown[1]
     assert "메모리" in shown[2] and shown[3] == shown[4] == shown[2]
     assert shown[5].startswith("계산 프로세스가 예기치 않게 종료되었습니다")
+    # What the texts advise is there to be chosen. The number of processes starts at 자동.
+    assert window.mesh.itemText(window.mesh.findData("uniform")) in shown[2] and "1 또는 2" in shown[5]
     assert not re.search("[A-Za-z]{4}", "".join(shown[:6]))
     # A worker that cannot be started names no file, so nothing is said about files.
     assert "Resource temporarily unavailable" in shown[6] and "파일" not in shown[6]
@@ -272,6 +303,19 @@ def test_failures_are_explained_in_korean(window, tmp_path, monkeypatch):
     finish(window)
     # The core fails on its temporary file there. The user is told about the file they chose.
     assert shown[7].startswith("파일 또는 폴더를 찾을 수 없습니다") and shown[7].endswith(str(chosen))
+    # A folder in which Windows refuses new files. Python takes each refusal for a name in use.
+    tried = []
+
+    def refuse(name, *_):
+        tried.append(name)
+        raise PermissionError(errno.EACCES, "Permission denied", name)
+
+    monkeypatch.setattr(tempfile, "_os", SimpleNamespace(**{**vars(os), "name": "nt", "open": refuse}))
+    chosen = tmp_path / "결과.s4p"
+    window.save_button.click()
+    finish(window)
+    assert shown[8].startswith("파일을 읽거나 쓸 수 없습니다") and shown[8].endswith(str(chosen))
+    assert len(tried) == 20
 
 
 def test_keyboard_wheel_and_qt_texts(window, app, monkeypatch):
@@ -324,6 +368,10 @@ def test_keyboard_wheel_and_qt_texts(window, app, monkeypatch):
     assert len(runs) == 2
     box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
     assert box.buttons()[0].text() == "닫기"
+    for query in ("vdd1", "vdd2", "vdd3"):  # from another field first, then from the search itself
+        QTest.keyClick(app.focusWidget(), Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
+        QTest.keyClicks(app.focusWidget(), query)
+        assert plot.search.text() == query
 
 
 def test_peak_column_target_line_and_kept_zoom(window, monkeypatch):
@@ -361,11 +409,16 @@ def test_peak_column_target_line_and_kept_zoom(window, monkeypatch):
     assert plot.goal.value() == pytest.approx(1e5)
     plot.mode.setCurrentIndex(1)
     assert not plot.goal.isVisible() and plot.table.horizontalHeaderItem(4).text() == "최대 (°)"
-    # No value is drawn with its middle cut out: each column is as wide as Qt asks for its longest.
+    # No value is drawn with its middle cut out: each column is as wide as Qt asks for its longest,
+    # in the rows that the search hides too. Shorter values leave the room to the port names.
+    short = plot.table.columnWidth(4)
     z[:] = np.exp(-1j * np.deg2rad(0.000123456))
+    plot.search.setText("없는 포트")
     solved(window, monkeypatch, np.linspace(888.8e6, 999e6, 5), z=z)
+    plot.search.clear()
     assert plot.table.item(0, 4).text() == "-0.000123456 · 888.8 MHz"
     assert all(plot.table.sizeHintForColumn(k) <= plot.table.columnWidth(k) for k in range(1, 5))
+    assert short < plot.table.columnWidth(4)
 
 
 def test_view_is_fitted_again_for_other_axes_and_results(window, monkeypatch):
@@ -382,6 +435,29 @@ def test_view_is_fitted_again_for_other_axes_and_results(window, monkeypatch):
     assert view.viewRange()[1][1] < 5
     solved(window, monkeypatch, np.linspace(1e6, 1e9, 5), z=z)
     assert view.viewRange()[0][1] > 1e9  # the sweep of the new result, not the zoom of the last
+
+
+def test_ticks_within_a_decade_are_round_numbers(app):
+    axis = Axis("bottom")
+    axis.setLogMode(True)
+    step, ticks = axis.tickValues(np.log10(1.3e7), np.log10(5.8e7), 900)[0]
+    assert axis.tickStrings(ticks, 1, step) == ["20 MHz", "30 MHz", "40 MHz", "50 MHz"]
+
+
+def test_open_lists_show_every_entry_and_mark_the_current_one(window, app, monkeypatch):
+    solved(window, monkeypatch)
+    window.activateWindow()
+    for box in window.findChildren(QComboBox):
+        box.setFocus()
+        box.showPopup()
+        app.processEvents()
+        view = box.view()
+        picture = view.viewport().grab().toImage()
+        last = view.visualRect(box.model().index(box.count() - 1, 0))
+        assert last.bottom() < picture.height()
+        at = view.visualRect(view.currentIndex()).center().y()
+        assert picture.pixelColor(picture.width() - 4, at).name() == "#345d8c"
+        box.hidePopup()
 
 
 def test_cuda_offered_only_with_its_driver(app, monkeypatch):
@@ -408,6 +484,47 @@ def test_settings_and_caution_fit_a_1366x768_display(window, app, monkeypatch):
         assert window.findChild(QScrollArea).horizontalScrollBar().maximum() == 0
         assert caution.text() == LIMITS and caution.isVisible()
         assert caution.width() >= caution.sizeHint().width()
+
+
+def test_window_fits_a_full_hd_display_at_200_percent(app, monkeypatch):
+    area = QRect(0, 0, 960, 492)  # what the task bar of Windows 11 leaves
+    monkeypatch.setattr(MainWindow, "screen", lambda _: SimpleNamespace(availableGeometry=lambda: area))
+    window = MainWindow()
+    window.show()
+    app.processEvents()
+    assert window.height() + 31 <= area.height()  # 31 for the title bar
+    window.close()
+
+
+def test_long_stage_leaves_the_window_as_wide_as_it_is(window, app):
+    width = window.responses.minimumSizeHint().width()
+    window.responses.waiting("전원망 " * 60)
+    app.processEvents()
+    assert window.responses.minimumSizeHint().width() == width
+
+
+def test_double_click_and_esc_do_not_lose_a_run(window, app, monkeypatch):
+    def solve(*args, **opts):
+        assert window.job.stop.wait(3)
+        raise InterruptedError
+
+    monkeypatch.setattr(api, "analyze", solve)
+    asked, answers = [], [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: asked.append(args[2]) or answers.pop(0))
+    window.activateWindow()
+    QTest.mouseClick(window.go, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    # The second half of a double click finds the cancel button in the place of the run button.
+    QTest.mouseDClick(window.cancel_button, Qt.MouseButton.LeftButton)
+    QTest.mouseRelease(window.cancel_button, Qt.MouseButton.LeftButton)
+    assert not window.job.stop.is_set()
+    window.started -= 75
+    # Esc is also how one leaves the port search.
+    QTest.keyClick(window.responses.search, Qt.Key.Key_Escape)
+    assert not window.job.stop.is_set() and "1분" in asked[0]
+    window.cancel_button.click()
+    assert window.job.stop.is_set() and len(asked) == 2
+    finish(window)
 
 
 def test_cancel_and_close_wait_for_worker(window, monkeypatch):
@@ -442,6 +559,26 @@ def test_large_port_set_and_zero_transfer(window, app):
     app.processEvents()
     assert view.chart.height() >= 130
     assert window.minimumSizeHint().width() <= 1024
+
+
+@pytest.mark.parametrize(
+    "missing, message",
+    [
+        (".EndC\n", "^SPD .connect 종료 행 누락$"),
+        ("Node8::VCORE X = 32mm Y = 15mm Layer = Signal$L3\n", "^VCORE · 필수 도체 정보 누락 · 'Node8'$"),
+        (
+            "Via2::VCORE UpperNode = Node2!!1 LowerNode = Node8 PadStack = MicroVia\n",
+            "^VCORE · P2 · 포트의 전류 귀환 경로가 없습니다",
+        ),
+    ],
+)
+def test_errors_of_a_damaged_file_say_what_is_missing_and_where(tmp_path, missing, message):
+    text = api.demo_path().read_text(encoding="utf-8")
+    assert missing in text
+    board = tmp_path / "board.spd"
+    board.write_text(text.replace(missing, ""), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        api.analyze(board, [1e6, 1e9], backend="cpu", workers=1)
 
 
 def test_demo_drop_analyze_and_save(app, tmp_path, monkeypatch):

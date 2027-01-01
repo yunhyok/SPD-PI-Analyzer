@@ -81,9 +81,9 @@ def apply_theme(app):
         QScrollArea { border: none; background: transparent; }
         QLineEdit, QComboBox {
             background: #1d2025; border: 1px solid #6f7a88; border-radius: 4px;
-            padding: 4px 6px; min-height: 19px;
+            padding: 4px 6px; min-height: 19px; selection-background-color: #345d8c;
         }
-        QComboBox QAbstractItemView { background: #292d33; selection-background-color: #345d8c; }
+        QComboBox QAbstractItemView { background: #292d33; }
         QPushButton {
             padding: 5px 10px; min-height: 18px; border-radius: 4px; font-weight: 600;
             border: 1px solid #6f7a88; background: #383e47;
@@ -109,10 +109,11 @@ def apply_theme(app):
             background: #343941; color: #e2e8f1; padding: 5px; font-weight: 600;
             border: none; border-right: 1px solid #49505b;
         }
-        QTableView:focus,
+        QTableView:focus, QComboBox:focus,
         QDoubleSpinBox:focus, QSpinBox:focus, QPlainTextEdit:focus { border-color: #8fc1ff; }
-        /* One pixel more than at rest, taken from the padding so that the text stays in place. */
-        QLineEdit:focus, QComboBox:focus { border: 2px solid #8fc1ff; padding: 3px 5px; }
+        /* One pixel more than at rest, taken from the padding so that the text stays in place.
+           On a QComboBox it would also cut the last row of the open list. */
+        QLineEdit:focus { border: 2px solid #8fc1ff; padding: 3px 5px; }
         QPushButton:focus { border: 2px solid #8fc1ff; padding: 4px 9px; }
         QPushButton#primary:focus { border-color: #ffffff; }
         QCheckBox:focus { color: #8fc1ff; }
