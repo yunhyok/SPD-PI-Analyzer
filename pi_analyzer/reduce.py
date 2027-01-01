@@ -293,7 +293,7 @@ def _galerkin(basis, incidence, weights, types, count, threads, check):
 # work of one comparison in frequencies times unknowns cubed. What a last snapshot changes is not the
 # error that is left: 1.2e-5 was seen before 4.5e-3, and 1e-4 is wanted.
 SETTLED = 1.0e-6
-ADDED = 64
+ADDED = 128
 PASS = 2**32
 
 
@@ -391,8 +391,10 @@ def project(graph, hz, models, threads=1, check=halted):
             # over 20 ports and taps is wrong between its snapshots
             checked = basis.shape[1] <= 320
             if checked:
-                # Half of the snapshots come first, so that their model is the leading block.
-                inner = span((basis.T @ snapshots)[:, half], threads, check)
+                # Half of the snapshots come first, so that their model is the leading block. They are cut
+                # at 1e-8: smooth snapshots depend on each other, and at 1e-12 half of them often span
+                # the space of all, which then agrees with itself whatever it misses.
+                inner = span((basis.T @ snapshots)[:, half], threads, check, 1.0e4)
                 basis, old = basis @ np.linalg.qr(inner, mode="complete")[0], inner.shape[1]
             del snapshots
             stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
@@ -405,7 +407,8 @@ def project(graph, hz, models, threads=1, check=halted):
                     watch = np.arange(turn, len(hz), stride)
                     change = moved(watch)
                     # The model is exact at its snapshots, so they show nothing of the other frequencies.
-                    change[np.isin(watch, grid)] = 0.0
+                    # Nor do their twins: the two progressions of a band can meet up to rounding.
+                    change[np.isclose(hz[watch, None], hz[grid], 1e-9).any(axis=1)] = 0.0
                     if change.max() >= SETTLED:
                         break
                 else:
