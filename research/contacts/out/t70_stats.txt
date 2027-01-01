@@ -1,0 +1,24 @@
+examples/demo.spd: 3 sheet meshes, 12 contacts; land radius um: 25 x6, 75 x6; mesh pitch / land radius median 51.5 (range 19.8..78.5)
+   spacing: overlap (< 2)   0.0 %   2..3   0.0 %   3..5   0.0 %   5..7   0.0 %   7..10   0.0 %   >= 10 100.0 %
+   edge:    land crosses the edge (< 1)   0.0 %   1..2   0.0 %   2..3   0.0 %   >= 3 100.0 %
+   copper within 3 radii: < 0.35 (corner or narrow copper)   0.0 %   0.35..0.6   0.0 %   0.6..0.9   0.0 %   >= 0.9 100.0 %
+   any weak feature (spacing < 5, edge < 2 or copper < 0.6)   0.0 %;  none at all (spacing >= 7 and edge >= 3) 100.0 %
+vb:corner: 2 sheet meshes, 10 contacts; land radius um: 100 x10; mesh pitch / land radius median 14.3 (range 13.7..14.9)
+   spacing: overlap (< 2)   0.0 %   2..3   0.0 %   3..5   0.0 %   5..7   0.0 %   7..10   0.0 %   >= 10 100.0 %
+   edge:    land crosses the edge (< 1)   0.0 %   1..2  10.0 %   2..3  10.0 %   >= 3  80.0 %
+   copper within 3 radii: < 0.35 (corner or narrow copper)   0.0 %   0.35..0.6   0.0 %   0.6..0.9  20.0 %   >= 0.9  80.0 %
+   any weak feature (spacing < 5, edge < 2 or copper < 0.6)  10.0 %;  none at all (spacing >= 7 and edge >= 3)  80.0 %
+vb:field03: 2 sheet meshes, 76 contacts; land radius um: 100 x76; mesh pitch / land radius median 12.9 (range 12.9..14.9)
+   spacing: overlap (< 2)   0.0 %   2..3  89.5 %   3..5   0.0 %   5..7   2.6 %   7..10   0.0 %   >= 10   7.9 %
+   edge:    land crosses the edge (< 1)   0.0 %   1..2   0.0 %   2..3   0.0 %   >= 3 100.0 %
+   copper within 3 radii: < 0.35 (corner or narrow copper)   0.0 %   0.35..0.6   0.0 %   0.6..0.9   0.0 %   >= 0.9 100.0 %
+   any weak feature (spacing < 5, edge < 2 or copper < 0.6)  89.5 %;  none at all (spacing >= 7 and edge >= 3)   7.9 %
+vb:antigrid: 2 sheet meshes, 14 contacts; land radius um: 80 x14; mesh pitch / land radius median 17.8 (range 16.9..18.6)
+   spacing: overlap (< 2)   0.0 %   2..3   0.0 %   3..5   0.0 %   5..7   0.0 %   7..10  28.6 %   >= 10  71.4 %
+   edge:    land crosses the edge (< 1)   0.0 %   1..2   0.0 %   2..3   0.0 %   >= 3 100.0 %
+   copper within 3 radii: < 0.35 (corner or narrow copper)   0.0 %   0.35..0.6   0.0 %   0.6..0.9   0.0 %   >= 0.9 100.0 %
+   any weak feature (spacing < 5, edge < 2 or copper < 0.6)   0.0 %;  none at all (spacing >= 7 and edge >= 3) 100.0 %
+
+real	0m2.969s
+user	0m1.440s
+sys	0m0.111s

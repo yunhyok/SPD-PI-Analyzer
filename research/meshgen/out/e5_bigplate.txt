@@ -1,0 +1,56 @@
+pitch asked 0.80 mm; cap h = sqrt(bbox area / 30000) = 0.988 mm
+
+plate, 2 contacts, no seeds
+  current                        444.1 ms  recovery passes 0  V  30503 F  60302 | angle min  16.05 max 124.50 | <10deg    0 <20deg     2 | >120    1 >150   0 >170   0 | neg cot edges int   0
+  hex lattice                    325.6 ms  recovery passes 0  V  30567 F  60430 | angle min  19.34 max 108.72 | <10deg    0 <20deg     1 | >120    0 >150   0 >170   0 | neg cot edges int   0
+  square + 5 ODT                1742.3 ms  recovery passes 0  V  30503 F  60302 | angle min  31.26 max 108.36 | <10deg    0 <20deg     0 | >120    0 >150   0 >170   0 | neg cot edges int   0
+  triangle q30 (research)         57.1 ms  recovery passes None  V  33053 F  65520 | angle min  30.01 max 119.84 | <10deg    0 <20deg     0 | >120    0 >150   0 >170   0 | neg cot edges int   0
+  cdt MPL q25                    163.9 ms  recovery passes None  V  31967 F  63281 | angle min  25.06 max 124.08 | <10deg    0 <20deg     0 | >120    6 >150   0 >170   0 | neg cot edges int   0
+  gmsh 6 (research)              219.6 ms  recovery passes None  V  30433 F  60210 | angle min  38.95 max  99.78 | <10deg    0 <20deg     0 | >120    0 >150   0 >170   0 | neg cot edges int   0
+  one scipy Delaunay of the 30000 lattice points alone: 490.1 ms
+
+plate, 400 contacts, no seeds
+  current                        520.7 ms  recovery passes 0  V  30900 F  61096 | angle min  10.93 max 131.27 | <10deg    0 <20deg   337 | >120   13 >150   0 >170   0 | neg cot edges int   0
+  hex lattice                    313.4 ms  recovery passes 0  V  30902 F  61100 | angle min   9.94 max 122.31 | <10deg    1 <20deg   258 | >120    4 >150   0 >170   0 | neg cot edges int   0
+  square + 5 ODT                1580.9 ms  recovery passes 0  V  30900 F  61096 | angle min  25.58 max 115.76 | <10deg    0 <20deg     0 | >120    0 >150   0 >170   0 | neg cot edges int   0
+  triangle q30 (research)         56.6 ms  recovery passes None  V  33064 F  65542 | angle min  30.01 max 119.69 | <10deg    0 <20deg     0 | >120    0 >150   0 >170   0 | neg cot edges int   0
+  cdt MPL q25                    203.2 ms  recovery passes None  V  31919 F  63191 | angle min  25.00 max 122.68 | <10deg    0 <20deg     0 | >120    3 >150   0 >170   0 | neg cot edges int   0
+  gmsh 6 (research)              165.0 ms  recovery passes None  V  30582 F  60508 | angle min  37.14 max 102.42 | <10deg    0 <20deg     0 | >120    0 >150   0 >170   0 | neg cot edges int   0
+
+plate, 400 contacts, 10000 seeds
+  current                        385.4 ms  recovery passes 0  V  39420 F  78136 | angle min   0.20 max 158.73 | <10deg  274 <20deg  5948 | >120 1935 >150   8 >170   0 | neg cot edges int   0
+  hex lattice                    319.0 ms  recovery passes 0  V  39427 F  78150 | angle min   0.10 max 164.02 | <10deg  232 <20deg  5982 | >120  606 >150  11 >170   0 | neg cot edges int   0
+  square + 5 ODT                2303.7 ms  recovery passes 0  V  39420 F  78136 | angle min   0.14 max 158.73 | <10deg  291 <20deg  1140 | >120  160 >150   2 >170   0 | neg cot edges int   0
+  triangle q30 (research)    FAILED ValueError: mesh area 5.527796e-01 does not match the copper area 2.930400e-02
+  cdt MPL q25                    343.2 ms  recovery passes None  V  39852 F  79059 | angle min  19.77 max 129.87 | <10deg    0 <20deg     1 | >120  244 >150   0 >170   0 | neg cot edges int   0
+  gmsh 6 (research)              332.7 ms  recovery passes None  V  35451 F  70246 | angle min   0.11 max 158.73 | <10deg  295 <20deg  1146 | >120  162 >150   2 >170   0 | neg cot edges int  82
+
+plate with 300 antipads (16-gons), 70 contacts
+  current                       1030.2 ms  recovery passes 0  V  48362 F  91820 | angle min   7.18 max 125.24 | <10deg 1198 <20deg  3307 | >120    8 >150   0 >170   0 | neg cot edges int 149
+  hex lattice                    563.2 ms  recovery passes 0  V  48428 F  91952 | angle min   6.92 max 142.28 | <10deg 1188 <20deg  3223 | >120   28 >150   0 >170   0 | neg cot edges int 149
+  square + 5 ODT                4267.9 ms  recovery passes 0  V  48416 F  91928 | angle min   7.18 max 123.50 | <10deg 1196 <20deg  3260 | >120    2 >150   0 >170   0 | neg cot edges int 145
+  triangle q30 (research)        119.6 ms  recovery passes None  V  43045 F  81304 | angle min  30.01 max 119.75 | <10deg    0 <20deg     0 | >120    0 >150   0 >170   0 | neg cot edges int   0
+  cdt MPL q25                    220.9 ms  recovery passes None  V  40986 F  77129 | angle min  25.02 max 125.71 | <10deg    0 <20deg     0 | >120   16 >150   0 >170   0 | neg cot edges int   0
+  gmsh 6 (research)              424.2 ms  recovery passes None  V  36168 F  67480 | angle min  10.37 max 152.24 | <10deg    0 <20deg  2844 | >120 2258 >150   1 >170   0 | neg cot edges int 281
+         766 function calls in 0.732 seconds
+
+   Ordered by: cumulative time
+   List reduced from 208 to 14 due to restriction <14>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.534    0.534    0.732    0.732 research/meshgen/variant/pi_analyzer/mesh.py:21(triangulate)
+        3    0.000    0.000    0.134    0.045 .venv/lib/python3.12/site-packages/numpy/lib/_arraysetops_impl.py:145(unique)
+        3    0.001    0.000    0.134    0.045 .venv/lib/python3.12/site-packages/numpy/lib/_arraysetops_impl.py:349(_unique1d)
+        1    0.000    0.000    0.093    0.093 .venv/lib/python3.12/site-packages/numpy/lib/_arraysetops_impl.py:1041(isin)
+        1    0.000    0.000    0.093    0.093 .venv/lib/python3.12/site-packages/numpy/lib/_arraysetops_impl.py:834(_isin)
+        1    0.001    0.001    0.093    0.093 .venv/lib/python3.12/site-packages/numpy/lib/_arraysetops_impl.py:1001(_isin_sorting)
+        1    0.090    0.090    0.090    0.090 {built-in method numpy._core._multiarray_umath._unique_hash}
+        3    0.042    0.014    0.042    0.014 {method 'argsort' of 'numpy.ndarray' objects}
+        1    0.000    0.000    0.026    0.026 .venv/lib/python3.12/site-packages/shapely/strtree.py:108(query)
+        1    0.026    0.026    0.026    0.026 {method 'dwithin' of 'shapely.lib.STRtree' objects}
+       33    0.013    0.000    0.013    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+        3    0.009    0.003    0.009    0.003 research/meshgen/variant/pi_analyzer/mesh.py:36(outside)
+        1    0.000    0.000    0.007    0.007 {method 'mean' of 'numpy.ndarray' objects}
+        1    0.000    0.000    0.007    0.007 .venv/lib/python3.12/site-packages/numpy/_core/_methods.py:109(_mean)
+
+

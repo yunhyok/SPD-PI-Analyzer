@@ -1,0 +1,15 @@
+Part 4: cost of one frequency (SuperLU through scipy splu, one thread), 60 x 40 mm plate
+     N | element         unknowns  nonzeros  per row | factor + 3 solves [ms], best of 5 | fill: nonzeros of L + U
+    36 | P1 lumped         14311     72099    5.04 |       65.6 |   1068917
+    36 | P1 50/50          14311     99257    6.94 |      109.5 |   1360314
+    36 | P2 consistent     14565    165657   11.37 |      201.9 |   1979763
+    20 | P1 lumped          4513     22841    5.06 |       12.5 |    257969
+    20 | P1 50/50           4513     31045    6.88 |       25.0 |    307849
+    20 | P2 consistent      4577     51605   11.27 |       39.3 |    413793
+    12 | P1 lumped          1703      8683    5.10 |        4.1 |     68730
+    12 | P1 50/50           1703     11587    6.80 |        5.7 |     84584
+    12 | P2 consistent      1797     20025   11.14 |       11.3 |    119775
+
+real	0m4.784s
+user	0m3.301s
+sys	0m0.187s

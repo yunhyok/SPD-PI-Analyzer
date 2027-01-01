@@ -1,0 +1,32 @@
+lshape cur: probes at 29.8 300.1 600.1 1200.1 2100.0 3000.0 MHz; reference pitch/8
+reference at the probes: |Z11| 35.52 3.013 0.6776 2.064 1.495 8.776 |Z12| 35.6 3.729 2.193 2.429 3.455 8.449
+d ln|Z11| / d ln f at the probes: -1.0 -1.4 -4.4 +3.5 -14.1 +17.2
+d ln|Z22| / d ln f at the probes: -1.0 -1.4 -4.4 +3.5 -14.1 +17.2
+pass 0 cells 614: Frobenius error % at the probes 0.000 0.037 0.186 0.840 2.224 2.815 | relative entry errors % at the worst probe: Z11 2.726 Z12 2.937 Z22 2.666
+        worst probe 3000.0 MHz: Z11/Z11ref magnitude +2.382 %, phase -0.750 deg
+pass 1 cells 776: Frobenius error % at the probes 0.000 0.026 0.129 0.574 1.488 2.859 | relative entry errors % at the worst probe: Z11 2.786 Z12 2.961 Z22 2.735
+        worst probe 3000.0 MHz: Z11/Z11ref magnitude +2.439 %, phase -0.763 deg
+pass 2 cells 1008: Frobenius error % at the probes 0.000 0.017 0.085 0.350 1.024 3.084 | relative entry errors % at the worst probe: Z11 2.980 Z12 3.183 Z22 3.000
+        worst probe 3000.0 MHz: Z11/Z11ref magnitude +2.628 %, phase -0.796 deg
+pass 3 cells 1316: Frobenius error % at the probes 0.000 0.010 0.051 0.207 0.548 2.801 | relative entry errors % at the worst probe: Z11 2.705 Z12 2.875 Z22 2.757
+        worst probe 3000.0 MHz: Z11/Z11ref magnitude +2.369 %, phase -0.740 deg
+pass 4 cells 1719: Frobenius error % at the probes 0.000 0.005 0.025 0.116 0.385 2.309 | relative entry errors % at the worst probe: Z11 2.255 Z12 2.365 Z22 2.255
+        worst probe 3000.0 MHz: Z11/Z11ref magnitude +1.996 %, phase -0.596 deg
+pass 5 cells 2281: Frobenius error % at the probes 0.000 0.002 0.009 0.049 0.319 1.756 | relative entry errors % at the worst probe: Z11 1.723 Z12 1.796 Z22 1.712
+        worst probe 3000.0 MHz: Z11/Z11ref magnitude +1.554 %, phase -0.424 deg
+pass 6 cells 3090: Frobenius error % at the probes 0.000 0.005 0.019 0.039 0.247 1.205 | relative entry errors % at the worst probe: Z11 1.169 Z12 1.232 Z22 1.189
+        worst probe 3000.0 MHz: Z11/Z11ref magnitude +1.056 %, phase -0.286 deg
+lshape i_uni: probes at 29.8 300.1 600.1 1200.1 2100.0 3000.0 MHz; reference pitch/8
+reference at the probes: |Z11| 35.52 3.013 0.6776 2.064 1.495 8.776 |Z12| 35.6 3.729 2.193 2.429 3.455 8.449
+d ln|Z11| / d ln f at the probes: -1.0 -1.4 -4.4 +3.5 -14.1 +17.2
+d ln|Z22| / d ln f at the probes: -1.0 -1.4 -4.4 +3.5 -14.1 +17.2
+pass 0 cells 614: Frobenius error % at the probes 0.000 0.037 0.186 0.840 2.224 2.815 | relative entry errors % at the worst probe: Z11 2.726 Z12 2.937 Z22 2.666
+        worst probe 3000.0 MHz: Z11/Z11ref magnitude +2.382 %, phase -0.750 deg
+pass 1 cells 1208: Frobenius error % at the probes 0.000 0.024 0.124 0.575 1.488 0.883 | relative entry errors % at the worst probe: Z11 2.656 Z12 1.165 Z22 2.555
+        worst probe 2100.0 MHz: Z11/Z11ref magnitude +2.650 %, phase -0.097 deg
+pass 2 cells 2526: Frobenius error % at the probes 0.000 0.011 0.057 0.290 0.854 0.449 | relative entry errors % at the worst probe: Z11 1.474 Z12 0.692 Z22 1.403
+        worst probe 2100.0 MHz: Z11/Z11ref magnitude +1.471 %, phase -0.050 deg
+pass 3 cells 5230: Frobenius error % at the probes 0.000 0.005 0.030 0.170 0.461 0.045 | relative entry errors % at the worst probe: Z11 0.745 Z12 0.381 Z22 0.772
+        worst probe 2100.0 MHz: Z11/Z11ref magnitude +0.744 %, phase -0.017 deg
+pass 4 cells 10743: Frobenius error % at the probes 0.000 0.002 0.011 0.067 0.339 0.144 | relative entry errors % at the worst probe: Z11 0.525 Z12 0.290 Z22 0.528
+        worst probe 2100.0 MHz: Z11/Z11ref magnitude +0.524 %, phase -0.016 deg

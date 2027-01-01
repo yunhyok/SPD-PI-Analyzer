@@ -1,0 +1,59 @@
+single land offset 0 mm (closed form 0.843253): dofs 21584/25576/33092, 0.8 s
+  Z11      0.843230 0.843246 0.843251   last change +5.0e-06   exact.py 0.843253  difference -2.8e-06 sq
+single land offset 6 mm (closed form 0.828243): dofs 21344/25200/32668, 0.8 s
+  Z11      0.828216 0.828234 0.828240   last change +5.6e-06   exact.py 0.828243  difference -3.0e-06 sq
+single land offset 17 mm (closed form 0.639190): dofs 21184/25412/31648, 0.7 s
+  Z11      0.639167 0.639183 0.639187   last change +4.3e-06   exact.py 0.639190  difference -2.8e-06 sq
+pair d=2.5 (plane closed form for the loop 0.220636): dofs 26199/32095/40851, 1.1 s
+  loop     0.220619 0.220622 0.220623   last change +7.8e-07   exact.py 0.220626  difference -3.2e-06 sq
+  alone    0.810563 0.810576 0.810580   last change +3.7e-06   exact.py 0.810583  difference -3.1e-06 sq
+  common   0.755310 0.755322 0.755325   last change +3.5e-06   exact.py 0.755328  difference -2.3e-06 sq
+pair d=4.0 (plane closed form for the loop 0.419201): dofs 27131/33779/44571, 1.1 s
+  loop     0.419136 0.419146 0.419148   last change +2.4e-06   exact.py 0.419151  difference -2.8e-06 sq
+  alone    0.829617 0.829631 0.829635   last change +4.1e-06   exact.py 0.829637  difference -2.6e-06 sq
+  common   0.724607 0.724617 0.724621   last change +3.5e-06   exact.py 0.724622  difference -1.9e-06 sq
+corner g=1.25: dofs 14947/17026/19854, 0.4 s
+  Z11      2.797527 2.797546 2.797553   last change +7.3e-06   exact.py 2.798000  difference -4.5e-04 sq
+corner g=1.5: dofs 15522/17719/21198, 0.4 s
+  Z11      2.730442 2.730457 2.730463   last change +6.3e-06   exact.py 2.730904  difference -4.4e-04 sq
+corner g=3.0: dofs 16063/19232/24299, 0.6 s
+  Z11      2.443282 2.443295 2.443298   last change +3.6e-06   exact.py 2.443743  difference -4.4e-04 sq
+edge g=1.25: dofs 13077/15656/20232, 0.4 s
+  Z11      1.516168 1.516190 1.516199   last change +9.2e-06   exact.py 1.516324  difference -1.2e-04 sq
+edge g=2.0: dofs 13746/16704/22145, 0.3 s
+  Z11      1.454762 1.454783 1.454790   last change +7.0e-06   exact.py 1.454914  difference -1.2e-04 sq
+edge g=0.5 (land crosses the edge): fineref 1.601802 1.601802 1.601802  closed form used in t10 1.601882  difference -7.9e-05 sq
+array 5x5 p/a=3.2 (exact.py residual 2e-10): dofs 97556/128468/163048, 7.9 s
+  alone    0.724746 0.724748 0.724749   last change +8.9e-07   exact.py 0.724756  difference -6.9e-06 sq
+  loop     0.296084 0.296084 0.296084   last change +1.2e-07   exact.py 0.296093  difference -8.4e-06 sq
+  common   0.499345 0.499347 0.499348   last change +8.4e-07   exact.py 0.499349  difference -8.9e-07 sq
+  corner   0.766861 0.766866 0.766868   last change +1.9e-06   exact.py 0.766875  difference -6.5e-06 sq
+  far loop 0.718019 0.718027 0.718030   last change +2.6e-06   exact.py 0.718044  difference -1.4e-05 sq
+array 5x5 p/a=4.0 (exact.py residual 2e-12): dofs 107112/146772/199036, 11.9 s
+  alone    0.761155 0.761158 0.761159   last change +8.2e-07   exact.py 0.761164  difference -5.8e-06 sq
+  loop     0.392348 0.392349 0.392349   last change +2.4e-07   exact.py 0.392357  difference -7.5e-06 sq
+  common   0.468501 0.468503 0.468503   last change +7.0e-07   exact.py 0.468504  difference -7.7e-07 sq
+  corner   0.793812 0.793818 0.793820   last change +1.9e-06   exact.py 0.793825  difference -5.5e-06 sq
+  far loop 0.863197 0.863208 0.863212   last change +3.3e-06   exact.py 0.863223  difference -1.2e-05 sq
+overlap d=1.2: union of two discs as one conductor (capacity formula pi sin s / 2 s -> 0.791375): dofs 44905/52653/67167, 2.0 s
+  Z11      0.791353 0.791368 0.791373   last change +5.0e-06   exact.py 0.791375  difference -2.0e-06 sq
+overlap d=1.5: union of two discs as one conductor (capacity formula pi sin s / 2 s -> 0.781979): dofs 37527/43621/55120, 1.7 s
+  Z11      0.781958 0.781972 0.781977   last change +4.7e-06   exact.py 0.781979  difference -2.3e-06 sq
+overlap d=1.8: union of two discs as one conductor (capacity formula pi sin s / 2 s -> 0.773307): dofs 342346/362426/387103, 37.7 s
+  Z11      0.773286 0.773300 0.773305   last change +4.4e-06   exact.py 0.773307  difference -2.4e-06 sq
+strip 3 a wide, lands 30 a apart at 0.5 of the width (infinite strip, exact.py 9.488951): dofs 10615/15007/20737, 0.3 s
+  loop     9.488945 9.488947 9.488947   last change +4.3e-07   exact.py 9.488951  difference -4.4e-06 sq
+strip 6 a wide, lands 30 a apart at 0.25 of the width (infinite strip, exact.py 4.997421): dofs 12027/17522/25238, 0.5 s
+  loop     4.997409 4.997415 4.997417   last change +2.0e-06   exact.py 4.997421  difference -3.4e-06 sq
+pair d=3 at g=1.5 in a corner: dofs 20482/24549/30823, 0.7 s
+  loop     0.387233 0.387236 0.387237   last change +1.0e-06   exact.py 0.387241  difference -3.5e-06 sq
+  alone    2.631168 2.631177 2.631180   last change +3.5e-06   exact.py 2.631621  difference -4.4e-04 sq
+  common   2.425166 2.425174 2.425178   last change +3.4e-06   exact.py 2.425617  difference -4.4e-04 sq
+pair d=3 at g=1.5 from an edge: dofs 18270/22892/30463, 0.6 s
+  loop     0.364739 0.364745 0.364746   last change +1.1e-06   exact.py 0.364749  difference -3.3e-06 sq
+  alone    1.455051 1.455071 1.455076   last change +5.5e-06   exact.py 1.455193  difference -1.2e-04 sq
+  common   1.363633 1.363652 1.363657   last change +5.4e-06   exact.py 1.363774  difference -1.2e-04 sq
+
+real	1m12.023s
+user	1m2.668s
+sys	0m2.777s

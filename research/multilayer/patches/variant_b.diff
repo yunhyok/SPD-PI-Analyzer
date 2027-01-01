@@ -1,0 +1,41 @@
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/geometry.py b/pi_analyzer/geometry.py
+--- a/pi_analyzer/geometry.py	2027-01-01 05:24:30.562596440 +0000
++++ b/pi_analyzer/geometry.py	2027-01-01 14:23:20.133712067 +0000
+@@ -19,6 +19,8 @@
+ from .mesh import EPS, MU, patches, planar
+ from .returns import barrels, loop_factor, loop_matrix, microvia_factors, spans
+ 
++GND_VIA_L = True
++
+ 
+ def pair_planes(layout, reference):
+     """Use intersecting facing copper. Each active sheet carries its own displacement current."""
+@@ -373,6 +375,8 @@
+             r = distance / (metal.sigma * pi * (outer**2 - inner**2))
+             factor = None if g.is_ground else loop_factor(job, x, y, layer, other, outer)
+             ell = MU * distance / (2 * pi) * (factor or log1p(0.25e-3 / outer))
++            if g.is_ground and not GND_VIA_L:  # variant B: the GND sheets carry the field around a GND via
++                ell = 0.0
+             # Preserve the exact DC area and the high-frequency outer circumference.
+             skin = MU * metal.sigma * ((outer**2 - inner**2) / (2 * outer)) ** 2
+             # A plated through via may contact several power planes between its endpoints.
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/mesh.py b/pi_analyzer/mesh.py
+--- a/pi_analyzer/mesh.py	2027-01-01 05:24:30.562351211 +0000
++++ b/pi_analyzer/mesh.py	2027-01-01 14:23:20.133455421 +0000
+@@ -281,6 +281,7 @@
+ 
+ 
+ EXACT = False
++GND_HALF = 0.5
+ IMAGES = {}
+ 
+ 
+@@ -345,7 +346,7 @@
+         share = 1.0 if graph.is_ground else 0.0
+         faces_dc = 1 + (1 - share) * sheet.split
+         r = faces_dc / (layer.t * layer.sigma)
+-        ell = MU * sheet.gap * (1 - 0.5 * share)
++        ell = MU * sheet.gap * (1 - GND_HALF * share)  # variant B: GND_HALF = 0 gives a GND sheet mu0 * gap
+         crowding = 2.0 - np.average(fraction, weights=areas)
+         skin = MU * layer.sigma * (layer.t * (2 - share) * sheet.split * crowding / faces_dc) ** 2
+         key = ("metal", round(ell / r, 16), round(skin, 16))

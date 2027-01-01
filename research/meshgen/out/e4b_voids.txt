@@ -1,0 +1,19 @@
+300 square voids 0.5 mm: 1200 re-entrant corners of 45 degrees or more
+  current                      V   51352 angles   7.4-156.0 faces above 150 degrees    12      1262 ms
+  gc4 (8 points, 4 rings)      V   64356 angles   7.4-156.0 faces above 150 degrees    10      2560 ms
+  gc6n16 (16 points, 6 rings)  V   84851 angles   8.2-156.0 faces above 150 degrees    12     10174 ms
+300 octagon voids r 0.3 mm: 1290 re-entrant corners of 45 degrees or more
+  current                      V   52539 angles   7.6-155.7 faces above 150 degrees     9       822 ms
+  gc4 (8 points, 4 rings)      V   60178 angles   7.6-157.5 faces above 150 degrees   189      1186 ms
+  gc6n16 (16 points, 6 rings)  V   74318 angles   1.6-157.5 faces above 150 degrees  2949      4301 ms
+300 16-gon voids r 0.3 mm: 0 re-entrant corners of 45 degrees or more
+  current                      V   56086 angles   8.0-158.0 faces above 150 degrees    18       874 ms
+  gc4 (8 points, 4 rings)      V   56086 angles   8.0-158.0 faces above 150 degrees    18       724 ms
+  gc6n16 (16 points, 6 rings)  V   56086 angles   8.0-158.0 faces above 150 degrees    18       737 ms
+2000 square voids 0.5 mm: 8000 re-entrant corners of 45 degrees or more
+  current                      V  169245 angles   6.1-161.6 faces above 150 degrees    83      4410 ms
+  gc4 (8 points, 4 rings)      V  255845 angles   6.1-161.0 faces above 150 degrees    86     16296 ms
+  gc6n16 (16 points, 6 rings)  V  384741 angles   6.1-159.7 faces above 150 degrees    34     73879 ms
+2000 octagon voids r 0.3 mm: 8514 re-entrant corners of 45 degrees or more
+  current                      V  177144 angles   6.5-162.0 faces above 150 degrees    77      3143 ms
+  gc4 (8 points, 4 rings)      V  227598 angles   6.5-158.4 faces above 150 degrees  1166     11256 ms

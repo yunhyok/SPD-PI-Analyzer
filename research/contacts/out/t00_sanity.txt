@@ -1,0 +1,12 @@
+eccentric land in a grounded disc (test_contact_matches_the_radial_field_at_any_mesh_ratio)
+  pitch/land  0.7: harness 0.69437 exact.py 0.69391 (point formula 0.69391) error +0.00046 sq = +0.07 %  squares 0.0000 extra edges 55 vertices 24123
+  pitch/land  1.5: harness 0.69354 exact.py 0.69391 (point formula 0.69391) error -0.00037 sq = -0.05 %  squares 0.0000 extra edges 21 vertices 9192
+  pitch/land  3.0: harness 0.69354 exact.py 0.69391 (point formula 0.69391) error -0.00038 sq = -0.05 %  squares 0.0000 extra edges 10 vertices 2552
+  pitch/land  5.0: harness 0.94995 exact.py 0.95006 (point formula 0.95006) error -0.00011 sq = -0.01 %  squares 0.0000 extra edges 15 vertices 20680
+  pitch/land  8.0: harness 0.94931 exact.py 0.95006 (point formula 0.95006) error -0.00075 sq = -0.08 %  squares 0.0729 extra edges 0 vertices 8132
+  pitch/land 20.0: harness 0.94952 exact.py 0.95006 (point formula 0.95006) error -0.00054 sq = -0.06 %  squares 0.2159 extra edges 0 vertices 1584
+land next to the open diameter of a half disc (test_contact_next_to_a_straight_edge_matches_its_mirror_image)
+  gap  1.0: harness 1.76309 (land touches the edge: see t10)
+  gap  1.5: harness 1.71453 exact.py 1.71439 error +0.00014 sq (residual 7e-15)
+  gap  3.0: harness 1.61592 exact.py 1.61627 error -0.00035 sq (residual 4e-15)
+  gap 10.0: harness 1.42848 exact.py 1.42861 error -0.00013 sq (residual 5e-15)

@@ -1,0 +1,10 @@
+corner    levels [2, 4, 8] cells [6117, 21331, 79995] cell ratios 3.49 3.75 | |d1|/|d2| self: median 0.27 P10 0.04 P90 3.18 share in [2.5,6] 0.30 | cosine(d1,d2) 0.744 | rel |d2| self med 0.0106% max 2.294%
+row3      levels [2, 4, 8] cells [5896, 20898, 79090] cell ratios 3.54 3.78 | |d1|/|d2| self: median 6.94 P10 3.81 P90 10.69 share in [2.5,6] 0.26 | cosine(d1,d2) 0.315 | rel |d2| self med 0.0057% max 0.554%
+lshape    levels [2, 4, 8] cells [5757, 20870, 81472] cell ratios 3.63 3.90 | |d1|/|d2| self: median 1.28 P10 0.96 P90 1.98 share in [2.5,6] 0.07 | cosine(d1,d2) 0.999 | rel |d2| self med 0.0000% max 0.323%
+slotend   levels [2, 4, 8] cells [5882, 21690, 79913] cell ratios 3.69 3.68 | |d1|/|d2| self: median 0.53 P10 0.17 P90 8.90 share in [2.5,6] 0.06 | cosine(d1,d2) 0.508 | rel |d2| self med 0.0142% max 1.012%
+neck2     levels [2, 4, 8] cells [6424, 20927, 79396] cell ratios 3.26 3.79 | |d1|/|d2| self: median 0.82 P10 0.48 P90 1.25 share in [2.5,6] 0.00 | cosine(d1,d2) 0.998 | rel |d2| self med 0.0646% max 3.716%
+field2    levels [2, 4, 8] cells [5167, 19650, 78051] cell ratios 3.80 3.97 | |d1|/|d2| self: median 2.64 P10 0.11 P90 3.03 share in [2.5,6] 0.56 | cosine(d1,d2) 0.999 | rel |d2| self med 0.1196% max 4.792%
+staple    levels [2, 4, 8] cells [5523, 20865, 78788] cell ratios 3.78 3.78 | |d1|/|d2| self: median 1.46 P10 0.95 P90 2.01 share in [2.5,6] 0.00 | cosine(d1,d2) 0.995 | rel |d2| self med 0.2358% max 8.659%
+twolayer  levels [2, 4, 8] cells [6683, 21734, 80906] cell ratios 3.25 3.72 | |d1|/|d2| self: median 2.37 P10 0.41 P90 2.68 share in [2.5,6] 0.47 | cosine(d1,d2) 0.362 | rel |d2| self med 0.0122% max 0.751%
+gpair     levels [2, 4, 8] cells [6546, 21460, 79534] cell ratios 3.28 3.71 | |d1|/|d2| self: median 1.98 P10 1.64 P90 4.25 share in [2.5,6] 0.10 | cosine(d1,d2) 0.491 | rel |d2| self med 0.0064% max 0.509%
+lowz      levels [2, 4, 8] cells [6163, 21913, 83061] cell ratios 3.56 3.79 | |d1|/|d2| self: median 1.25 P10 0.15 P90 2.20 share in [2.5,6] 0.02 | cosine(d1,d2) 1.000 | rel |d2| self med 0.0674% max 1.991%

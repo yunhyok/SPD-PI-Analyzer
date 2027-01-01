@@ -1,0 +1,436 @@
+{
+ "track": "ref3d",
+ "summary": "A trustworthy independent reference can be made in this container, with stated limits, and was made. Main tool: a 3-D full-wave FEM on NGSolve (fem3d.py); companions: an analytic cavity series, 2-D/3-D electrostatics and an independently coded FDTD (openEMS). Validation: closed 30x20 mm plate pair against the derived series: |Z| error 2e-4 median / 9e-3 worst, resonance 1e-6, L -0.05 %, C and Q exact (order 2). Open boards with the meshes used: natural frequencies 0.2-1.0 % too low and C 0.8-1.5 % too high (rim fringing under-resolved; same sign as a real fringing field), Q within 0.1 % of FDTD on the 0.1 mm plate pair, peaks 0.5-2.3 %. Program v0.4.0 (unmodified, mesh uniform/adaptive/fine) on four synthetic boards differs from the references mainly by model form, not mesh: (1) a ground-plane slot does not enter the pair inductance: first resonance +27 %; (2) small-port self inductance on a single plane pair +45-54 % against the analytic series, and 0.1-0.2 % when the ground-sheet share in mesh.py is removed in a scratch copy; (3) a via-fed port excites the pair at the power-via landing instead of at the crossing via: first peak +38 %; (4) ground antipads: resonance +3.0 %, whole hole area removed from C (true 59 %); (5) open power-plane slot: -4.4 to -5.3 %; (6) no radiation: Q +2-3 % and +16-17 %; (7) no fringing: C -3.2 to -4.5 %, second mode +1.3-1.7 %, first mode not significant. Up to half of the raw fringing-related differences (C -4.1 to -5.2 %, second mode +2.3-2.6 %) were the 3-D model's own error. Program mesh modes agree to 0.03 % on plain-board resonances. Repository untouched; everything is in research/ref3d/ (scratchpad: copy the 4 MB of scripts/results somewhere durable if they are to be kept).",
+ "report": "research/ref3d/REPORT.md",
+ "current_method": [
+  {
+   "aspect": "Plane-pair inductance: which sheet carries it",
+   "code": "pi_analyzer/mesh.py:351-359 (share = 1.0 if graph.is_ground else 0.0; ell = MU * sheet.gap * (1 - 0.5 * share))",
+   "assessment": "Power sheet gets mu*gap per square, ground sheet another 0.5*mu*gap. On a single plate pair the self inductance of a small port is 163.7/165.6/165.9 pH (uniform/adaptive/fine) against 114.3 pH of the analytic series (+43 to +45 %; L22 +42 to +54 %). A/B on a scratch copy (ground share 0.001): 114.5 and 102.0 pH (0.1-0.2 %), |Z11| deviation from the series 43/160/1328 % -> 0.6/3.4/5.6 % (median/P90/max). Natural frequencies and Z21 unchanged. What is right for a ground plane between two power planes was not tested."
+  },
+  {
+   "aspect": "Ground plane as a reduced distributed reference",
+   "code": "pi_analyzer/ground.py (build, _fields); run details 'GND 삼각형 3,418개 · 자유도 1,806 → 9'; warning '층간 결합은 저차 공간 모드 적용'",
+   "assessment": "A 0.3 x 6 mm slot in the ground plane changes only C in the program (dC -1.61 %, first resonance -0.00 %); 3-D: dC -1.0 %, first resonance -20.9 % (5.309 -> 4.200 GHz). Program first resonance +27 % (3-D mesh-to-mesh 0.4 %). Same slot in the power plane does move the program (5.335 -> 3.829 GHz; no 3-D counterpart run). 25 antipads in ground: 3-D -2.4 % in the first resonance, program 0.00 % -> +3.0 % total."
+  },
+  {
+   "aspect": "Where a via-fed port excites the plane pair",
+   "code": "pi_analyzer/mesh.py:333 (lands = graph.drills.get(node, 40e-6), nodes within the land tied); behaviour measured, no single line identified for the excitation point",
+   "assessment": "Stack Top/P/G: program first-peak 47.9/30.1/36.9 ohm (Z11/Z22/Z21), 3-D 34.8/29.6/28.9. Analytic series with ports at the power-via positions 45.9/29.2/36.5 (= program), at the ground-via positions 32.5/29.2/30.8 (= 3-D): in 3-D the pair is excited by the via that crosses it (the ground via through the antipad of P). Swapping the vias of port 1 in the program: 47.9 -> 32.2 ohm. On Top/G1/P/G2 Z11 agrees within 2 % (Z22 -14 %, Z21 +9 %)."
+  },
+  {
+   "aspect": "Plane-pair capacitance, fringing",
+   "code": "pi_analyzer/geometry.py:23-96 (pair_planes: c = EPS * a.er * region.area * fills / distance); pi_analyzer/apertures.py:91-98 (electric_fill, only for unresolved sheet.apertures)",
+   "assessment": "No edge fringing: C 39.68 pF against 41.00 pF converged static value (-3.2 %, air above the plane), about -4.5 % with a dielectric layer above. Meshed holes lose their whole area (-4.39 % for 25 antipads r 0.25 mm over h 0.1 mm); a converged electrostatic unit cell says 59 % of the area (-2.5 %); the program's own electric_fill formula would give 52 % but is not applied to meshed holes. Second natural frequency (8 mm direction) +1.3 % (vs FDTD) to +1.7 % (vs refined FEM); first mode -0.05 to -0.26 %: not significant. Growing the power outline by 0.124 mm fixes C (-0.3 %) but puts the natural frequencies 1.4-2.6 % low."
+  },
+  {
+   "aspect": "Loss and Q of plane resonances",
+   "code": "dielectric loss only (tand); no radiation term (docs/method-research.md item N10 lists fringing, 3-D via coupling and fields outside the planes as not modelled)",
+   "assessment": "Program Q 49.8-49.9 (1/tand = 50); 3-D 48.5-48.7 (first mode) and 42.4-43.1 (second mode); shielded board 50.0. Peaks +3 % and +16-17 % from this alone. The FEM's radiation is 7-17 % below FDTD on a 0.5 mm pair, so the true gap is slightly larger."
+  },
+  {
+   "aspect": "Mesh modes uniform / adaptive / fine",
+   "code": "pi_analyzer/api.py:117-134 (analyze(..., mesh='adaptive'))",
+   "assessment": "adaptive = fine to the digits shown. uniform differs by <=0.01 % in C, 0.03 % in plain-board resonances, 7-8 % in port inductance (233.8 vs 216.9 pH), 0.7-1.0 % in the open-slot resonance (3.1845/3.1632/3.1529 GHz; 3-D 3.3308), 5.8 % in the second resonance of the two-ground board (7.321 vs 7.746; 3-D 7.126). In both resonance cases refinement moves away from 3-D. Runs take 0.1-1.1 s. Mesh-to-mesh agreement cannot detect the model-form terms: the adaptive log reports a last change of 0.07-0.27 % on the board whose first resonance is 27 % off."
+  },
+  {
+   "aspect": "Via and port-loop inductance",
+   "code": "pi_analyzer/geometry.py ~372 (ell = MU*distance/(2*pi)*(factor or log1p(0.25e-3/outer)))",
+   "assessment": "Not assessable here: the 3-D port of the via-fed boards is a strap whose loop is part of L11 (3-D 317-325 pH, program 203-234 pH); the numbers are not the same quantity. No verdict."
+  },
+  {
+   "aspect": "SPD padstack values",
+   "code": "pi_analyzer/layout.py:153-162",
+   "assessment": "The two numbers of .PadStackDef are read as radii; the SPD writer of this track (spd.py) uses that. Fact needed to build test boards, not a finding."
+  }
+ ],
+ "candidates": [
+  {
+   "id": "fem3d-ngsolve",
+   "name": "3-D full-wave FEM on NGSolve/Netgen 6.2.2608 (fem3d.py)",
+   "description": "Frequency-domain E-field FEM: ngsolve.HCurl order 2 on tetrahedra curved to order 3, zero-thickness PEC planes, solid PEC vias, first-order absorbing boundary 12 mm away, impressed-current ports (gap, column, strap between via tops), thin stack meshed 5x stretched and mapped back, Galerkin reduced-basis sweep checked against direct solves (worst 1.7e-7). Installed with uv pip --target into the track folder (1.3 GB), nothing in the project venv.",
+   "references": [
+    {
+     "citation": "NGSolve 6.2.2608 and netgen-mesher 6.2.2608 wheel metadata",
+     "where_opened": "research/ref3d/pylib/*.dist-info/METADATA",
+     "level": "file read",
+     "supports": "License-Expression: LGPL-2.1-only; research use only, not for bundling"
+    },
+    {
+     "citation": "T. Okoshi, T. Miyoshi, The planar circuit - an approach to microwave integrated circuitry, IEEE Trans. MTT 20(4) 245-252, 1972, DOI 10.1109/TMTT.1972.1127730",
+     "where_opened": "publisher record via web search",
+     "level": "abstract or bibliographic record only",
+     "supports": "origin of the planar-circuit formulation; the validation series itself was derived in REPORT.md 3.1, not copied"
+    }
+   ],
+   "difference_from_current": "Solves Maxwell in 3-D: fringing, radiation, via barrels, currents on both planes and slots in either plane are in the model. 2-6 min and 1.6-4.2 GB per small board against 0.1-1.1 s for the program.",
+   "evidence": [
+    {
+     "measured": "closed 30x20 mm plate pair (h 0.1 mm, er 4, tand 0.02, port 0.4 mm) against the analytic series, 263 frequencies 0.05-6 GHz",
+     "numbers": "order 2 (11 217-46 311 unknowns): |Z| error median 1.6e-4 to 2.5e-4, max 7.6e-3 to 9.0e-3 (at the series-resonance dip), pole frequency error 8e-9 to 1e-6, Q 50.00, L 92.43-92.44 vs 92.48 pH, C 212.999 = series. Order 3: 6.0e-6 / 2.8e-4, pole -2.5e-10. Order 1 unusable (L -2.4 %, 44-50 % at the dip).",
+     "reference_used": "analytic double series with sinc port factors (independent closed formula)",
+     "script": "research/ref3d/run_cavity_closed.py",
+     "output": "research/ref3d/out/cavity_closed_convergence.txt"
+    },
+    {
+     "measured": "air margin of the open model (plate 14x8 over 16x10 mm)",
+     "numbers": "first peak 39.44 / 40.58 / 41.59-41.68 / 41.57 ohm and Q 46.0 / 47.4 / 48.7 / 48.7 for 4 / 6 / 12 / 24 mm; 12 mm used",
+     "reference_used": "the model itself (self-convergence)",
+     "script": "research/ref3d/margin_table.py",
+     "output": "research/ref3d/out/margin_table.md"
+    },
+    {
+     "measured": "mesh refinement on four open boards (coarse relative to fine)",
+     "numbers": "natural frequencies 0.02-0.42 %, C 0.10-0.90 %, via-port loop L up to 2.5 %, M21 0.1-1.1 %, peak heights 0.5-2.3 %, Q <=0.2 % (first two modes); |Z| median 0.2-2.7 %, P90 1.3-11 %",
+     "reference_used": "the model itself on a finer mesh",
+     "script": "research/ref3d/meshcheck.py",
+     "output": "research/ref3d/out/meshcheck_a_plain.txt (also meshcheck_c_gslot.txt, meshcheck_d_antipads.txt, meshcheck_cavity_small.txt)"
+    },
+    {
+     "measured": "capacitance of the open plate pair against 2-D electrostatics",
+     "numbers": "3-D 41.650 pF (rim 0.5 mm) and 41.335 pF (rim 0.25 mm); linear extrapolation 41.02; 2-D static 40.995 pF: +1.5 % and +0.8 % error, first order in rim size",
+     "reference_used": "adaptive scalar FEM of the cross-section (independent formulation, same library)",
+     "script": "research/ref3d/edge_static.py",
+     "output": "research/ref3d/logs/edge_static.log"
+    },
+    {
+     "measured": "FEM against FDTD on the same plate pair, h 0.5 mm and h 0.1 mm, conductivity loss",
+     "numbers": "h 0.5: FEM poles -0.34 / -0.87 / -0.52 %, Q +1.0 / +3.9 / +7.0 %, first peak +0.5 %, C +1.9 % relative to the finer FDTD grid. h 0.1: FEM (rim 0.5) poles -0.24 / -0.96 / -0.50 %, Q +0.1 / +0.1 / +1.4 %; FEM (rim 0.25) poles -0.22 / -0.40 / -0.22 %",
+     "reference_used": "openEMS FDTD (independent code, Yee grid, PML)",
+     "script": "research/ref3d/xcheck3.py",
+     "output": "research/ref3d/out/xcheck_cavity_thick.txt and out/xcheck_cavity_small.txt"
+    },
+    {
+     "measured": "program against 3-D on six boards, three mesh modes",
+     "numbers": "first resonance +27.0 % (ground slot), -4.4 to -5.3 % (open power slot), +3.0 % (antipads), +0.4-0.5 % (plain, not significant); first-peak height +38 % (Z11, via-fed); Q +2-3 % and +16-17 %; |Z21| deviation median 5-9 % below 1 GHz, 6-58 % at 1-6 GHz, 30-72 % at 6-12 GHz",
+     "reference_used": "3-D FEM (independent of the program); reference error per quantity in REPORT.md 3.6",
+     "script": "research/ref3d/compare.py",
+     "output": "research/ref3d/out/compare_c_gslot.md (one file per board: compare_<board>.md)"
+    }
+   ],
+   "expected_benefit": "A reference that does not share the 2.5-D model: it can tell model-form error from mesh error, which the program's own mesh convergence cannot. Defensible on small boards to about 1 % in resonance position (0.3 % first mode) and 1.5 % in capacitance.",
+   "cost_and_risk": "LGPL, 1.3 GB of wheels: research only. Memory 1.6-4.2 GB per board (above the 2 GB guidance). Rim fringing under-resolved at the meshes used (C high, resonances low); small circles need curv=1.0 and an audit; perfect conductors only; first-order absorbing boundary (radiation 7-17 % low on a 0.5 mm pair); the strap port's loop makes L11 incomparable with a 2.5-D port.",
+   "decisive_experiment": "Re-run cavity_small and a_plain with rim 0.125 mm (or local rim refinement) and compare the poles with a thin-stack FDTD on two grids; agreement within 0.2 % would close the reference's main error term. After any change to the program: re-run c_gslot, cavity_col, a_plain, d_antipads with compare.py.",
+   "verdict": "promising",
+   "confidence": "high"
+  },
+  {
+   "id": "openems-fdtd",
+   "name": "openEMS 0.37.0 FDTD (fdtd.py), built from source",
+   "description": "Time-domain Yee-grid solver with PML and a lumped port; metal-edge mesh rule (thirds), loss as conductivity. Built from the openEMS-Project clone into the track folder; Python bindings in their own venv. fdtd.py handles plate stacks made of boxes with gap ports.",
+   "references": [
+    {
+     "citation": "openEMS source, git 016ae13: python/openEMS/openEMS.pyx (AddEdges2Grid, AddLumpedPort, SetBoundaryCond docstrings), python/Tutorials (Zin = port.uf_tot / port.if_tot), COPYING, python/setup.py; CSXCAD python/setup.py",
+     "where_opened": "research/ref3d/src/openEMS-Project",
+     "level": "source code read",
+     "supports": "how ports, edge mesh rule, PML_8 and input impedance are used; licence GPL-3.0-or-later (CSXCAD LGPL-3.0-or-later)"
+    },
+    {
+     "citation": "PyPI project 'openems' 0.0.0",
+     "where_opened": "research/ref3d/refs/openems.pypi.json",
+     "level": "file read",
+     "supports": "PyPI has only a placeholder ('Install openEMS from source'); no apt candidate on this image"
+    }
+   ],
+   "difference_from_current": "Independent full-wave code in the time domain; shares nothing with the program or with the FEM. Used here as a cross-check of the FEM, not on the via-fed boards.",
+   "evidence": [
+    {
+     "measured": "grid convergence on the 0.5 mm plate pair (178 120 vs 390 764 cells, end criterion -70 dB)",
+     "numbers": "poles agree to 0.05 %, C to 0.1 %, Q to 0.4 %; 42 s and 147 s on 2 threads",
+     "reference_used": "the code itself on a finer grid",
+     "script": "research/ref3d/fdtd.py",
+     "output": "research/ref3d/out/xcheck_cavity_thick.txt"
+    },
+    {
+     "measured": "0.1 mm plate pair, one grid (293 760 cells, -60 dB, 278 s) against static capacitance and FEM",
+     "numbers": "C 40.777 pF vs 40.995 pF static (-0.5 %); poles 5.3654 / 9.2433 / 10.7758 GHz, within 0.1 % of the first-order extrapolation of two FEM meshes (5.360 / 9.241 / 10.772); Q 51.97 vs FEM 52.00",
+     "reference_used": "2-D electrostatics (independent) and FEM (independent code)",
+     "script": "research/ref3d/xcheck3.py",
+     "output": "research/ref3d/out/xcheck_cavity_small.txt"
+    },
+    {
+     "measured": "end criterion too loose",
+     "numbers": "-40 dB: Q of the first mode 38.9 instead of 43.4 (-11 %)",
+     "reference_used": "the same run continued to -70 dB",
+     "script": "research/ref3d/fdtd.py",
+     "output": "research/ref3d/logs/fdtd_cavity_thick_base.log"
+    }
+   ],
+   "expected_benefit": "A second, differently discretised full-wave answer; its edge error has the opposite sign of the FEM's, so the two bracket the truth (C -0.5 % vs +0.8 to +1.7 %). Fast on plate pairs.",
+   "cost_and_risk": "GPL-3: research only. Needs a source build (35 apt packages) and its own venv. fdtd.py: boxes and gap ports only, no vias, no round holes; loss only as conductivity; only one grid was run at h 0.1 mm.",
+   "decisive_experiment": "Second grid on the 0.1 mm pair (edge cells 0.025/0.05 mm); then add via barrels to fdtd.py and repeat a_plain.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "analytic-cavity-series",
+   "name": "Analytic double series of the closed rectangular plane pair (cavity.py)",
+   "description": "Z_ij = (j w mu h / ab) sum e_m e_n c_mn(i) c_mn(j) / (k_m^2 + k_n^2 - k^2) with sinc factors for rectangular ports; derived in REPORT.md 3.1. Exact for magnetic walls, no fringing, no radiation.",
+   "references": [
+    {
+     "citation": "T. Okoshi, T. Miyoshi, IEEE Trans. MTT 20(4) 245-252, 1972, DOI 10.1109/TMTT.1972.1127730",
+     "where_opened": "publisher record via web search",
+     "level": "abstract or bibliographic record only",
+     "supports": "that the planar-circuit (cavity) formulation is established; the formula used was derived here"
+    }
+   ],
+   "difference_from_current": "Shares the closed-cavity idealisation with the program (so it cannot test fringing or radiation) but no code and no mesh: it isolates port and excitation modelling.",
+   "evidence": [
+    {
+     "measured": "small-port self inductance on a 14x8 mm pair, h 0.1 mm",
+     "numbers": "series L11 114.3, L22 101.9 pH; program 163.7-165.9 and 144.4-156.7 pH (+42 to +54 %); 3-D FEM 111.4 and 99.6 pH; scratch copy of the program without the ground-sheet share 114.5 and 102.0 pH",
+     "reference_used": "analytic series (model-sharing: closed cavity, as in the program); 3-D FEM as independent confirmation",
+     "script": "research/ref3d/cavity.py (ports in boards.py; program copy in prog_copy/, run_prog.py with REF3D_PROG and REF3D_GROUND_SHARE)",
+     "output": "research/ref3d/out/series_cavity_col_closed.npz and out/prog_cavity_col_adaptive_gs0.001.npz"
+    },
+    {
+     "measured": "first-resonance peak heights with the ports at the power-via or at the ground-via positions",
+     "numbers": "power-via positions 45.9 / 29.2 / 36.5 ohm (program 47.9 / 30.1 / 36.9); ground-via positions 32.5 / 29.2 / 30.8 ohm (3-D 34.8 / 29.6 / 28.9)",
+     "reference_used": "analytic series (model-sharing with the program) against 3-D FEM (independent)",
+     "script": "research/ref3d/cavity.py",
+     "output": "research/ref3d/out/series_a_plain_power.npz and out/series_a_plain_ground.npz"
+    }
+   ],
+   "expected_benefit": "The cheapest independent check of port modelling and of any plane-pair solver on rectangles; could become an automated test of the program because it needs no extra dependency (numpy only).",
+   "cost_and_risk": "Rectangles only; a full 521-point sweep with 1500 terms per direction needs care with memory (one attempt with 4000 terms ran away and was stopped).",
+   "decisive_experiment": "Add a test that compares the program's two-pin plate-pair L11 and first-peak Z with the series; it fails today by 43-54 % in L11.",
+   "verdict": "promising",
+   "confidence": "high"
+  },
+  {
+   "id": "static-unit-cells",
+   "name": "Electrostatic fringing tools (edge_static.py, hole_static.py)",
+   "description": "2-D adaptive scalar FEM of a plate edge over a wider ground plate, and a 3-D unit cell of a round hole in one plate; both return the capacitance excess or deficit as an equivalent edge offset. The best quasi-static alternative for capacitance questions.",
+   "references": [
+    {
+     "citation": "NGSolve 6.2.2608 wheel metadata",
+     "where_opened": "research/ref3d/pylib/*.dist-info/METADATA",
+     "level": "file read",
+     "supports": "licence LGPL-2.1-only"
+    },
+    {
+     "citation": "pi_analyzer/apertures.py:91-98 (electric_fill)",
+     "where_opened": "pi_analyzer/apertures.py",
+     "level": "source code read",
+     "supports": "the program's inset formula gap/pi*log1p(pi*radius/gap), applied only to unresolved apertures"
+    }
+   ],
+   "difference_from_current": "Gives the converged fringing capacitance the 2.5-D model leaves out, per geometry, in about a minute.",
+   "evidence": [
+    {
+     "measured": "edge extension of a plate over ground (h 0.1 mm, er 4, ground 1 mm wider)",
+     "numbers": "0.843 h (8 mm wide) and 0.870 h (14 mm wide): 14x8 mm plate 40.995 pF = +3.35 %; with a 0.1 mm dielectric layer above: 1.173 h / 1.200 h, +4.65 %; h 0.5 mm: 0.703 h / 0.727 h, +13.99 %",
+     "reference_used": "self-converged to four digits (adaptive refinement); agrees with the extrapolated 3-D FEM (41.02 pF) and brackets with FDTD (40.78 pF)",
+     "script": "research/ref3d/edge_static.py",
+     "output": "research/ref3d/logs/edge_static.log, logs/edge_static_cover.log, logs/edge_static_h05.log"
+    },
+    {
+     "measured": "capacitance removed by a hole r 0.25 mm at pitch 0.8 mm, h 0.1 mm, air behind",
+     "numbers": "fraction of the hole's area: 0.546, 0.579, 0.587, 0.590, 0.592 over five refinements (0.59; inset 0.58 h); program removes 1.00; its electric_fill formula would give 0.52",
+     "reference_used": "self-converged scalar FEM (orders 2-4)",
+     "script": "research/ref3d/hole_static.py",
+     "output": "research/ref3d/logs/hole_static.log"
+    }
+   ],
+   "expected_benefit": "Calibrates a fringing correction for C and shows how far the full-wave reference's capacitance is from converged.",
+   "cost_and_risk": "Static only: says nothing about the mode-dependent frequency shift (an outline offset equal to the static fringe length over-corrects the resonances by 1.4-2.6 %). One hole_static case (order 4, 5 um rim) needed over 10 GB and was removed.",
+   "decisive_experiment": "Tabulate the edge offset against h, er and cover thickness and test a capacitance-only rim term in a copy of the program against cavity_small (target C within 0.5 %, poles unchanged).",
+   "verdict": "promising",
+   "confidence": "high"
+  },
+  {
+   "id": "pymeep",
+   "name": "pymeep (FDTD)",
+   "description": "Checked for availability only; not installed because openEMS already covers FDTD.",
+   "references": [
+    {
+     "citation": "PyPI JSON of pymeep; NanoComp/meep LICENSE",
+     "where_opened": "research/ref3d/refs/pymeep.pypi.json and refs/raw_NanoComp_meep_master_LICENSE",
+     "level": "file read",
+     "supports": "a cp312 manylinux wheel exists; licence GPL-2.0-or-later (GPL v2 text)"
+    }
+   ],
+   "difference_from_current": "Not evaluated.",
+   "evidence": [
+    {
+     "measured": "availability",
+     "numbers": "wheel present on PyPI; no run made",
+     "reference_used": "none",
+     "script": "one-off download, no script kept",
+     "output": "research/ref3d/refs/pymeep.pypi.json"
+    }
+   ],
+   "expected_benefit": "Unknown; a third code would add little after FEM and openEMS agree.",
+   "cost_and_risk": "GPL; uniform grid is a poor fit for 0.1 mm dielectrics under millimetre planes (not tested).",
+   "decisive_experiment": "Install the wheel into a scratch folder and repeat the 0.5 mm plate pair.",
+   "verdict": "unknown",
+   "confidence": "low"
+  },
+  {
+   "id": "palace",
+   "name": "Palace (AWS, 3-D FEM on MFEM)",
+   "description": "Not attempted: the PyPI project of that name is an unrelated package; the real one needs a Spack/CMake build with MPI.",
+   "references": [
+    {
+     "citation": "awslabs/palace LICENSE; PyPI JSON 'palace'",
+     "where_opened": "research/ref3d/refs/raw_awslabs_palace_main_LICENSE and refs/palace.pypi.json",
+     "level": "file read",
+     "supports": "licence Apache-2.0; no usable wheel"
+    }
+   ],
+   "difference_from_current": "Not evaluated.",
+   "evidence": [
+    {
+     "measured": "availability",
+     "numbers": "no wheel; build not attempted",
+     "reference_used": "none",
+     "script": "one-off download, no script kept",
+     "output": "research/ref3d/refs/palace.pypi.json"
+    }
+   ],
+   "expected_benefit": "Unknown; same role as the NGSolve model.",
+   "cost_and_risk": "Long source build with MPI and a sparse direct solver.",
+   "decisive_experiment": "Not needed unless the NGSolve model is doubted.",
+   "verdict": "unknown",
+   "confidence": "low"
+  },
+  {
+   "id": "dolfinx",
+   "name": "FEniCS dolfinx",
+   "description": "Not attempted: fenics-dolfinx is not on PyPI (HTTP 404); the conda route was not tried.",
+   "references": [
+    {
+     "citation": "PyPI JSON request for fenics-dolfinx",
+     "where_opened": "research/ref3d/refs/fenics-dolfinx.pypi.json",
+     "level": "file read",
+     "supports": "no PyPI distribution; licence not verified"
+    }
+   ],
+   "difference_from_current": "Not evaluated.",
+   "evidence": [
+    {
+     "measured": "availability",
+     "numbers": "404 on PyPI",
+     "reference_used": "none",
+     "script": "one-off download, no script kept",
+     "output": "research/ref3d/refs/fenics-dolfinx.pypi.json"
+    }
+   ],
+   "expected_benefit": "Unknown.",
+   "cost_and_risk": "conda install of a large stack.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "unknown",
+   "confidence": "low"
+  },
+  {
+   "id": "fasthenry-fastercap",
+   "name": "FastHenry2 / FasterCap (quasi-static)",
+   "description": "Not built: not on PyPI, source on GitHub only, the GitHub API was not reachable from this session and seven guessed raw paths of the FastHenry2 licence returned 404. Not needed once the full-wave FEM and the electrostatic tools were validated.",
+   "references": [
+    {
+     "citation": "ediloren/FasterCap README",
+     "where_opened": "research/ref3d/refs/raw_ediloren_FasterCap_master_README.md",
+     "level": "file read",
+     "supports": "FasterCap: 'LGPL 2.1 or any later LGPL version'; FastHenry2 licence: not verified"
+    }
+   ],
+   "difference_from_current": "Not evaluated.",
+   "evidence": [
+    {
+     "measured": "availability",
+     "numbers": "no package; no build",
+     "reference_used": "none",
+     "script": "one-off downloads, no script kept",
+     "output": "research/ref3d/refs/raw_ediloren_FasterCap_master_README.md"
+    }
+   ],
+   "expected_benefit": "Low-frequency partial inductance and capacitance; the role is covered by edge_static.py / hole_static.py for capacitance, not for via-loop inductance.",
+   "cost_and_risk": "Source build; licence of FastHenry2 unverified.",
+   "decisive_experiment": "Build FastHenry2 and compute the loop inductance of a via pair with a strap, to give the via-fed port a comparable reference.",
+   "verdict": "unknown",
+   "confidence": "low"
+  }
+ ],
+ "negative_results": [
+  "3-D FEM with the production meshes (rim 0.5 mm = 5 h) over-estimates the plate capacitance by 1.5 % (0.8 % at rim 0.25 mm) and puts the natural frequencies 0.2-1.0 % low. Consequence: the raw program-vs-3-D figures for fringing (C -4.1 to -5.2 %, second mode +2.3 to +2.6 %) overstated the program's error by up to half; corrected values are C -3.2 to -4.5 % and second mode +1.3 to +1.7 %.",
+  "The program's first-resonance offset on plain boards (-0.06 to +0.5 % raw) is within the reference's own error (0.2-0.3 %): no finding there.",
+  "3-D board model of the antipad field is not converged in capacitance: -1.29 % (sound mesh) and -2.27 % (distorted mesh) against -2.5 % from the converged unit cell.",
+  "netgen curvature safety 0.5 folds curved elements on small circles: out/fem_cavity_col_base.npz is garbage (C 0.064 pF) and fem_d_antipads_base is suspect; curv=1.0 plus audit.py with the run's own parameters is required.",
+  "Column port: spurious series capacitance in the self terms (C from Z11/Z22/Z21 = 40.63/40.91/41.75 pF); use Z21 for C.",
+  "Air margin of 4 or 6 mm lowers the first peak by 5.2 % or 2.4 %; the first open run with 2 mm (out/cavity_open_base.npz) is unusable.",
+  "FDTD stopped at -40 dB gave Q 11 % low; -70 dB is needed.",
+  "Growing the power outline in the program input by 0.124 mm repairs C (-0.3 %) but puts the natural frequencies 1.4-2.6 % low: an outline offset is not a fringing model.",
+  "Refining the program's mesh (uniform -> adaptive -> fine) moves the open-slot resonance (3.1845 -> 3.1632 -> 3.1529 GHz, 3-D 3.3308) and the two-ground board's second resonance (7.32 -> 7.75, 3-D 7.13) away from the reference.",
+  "L11/L22 of the via-fed boards are not comparable between program and 3-D (strap loop in the 3-D port): 317-325 pH against 203-234 pH says nothing about the program.",
+  "pardiso and umfpack were slower or larger than sparsecholesky; mumps is not in the wheel; PyPI 'openems' is a placeholder and 'palace' an unrelated package; GitHub API not reachable for licence lookup.",
+  "",
+  "Memory guidance of 2 GB was exceeded: board runs 1.6-4.2 GB, one hole_static case 10 GB for about 100 s (stopped and removed), an uncapped edge_static run 2.5 GB (stopped)."
+ ],
+ "open_questions": [
+  "What is the right inductance share for a ground plane that faces two power planes? The A/B only shows that 0.5*mu*gap on the ground sheet double-counts on a single pair.",
+  "Two-ground board (b_stitched): the 3-D resonance at 6.434 GHz has no program counterpart and the next one is +2.7 % (uniform) or +8.7 % (adaptive/fine); single 3-D mesh, cause not established.",
+  "How should a 2.5-D via port excite each plane pair (at the via that crosses it), and what 3-D port is a fair model of a component pin pair so that L11 becomes comparable?",
+  "How large are these terms on real boards (larger planes, thinner dielectrics, many vias, conductor loss)?",
+  "Closed slot in the power plane: the program gives 3.829 GHz; no 3-D run was made for that board.",
+  "Radiation loss: FEM (first-order absorbing boundary) is 7-17 % below FDTD (PML) on the 0.5 mm pair; the FDTD value is presumed better but not proven.",
+  "Conductor loss and low-frequency R were not tested by this track (perfect conductors everywhere)."
+ ],
+ "artifacts": [
+  "research/ref3d/REPORT.md",
+  "research/ref3d/README.md",
+  "research/ref3d/fem3d.py",
+  "research/ref3d/boards.py",
+  "research/ref3d/spd.py",
+  "research/ref3d/run_fem.py",
+  "research/ref3d/run_prog.py",
+  "research/ref3d/fdtd.py",
+  "research/ref3d/cavity.py",
+  "research/ref3d/edge_static.py",
+  "research/ref3d/hole_static.py",
+  "research/ref3d/metrics.py",
+  "research/ref3d/compare.py",
+  "research/ref3d/summary.py",
+  "research/ref3d/deltas.py",
+  "research/ref3d/meshcheck.py",
+  "research/ref3d/xcheck3.py",
+  "research/ref3d/audit.py",
+  "research/ref3d/count.py",
+  "research/ref3d/build_openems.sh",
+  "research/ref3d/queue.sh",
+  "research/ref3d/prog_copy/pi_analyzer/mesh.py",
+  "research/ref3d/out/compare_cavity_col.md",
+  "research/ref3d/out/compare_a_plain.md",
+  "research/ref3d/out/compare_b_stitched.md",
+  "research/ref3d/out/compare_c_gslot.md",
+  "research/ref3d/out/compare_c_pslot.md",
+  "research/ref3d/out/compare_d_antipads.md",
+  "research/ref3d/out/deltas_fine.md",
+  "research/ref3d/out/margin_table.md",
+  "research/ref3d/out/cavity_closed_convergence.txt",
+  "research/ref3d/out/meshcheck_a_plain.txt",
+  "research/ref3d/out/meshcheck_c_gslot.txt",
+  "research/ref3d/out/meshcheck_d_antipads.txt",
+  "research/ref3d/out/meshcheck_cavity_small.txt",
+  "research/ref3d/out/xcheck_cavity_thick.txt",
+  "research/ref3d/out/xcheck_cavity_small.txt",
+  "research/ref3d/logs/edge_static.log",
+  "research/ref3d/logs/edge_static_cover.log",
+  "research/ref3d/logs/edge_static_h05.log",
+  "research/ref3d/logs/hole_static.log",
+  "research/ref3d/logs/apt_openems.log",
+  "research/ref3d/out (all fem_*, prog_*, series_*, fdtd_* .npz and the SPD files)"
+ ],
+ "not_done": [
+  "",
+  "Conductor loss, skin effect, plane resistance, thick metal, pads: all references use perfect zero-thickness conductors; the impedance-sheet option in fem3d.py is not validated.",
+  "b_stitched has a single 3-D mesh and no refinement check; c_pslot has a single mesh; c_pslot_closed and a_swap are program-only (no 3-D run).",
+  "Order 3 was run only on the closed cavity; open boards are order 2 with one or two meshes. Two meshes are not a convergence proof.",
+  "FDTD: only plate pairs with gap ports (no via-fed board), and only one grid at h 0.1 mm.",
+  "Strap-width sensitivity of the via-fed port (a_plain w01) was queued and dropped for time; the wide-strap case was dropped as invalid.",
+  "FastHenry2, FasterCap, Palace, dolfinx, pymeep were not built or installed.",
+  "The exact pip command lines that installed the openEMS Python bindings in the first (interrupted) session were not logged; the README reconstructs them from direct_url.json.",
+  "The analytic radiation-Q formula of Jackson and Alexopoulos (abstract only) was not obtained, so Q_rad is checked against FDTD only.",
+  "The first-order extrapolation used for the cover-layer boards (second mode about +1.6 to +2.1 %) is an estimate; no FDTD or refined FEM run exists for those stacks.",
+  "Nothing was committed or pushed and nothing under <repo> was written by this track; the results live only in the session scratchpad and must be copied to a durable place by the main session if wanted."
+ ]
+}

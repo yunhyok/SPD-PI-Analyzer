@@ -1,0 +1,30 @@
+neck2     ref2      cells {'V': 6424}    1.0s
+neck2     ref4      cells {'V': 20927}    3.5s
+neck2     ref8      cells {'V': 79396}   16.8s
+neck2     cur       passes 11 cells 619->10332 changes% - 14.32 2.84 2.93 1.53 1.05 0.54 0.38 0.23 0.14 0.02 0.14    4.1s
+neck2     p_top     passes 11 cells 619->11390 changes% - 13.85 0.08 1.73 0.71 0.44 0.22 0.31 0.13 0.12 0.05 0.03    3.8s
+neck2     p_toplow  passes 11 cells 619->10990 changes% - 13.85 0.08 1.75 0.57 0.53 0.19 0.33 0.17 0.13 0.02 0.04    3.9s
+neck2     p_three   passes 11 cells 619->10963 changes% - 13.85 0.22 1.76 0.57 0.52 0.19 0.32 0.17 0.13 0.02 0.04    3.8s
+neck2     p_log12   passes 11 cells 619->10035 changes% - 13.86 12.61 12.98 7.39 5.20 2.82 1.61 1.17 0.44 0.79 0.24    4.6s
+neck2     p_low     passes 11 cells 619->10539 changes% - 9.00 0.08 1.14 0.36 0.35 0.12 0.22 0.11 0.09 0.03 0.03    3.8s
+neck2     p_peaks   passes 12 cells 619->11794 changes% - 13.86 14.61 14.31 8.14 5.43 2.88 2.03 1.14 0.61 0.53 0.37 0.66    5.1s
+neck2     p_peaks12 passes 11 cells 619->10678 changes% - 14.27 14.68 14.52 8.27 5.27 2.93 2.02 1.02 0.27 0.85 0.11    4.6s
+neck2     i_local   passes 12 cells 619->11924 changes% - 14.32 2.81 2.96 1.47 1.08 0.56 0.40 0.20 0.15 0.06 0.04 0.02    5.3s
+neck2     i_bet     passes 11 cells 619->11713 changes% - 14.27 2.86 2.91 1.53 1.02 0.60 0.42 0.23 0.13 0.12 0.04    4.6s
+neck2     i_trans   passes 12 cells 619->11321 changes% - 2.23 14.07 2.91 1.51 1.07 0.56 0.39 0.24 0.18 0.12 0.13 0.14    4.8s
+neck2     i_uni     passes  4 cells 619->11144 changes% - 14.36 2.93 3.05 1.53    1.7s
+neck2     u_scale   cells [619, 842, 1170, 1622, 2330, 3174, 4464, 6293, 8804]    1.7s
+neck2     i_vol     passes 11 cells 619->10294 changes% - 14.32 2.84 2.92 1.54 1.05 0.54 0.37 0.28 0.16 0.05 0.10    4.0s
+neck2     i_zz      passes 11 cells 619->10997 changes% - 14.31 2.83 3.06 1.52 1.15 0.57 0.28 0.20 0.11 0.04 0.04    4.4s
+neck2     m_s30     passes 11 cells 619->10332 changes% - 14.32 2.84 2.93 1.53 1.05 0.54 0.38 0.23 0.14 0.02 0.14    3.9s
+neck2     m_s70     passes 10 cells 619->10022 changes% - 14.32 2.84 2.93 1.53 1.05 0.54 0.39 0.24 0.14 0.02    3.3s
+neck2     m_s90     passes  8 cells 619->15604 changes% - 14.32 2.84 3.01 1.55 1.10 0.61 0.46 0.19    3.5s
+neck2     m_l00     passes 23 cells 619->10288 changes% - 14.46 1.26 2.67 1.85 2.01 1.39 1.01 0.48 0.42 0.21 0.17 0.16    7.9s
+neck2     m_l10     passes 18 cells 619->11053 changes% - 14.22 2.79 2.86 1.48 1.01 0.54 0.37 0.21 0.19 0.13 0.10 0.07    6.5s
+neck2     m_l40     passes  7 cells 619->12926 changes% - 14.34 2.94 2.94 1.57 1.09 0.56 0.39    3.2s
+neck2     m_s30l00  passes 60 cells 619->5560 changes% - 14.46 0.06 0.67 1.41 1.65 1.12 1.25 1.48 1.11 0.82 0.48 0.32   19.0s
+neck2     m_s70l00  passes 12 cells 619->10822 changes% - 13.48 2.18 3.26 1.92 1.39 1.01 0.58 0.27 0.20 0.12 0.08 0.05    3.8s
+neck2     m_s90l00  passes  8 cells 619->13888 changes% - 14.18 2.90 3.06 1.56 1.16 0.57 0.41 0.27    3.3s
+neck2     m_s50l05  passes 19 cells 619->10249 changes% - 14.18 2.30 2.92 1.32 0.95 0.96 0.41 0.28 0.21 0.20 0.11 0.11    6.7s
+neck2     g_071     passes  9 cells 1170->11966 (program start 619) changes% - 2.06 2.46 2.47 1.70 1.07 0.56 0.46 0.24 0.06    3.8s
+neck2     g_050     passes  6 cells 2330->10851 (program start 619) changes% - 1.79 2.76 1.28 1.13 0.92 0.31    2.8s

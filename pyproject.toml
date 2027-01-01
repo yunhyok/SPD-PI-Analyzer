@@ -29,3 +29,5 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 106
+# Research records under research/ are not product code (docs/method-research.md).
+extend-exclude = ["research"]

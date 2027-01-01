@@ -1,0 +1,23 @@
+# random and clustered patterns in a mirror-periodic square sample; unit = lattice pitch or mean spacing
+close pairs, web 0.2 r x           phi 0.1010 | exact 0.79183..0.79365 | area rule 0.8990 ( +13.4% G,  -11.8% R) | Maxwell Garnett 0.8166 ( +3.01% G,  -2.92% R) | 70 holes | 131018 vertices
+close pairs, web 0.2 r y           phi 0.1010 | exact 0.80806..0.80960 | area rule 0.8990 ( +11.2% G,  -10.0% R) | Maxwell Garnett 0.8166 ( +0.96% G,  -0.95% R) | 70 holes | 131018 vertices
+close pairs, web 0.2 r x           phi 0.1991 | exact 0.63898..0.64177 | area rule 0.8009 ( +25.1% G,  -20.0% R) | Maxwell Garnett 0.6680 ( +4.31% G,  -4.13% R) | 138 holes | 118151 vertices
+close pairs, web 0.2 r y           phi 0.1991 | exact 0.63783..0.64066 | area rule 0.8009 ( +25.3% G,  -20.2% R) | Maxwell Garnett 0.6680 ( +4.49% G,  -4.30% R) | 138 holes | 118151 vertices
+close pairs, web 0.2 r x           phi 0.2135 | exact 0.61697..0.61987 | area rule 0.7865 ( +27.2% G,  -21.4% R) | Maxwell Garnett 0.6481 ( +4.80% G,  -4.58% R) | 148 holes | 116604 vertices
+close pairs, web 0.2 r y           phi 0.2135 | exact 0.62116..0.62404 | area rule 0.7865 ( +26.3% G,  -20.8% R) | Maxwell Garnett 0.6481 ( +4.10% G,  -3.94% R) | 148 holes | 116604 vertices
+chessboard of 3x3 blocks r/p 0.36 x phi 0.2000 | exact 0.65482..0.65704 | area rule 0.8000 ( +22.0% G,  -18.0% R) | Maxwell Garnett 0.6667 ( +1.64% G,  -1.62% R) | 85 holes | 61619 vertices
+chessboard of 3x3 blocks r/p 0.36 y phi 0.2000 | exact 0.65482..0.65704 | area rule 0.8000 ( +22.0% G,  -18.0% R) | Maxwell Garnett 0.6667 ( +1.64% G,  -1.62% R) | 85 holes | 61619 vertices
+chessboard of 3x3 blocks r/p 0.25 x phi 0.1000 | exact 0.81630..0.81749 | area rule 0.9000 ( +10.2% G,   -9.2% R) | Maxwell Garnett 0.8182 ( +0.16% G,  -0.16% R) | 85 holes | 136238 vertices
+chessboard of 3x3 blocks r/p 0.25 y phi 0.1000 | exact 0.81630..0.81749 | area rule 0.9000 ( +10.2% G,   -9.2% R) | Maxwell Garnett 0.8182 ( +0.16% G,  -0.16% R) | 85 holes | 136238 vertices
+rows along x, pitch 1 x 3, r/p 0.36 x phi 0.1333 | exact 0.81110..0.81208 | area rule 0.8667 (  +6.8% G,   -6.4% R) | Maxwell Garnett 0.7647 ( -5.77% G,  +6.13% R) | 65 holes | 65846 vertices
+rows along x, pitch 1 x 3, r/p 0.36 y phi 0.1333 | exact 0.68265..0.68537 | area rule 0.8667 ( +26.7% G,  -21.1% R) | Maxwell Garnett 0.7647 (+11.80% G, -10.56% R) | 65 holes | 65846 vertices
+rows along x, pitch 1 x 3, r/p 0.45 x phi 0.2121 | exact 0.74162..0.74283 | area rule 0.7879 (  +6.2% G,   -5.8% R) | Maxwell Garnett 0.6501 (-12.41% G, +14.17% R) | 65 holes | 38145 vertices
+rows along x, pitch 1 x 3, r/p 0.45 y phi 0.2121 | exact 0.41233..0.41886 | area rule 0.7879 ( +89.6% G,  -47.3% R) | Maxwell Garnett 0.6501 (+56.42% G, -36.07% R) | 65 holes | 38145 vertices
+# summary: mean of x and y against the rules (isotropic part)
+  pairs    phi 0.1010 exact 0.8008 area 0.8990 ( +12.3%)  MG 0.8166 ( +1.97%)
+  pairs    phi 0.1991 exact 0.6398 area 0.8009 ( +25.2%)  MG 0.6680 ( +4.40%)
+  pairs    phi 0.2135 exact 0.6205 area 0.7865 ( +26.8%)  MG 0.6481 ( +4.45%)
+  blocks   phi 0.2000 exact 0.6559 area 0.8000 ( +22.0%)  MG 0.6667 ( +1.64%)
+  blocks   phi 0.1000 exact 0.8169 area 0.9000 ( +10.2%)  MG 0.8182 ( +0.16%)
+  rows     phi 0.1333 exact 0.7478 area 0.8667 ( +15.9%)  MG 0.7647 ( +2.26%)
+  rows     phi 0.2121 exact 0.5789 area 0.7879 ( +36.1%)  MG 0.6501 (+12.29%)

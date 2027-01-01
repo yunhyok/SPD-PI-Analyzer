@@ -1,0 +1,16 @@
+slots4    adaptive cells (8765, 5619)   1.4s V:0.721%@3 GND:0.025%@1 []
+slots4    fine     cells (14790, 5619)   2.6s V:0.462%@5 GND:0.025%@1 []
+slots4    both  p=0 cells   4,169+  4,542    0.5s last V:-@0 GND:-@0
+slots4    both  p=1 cells   5,199+  5,619    0.8s last V:2.840%@1 GND:0.025%@1
+slots4    both  p=2 cells   6,755+  7,084    1.2s last V:1.449%@2 GND:0.054%@2
+slots4    both  p=3 cells   8,765+  9,163    1.6s last V:0.721%@3 GND:0.041%@3
+slots4    both  p=4 cells  11,437+ 11,989    2.4s last V:0.424%@4 GND:0.059%@4
+slots4    both  p=5 cells  14,790+ 15,814    3.2s last V:0.462%@5 GND:0.036%@5
+slots4    both  p=6 cells  19,088+ 20,607    4.3s last V:0.457%@6 GND:0.044%@6
+slots4    both  p=7 cells  25,632+ 26,751    6.0s last V:0.504%@7 GND:0.058%@7
+slots4    both  p=8 cells  34,836+ 34,960    8.8s last V:0.290%@8 GND:0.028%@8
+slots4    rail  p=0 cells   4,169+ 20,607    1.5s last V:-@0 GND:0.044%@6
+slots4    rail  p=1 cells   5,199+ 20,607    1.7s last V:2.840%@1 GND:0.044%@6
+slots4    rail  p=2 cells   6,755+ 20,607    1.9s last V:1.449%@2 GND:0.044%@6
+slots4    rail  p=3 cells   8,765+ 20,607    2.3s last V:0.721%@3 GND:0.044%@6
+slots4    rail  p=4 cells  11,437+ 20,607    2.6s last V:0.424%@4 GND:0.044%@6

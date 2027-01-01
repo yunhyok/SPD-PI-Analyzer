@@ -1,0 +1,32 @@
+# random and clustered patterns in a mirror-periodic square sample; unit = lattice pitch or mean spacing
+random (RSA) #0 x                  phi 0.0505 | exact 0.89976..0.90051 | area rule 0.9495 (  +5.5% G,   -5.2% R) | Maxwell Garnett 0.9039 ( +0.42% G,  -0.41% R) | 35 holes | 137355 vertices
+random (RSA) #0 y                  phi 0.0505 | exact 0.90192..0.90263 | area rule 0.9495 (  +5.2% G,   -5.0% R) | Maxwell Garnett 0.9039 ( +0.18% G,  -0.18% R) | 35 holes | 137355 vertices
+random (RSA) #1 x                  phi 0.0505 | exact 0.90469..0.90536 | area rule 0.9495 (  +4.9% G,   -4.7% R) | Maxwell Garnett 0.9039 ( -0.13% G,  +0.13% R) | 35 holes | 137605 vertices
+random (RSA) #1 y                  phi 0.0505 | exact 0.89911..0.89985 | area rule 0.9495 (  +5.6% G,   -5.3% R) | Maxwell Garnett 0.9039 ( +0.49% G,  -0.49% R) | 35 holes | 137605 vertices
+random (RSA) #0 x                  phi 0.0995 | exact 0.81314..0.81445 | area rule 0.9005 ( +10.6% G,   -9.6% R) | Maxwell Garnett 0.8189 ( +0.63% G,  -0.63% R) | 69 holes | 131213 vertices
+random (RSA) #0 y                  phi 0.0995 | exact 0.81358..0.81490 | area rule 0.9005 ( +10.6% G,   -9.6% R) | Maxwell Garnett 0.8189 ( +0.58% G,  -0.57% R) | 69 holes | 131213 vertices
+random (RSA) #1 x                  phi 0.0995 | exact 0.80899..0.81038 | area rule 0.9005 ( +11.2% G,  -10.1% R) | Maxwell Garnett 0.8189 ( +1.14% G,  -1.13% R) | 69 holes | 131259 vertices
+random (RSA) #1 y                  phi 0.0995 | exact 0.81900..0.82023 | area rule 0.9005 (  +9.9% G,   -9.0% R) | Maxwell Garnett 0.8189 ( -0.08% G,  +0.08% R) | 69 holes | 131259 vertices
+random (RSA) #0 x                  phi 0.2005 | exact 0.64414..0.64662 | area rule 0.7995 ( +23.9% G,  -19.3% R) | Maxwell Garnett 0.6659 ( +3.19% G,  -3.09% R) | 139 holes | 118353 vertices
+random (RSA) #0 y                  phi 0.2005 | exact 0.65550..0.65779 | area rule 0.7995 ( +21.8% G,  -17.9% R) | Maxwell Garnett 0.6659 ( +1.42% G,  -1.40% R) | 139 holes | 118353 vertices
+random (RSA) #1 x                  phi 0.2005 | exact 0.65029..0.65269 | area rule 0.7995 ( +22.7% G,  -18.5% R) | Maxwell Garnett 0.6659 ( +2.22% G,  -2.17% R) | 139 holes | 118488 vertices
+random (RSA) #1 y                  phi 0.2005 | exact 0.64649..0.64896 | area rule 0.7995 ( +23.4% G,  -19.0% R) | Maxwell Garnett 0.6659 ( +2.81% G,  -2.74% R) | 139 holes | 118488 vertices
+random (RSA) #0 x                  phi 0.3001 | exact 0.51996..0.52303 | area rule 0.6999 ( +34.2% G,  -25.5% R) | Maxwell Garnett 0.5384 ( +3.24% G,  -3.14% R) | 208 holes | 105365 vertices
+random (RSA) #0 y                  phi 0.3001 | exact 0.51343..0.51659 | area rule 0.6999 ( +35.9% G,  -26.4% R) | Maxwell Garnett 0.5384 ( +4.54% G,  -4.34% R) | 208 holes | 105365 vertices
+random (RSA) #1 x                  phi 0.3001 | exact 0.51744..0.52057 | area rule 0.6999 ( +34.9% G,  -25.9% R) | Maxwell Garnett 0.5384 ( +3.74% G,  -3.60% R) | 208 holes | 105225 vertices
+random (RSA) #1 y                  phi 0.3001 | exact 0.51517..0.51835 | area rule 0.6999 ( +35.4% G,  -26.2% R) | Maxwell Garnett 0.5384 ( +4.19% G,  -4.02% R) | 208 holes | 105225 vertices
+random (RSA) #0 x                  phi 0.3996 | exact 0.40071..0.40449 | area rule 0.6004 ( +49.1% G,  -32.9% R) | Maxwell Garnett 0.4290 ( +6.55% G,  -6.15% R) | 277 holes | 92567 vertices
+random (RSA) #0 y                  phi 0.3996 | exact 0.39881..0.40262 | area rule 0.6004 ( +49.8% G,  -33.3% R) | Maxwell Garnett 0.4290 ( +7.06% G,  -6.59% R) | 277 holes | 92567 vertices
+random (RSA) #1 x                  phi 0.3996 | exact 0.39506..0.39893 | area rule 0.6004 ( +51.2% G,  -33.9% R) | Maxwell Garnett 0.4290 ( +8.06% G,  -7.46% R) | 277 holes | 92419 vertices
+random (RSA) #1 y                  phi 0.3996 | exact 0.40175..0.40554 | area rule 0.6004 ( +48.7% G,  -32.8% R) | Maxwell Garnett 0.4290 ( +6.28% G,  -5.91% R) | 277 holes | 92419 vertices
+# summary: mean of x and y against the rules (isotropic part)
+  rsa      phi 0.0505 exact 0.9012 area 0.9495 (  +5.4%)  MG 0.9039 ( +0.30%)
+  rsa      phi 0.0505 exact 0.9023 area 0.9495 (  +5.2%)  MG 0.9039 ( +0.18%)
+  rsa      phi 0.0995 exact 0.8140 area 0.9005 ( +10.6%)  MG 0.8189 ( +0.61%)
+  rsa      phi 0.0995 exact 0.8147 area 0.9005 ( +10.5%)  MG 0.8189 ( +0.53%)
+  rsa      phi 0.2005 exact 0.6510 area 0.7995 ( +22.8%)  MG 0.6659 ( +2.29%)
+  rsa      phi 0.2005 exact 0.6496 area 0.7995 ( +23.1%)  MG 0.6659 ( +2.52%)
+  rsa      phi 0.3001 exact 0.5183 area 0.6999 ( +35.1%)  MG 0.5384 ( +3.89%)
+  rsa      phi 0.3001 exact 0.5179 area 0.6999 ( +35.2%)  MG 0.5384 ( +3.96%)
+  rsa      phi 0.3996 exact 0.4017 area 0.6004 ( +49.5%)  MG 0.4290 ( +6.80%)
+  rsa      phi 0.3996 exact 0.4003 area 0.6004 ( +50.0%)  MG 0.4290 ( +7.16%)

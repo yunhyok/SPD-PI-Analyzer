@@ -1,0 +1,21 @@
+edge g=1.1                         dZ alone   -28.63 | error first   -4.26 | dipoles   +1.37
+edge g=1.25                        dZ alone   -23.00 | error first   -2.46 | dipoles   +1.05
+edge g=1.5                         dZ alone   -16.55 | error first   -1.13 | dipoles   +0.64
+edge g=2                           dZ alone    -9.61 | error first   -0.34 | dipoles   +0.25
+edge g=3                           dZ alone    -4.36 | error first   -0.06 | dipoles   +0.06
+edge g=5                           dZ alone    -1.58 | error first   -0.01 | dipoles   +0.01
+corner g=1.25                      dZ alone   -82.36 | error first  -32.23 | dipoles   +0.51
+corner g=1.5                       dZ alone   -62.40 | error first  -17.18 | dipoles   +0.12
+corner g=2                         dZ alone   -38.73 | error first   -6.03 | dipoles   +0.02
+corner g=3                         dZ alone   -18.61 | error first   -1.28 | dipoles   +0.01
+corner g=5                         dZ alone    -6.99 | error first   -0.17 | dipoles   +0.00
+pair d=2.5 at g=1.5 from an edge   dZ alone   -67.45 loop  -126.33 | error first alone   -7.01 loop  +19.16 | dipoles alone   +4.62 loop  +17.87
+pair d=2.5 at g=1.5 in a corner    dZ alone  -189.56 loop  -165.36 | error first alone  -26.79 loop   +0.40 | dipoles alone   +7.18 loop  +18.12
+pair d=3 at g=1.5 from an edge     dZ alone   -55.01 loop   -95.24 | error first alone   -6.88 loop   +6.82 | dipoles alone   +2.44 loop   +9.50
+pair d=3 at g=1.5 in a corner      dZ alone  -161.69 loop  -136.32 | error first alone  -28.42 loop  -11.01 | dipoles alone   +3.17 loop   +9.26
+pair d=4 at g=1.5 from an edge     dZ alone   -41.74 loop   -68.53 | error first alone   -4.99 loop   +0.54 | dipoles alone   +1.33 loop   +5.15
+pair d=4 at g=1.5 in a corner      dZ alone  -130.81 loop  -112.11 | error first alone  -25.67 loop  -16.46 | dipoles alone   +1.31 loop   +4.61
+
+real	0m57.556s
+user	0m30.980s
+sys	0m0.476s

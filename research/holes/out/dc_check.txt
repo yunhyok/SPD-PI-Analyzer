@@ -1,0 +1,7 @@
+program uniform  : R(1 kHz) = 7.6949 mOhm, cells (602, 602)
+program adaptive : R(1 kHz) = 7.8591 mOhm, cells (758, 731)
+program fine     : R(1 kHz) = 7.8591 mOhm, cells (758, 731)
+sheet 0.9579 mOhm/sq; power plane 2.6296 sq (22146 vertices), GND plane 2.5061 sq (25600); vias 2 x 0.0694 + 2 x 0.1342 mOhm; capacitor 0.001
+  P + G         : 5.3274 mOhm
+  2 P + G       : 7.8462 mOhm
+  2 P           : 5.4457 mOhm

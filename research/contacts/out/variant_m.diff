@@ -1,0 +1,25 @@
+20a21,24
+> MERGE = True      # research switch, candidate (m)
+> CAPACITY = False  # research switch: capacity radius for a group of two lands
+> 
+> 
+373a378,382
+>         if MERGE and graph.seeds is not None and len(pins) > 1:
+>             # candidate (m): lands whose circles overlap are one conductor, also when neither holds the other's pin
+>             for i, j in cKDTree(points[pins]).query_pairs(2 * float(np.max(lands))):
+>                 if np.hypot(*(points[pins[i]] - points[pins[j]])) < lands[i] + lands[j]:
+>                     graph.tie(int(ids[pins[i]]), int(ids[pins[j]]))
+389c398,408
+<                     lands[hub] = sqrt(sh.union_all(discs).area / pi)
+---
+>                     if CAPACITY and len(group) == 2:
+>                         a1, a2 = lands[group]
+>                         d = float(np.hypot(*(points[pins[group[0]]] - points[pins[group[1]]])))
+>                         if abs(a1 - a2) < d < a1 + a2:  # two arcs meeting at the angle t = s1 + s2: capacity pi c / (t sin(pi s1 / t))
+>                             s1 = np.arccos((d * d + a1 * a1 - a2 * a2) / (2 * d * a1))
+>                             s2 = np.arccos((d * d + a2 * a2 - a1 * a1) / (2 * d * a2))
+>                             lands[hub] = pi * a1 * np.sin(s1) / ((s1 + s2) * np.sin(pi * s1 / (s1 + s2)))
+>                         else:
+>                             lands[hub] = sqrt(sh.union_all(discs).area / pi)
+>                     else:
+>                         lands[hub] = sqrt(sh.union_all(discs).area / pi)

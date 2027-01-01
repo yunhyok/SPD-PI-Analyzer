@@ -1,0 +1,26 @@
+overlap: ports 4; reference R [mOhm] [ 8.421  8.756 10.275  8.727]  L [pH] [525.5 555.5 662.7 537.2]
+  ref 0.25               R %  +0.00  +0.00  +0.00  +0.00   L %  +0.00  +0.00  +0.00  +0.00  | cells 24335+23726 passes 0+0 (tolerance not reached) 3.1 s
+  a first mesh           R %  +0.14  +2.24  +0.23  +0.14   L %  +0.16  +2.44  +0.27  +0.17  | cells 606+598 passes 0+0 (tolerance not reached) 0.2 s
+  a adaptive             R %  +0.13  +2.18  +0.26  +0.08   L %  +0.15  +2.37  +0.29  +0.10  | cells 764+754 passes 1+1 0.2 s
+  a fine                 R %  +0.13  +2.18  +0.26  +0.08   L %  +0.15  +2.37  +0.29  +0.10  | cells 764+754 passes 1+1 0.3 s
+  m area first mesh      R %  +0.14  +0.52  +0.22  +0.13   L %  +0.16  +0.58  +0.25  +0.17  | cells 606+598 passes 0+0 (tolerance not reached) 0.2 s
+  m area adaptive        R %  +0.14  +0.51  +0.24  +0.07   L %  +0.15  +0.57  +0.27  +0.09  | cells 764+754 passes 1+1 0.3 s
+  m area fine            R %  +0.14  +0.51  +0.24  +0.07   L %  +0.15  +0.57  +0.27  +0.09  | cells 764+754 passes 1+1 0.3 s
+  m capacity first mesh  R %  +0.07  +0.52  +0.14  +0.13   L %  +0.09  +0.58  +0.18  +0.17  | cells 606+598 passes 0+0 (tolerance not reached) 0.2 s
+  m capacity adaptive    R %  +0.07  +0.51  +0.17  +0.07   L %  +0.08  +0.57  +0.19  +0.09  | cells 764+754 passes 1+1 0.3 s
+  m capacity fine        R %  +0.07  +0.51  +0.17  +0.07   L %  +0.08  +0.57  +0.19  +0.09  | cells 764+754 passes 1+1 0.2 s
+corner: ports 3; reference R [mOhm] [13.032  8.458 10.092]  L [pH] [856.2 531.  647.2]
+  ref 0.25               R %  +0.00  +0.00  +0.00   L %  +0.00  +0.00  +0.00  | cells 19175+21210 passes 0+0 (tolerance not reached) 2.0 s
+  a first mesh           R %  -1.04  +0.11  +0.08   L %  -1.09  +0.13  +0.09  | cells 598+598 passes 0+0 (tolerance not reached) 0.2 s
+  a adaptive             R %  +0.37  +0.10  +0.13   L %  +0.39  +0.13  +0.16  | cells 1004+759 passes 2+1 0.3 s
+  a fine                 R %  +0.96  +0.14  +0.11   L %  +1.01  +0.17  +0.13  | cells 2308+997 passes 5+2 0.7 s
+  m area first mesh      R %  -1.04  +0.11  +0.08   L %  -1.09  +0.13  +0.09  | cells 598+598 passes 0+0 (tolerance not reached) 0.2 s
+  m area adaptive        R %  +0.37  +0.10  +0.13   L %  +0.39  +0.13  +0.16  | cells 1004+759 passes 2+1 0.4 s
+  m area fine            R %  +0.96  +0.14  +0.11   L %  +1.01  +0.17  +0.13  | cells 2308+997 passes 5+2 0.7 s
+  m capacity first mesh  R %  -1.04  +0.11  +0.08   L %  -1.09  +0.13  +0.09  | cells 598+598 passes 0+0 (tolerance not reached) 0.2 s
+  m capacity adaptive    R %  +0.37  +0.10  +0.13   L %  +0.39  +0.13  +0.16  | cells 1004+759 passes 2+1 0.3 s
+  m capacity fine        R %  +0.96  +0.14  +0.11   L %  +1.01  +0.17  +0.13  | cells 2308+997 passes 5+2 0.6 s
+
+real	0m11.428s
+user	0m7.776s
+sys	0m0.346s

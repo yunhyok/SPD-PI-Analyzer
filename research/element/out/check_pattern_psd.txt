@@ -1,0 +1,8 @@
+200000 random triangles: smallest angle down to 0.0057 deg; obtuse share 0.97
+  lumped share 0.300: smallest eigenvalue / (A/3) over all triangles = -0.0499 (bound 1 - 1.5 (1 - alpha) = -0.0500); row sums differ from the lumped mass by 7.0e-17
+  lumped share 0.333: smallest eigenvalue / (A/3) over all triangles = +0.0001 (bound 1 - 1.5 (1 - alpha) = +0.0000); row sums differ from the lumped mass by 7.0e-17
+  lumped share 0.400: smallest eigenvalue / (A/3) over all triangles = +0.1001 (bound 1 - 1.5 (1 - alpha) = +0.1000); row sums differ from the lumped mass by 7.0e-17
+  lumped share 0.433: smallest eigenvalue / (A/3) over all triangles = +0.1496 (bound 1 - 1.5 (1 - alpha) = +0.1495); row sums differ from the lumped mass by 7.0e-17
+  lumped share 0.500: smallest eigenvalue / (A/3) over all triangles = +0.2501 (bound 1 - 1.5 (1 - alpha) = +0.2500); row sums differ from the lumped mass by 7.0e-17
+right isosceles triangle, 0.433: entry on the long edge 0.0 ; on a short edge / A: 0.070875 (expected (1 - 0.433) 1.5 / 12 = 0.070875 )
+equilateral triangle, 0.5: largest difference from the plain 50/50 blend 3.469446951953614e-18

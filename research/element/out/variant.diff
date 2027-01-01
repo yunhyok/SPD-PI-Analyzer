@@ -1,0 +1,176 @@
+--- /home/user/SPD-PI-Analyzer/pi_analyzer/mesh.py	2027-01-01 07:55:42.787595080 +0000
++++ variant/pi_analyzer/mesh.py	2027-01-01 15:14:47.759159271 +0000
+@@ -17,6 +17,18 @@
+ MU = 4e-7 * pi
+ EPS = 8.8541878128e-12
+ 
++# RESEARCH SWITCHES (track "element"); the defaults reproduce the repository.
++# LATTICE: "square" (repository) or "hex" (rows h*sqrt(3)/2 apart, every other row shifted by h/2).
++# MASS: part of the lumped mass in the plane capacitance; the rest is the consistent P1 mass, which
++#       adds the branches -(1 - MASS) * C' * area / 12 along the three edges of every triangle.
++# MODAL: "lumped" (repository) or "blend": standing waves and their charge shapes from the same mass.
++#        "pattern": as "lumped", and the coupling branches follow the pattern of the stiffness (expH.py).
++LATTICE = "square"
++MASS = 1.0
++MODAL = "lumped"
++# GRID_LIMIT: grid points that triangulate lays over one outline at most (repository: 30000).
++GRID_LIMIT = 30000
++
+ 
+ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
+     """Make a P1 mesh with a vertex at every distinct contact and seed, recovering all ring edges.
+@@ -25,11 +37,15 @@
+     and no grid point is left next to an edge.
+     """
+     xmin, ymin, xmax, ymax = polygon.bounds
+-    h = max(pitch, sqrt((xmax - xmin) * (ymax - ymin) / 30000), max(xmax - xmin, ymax - ymin) / 30000)
++    h = max(pitch, sqrt((xmax - xmin) * (ymax - ymin) / GRID_LIMIT), max(xmax - xmin, ymax - ymin) / GRID_LIMIT)
+     boundary = sh.get_rings(sh.segmentize(polygon, h))
+     xy, ring = sh.get_coordinates(boundary, return_index=True)
+     start = np.flatnonzero(np.diff(ring) == 0)
+-    x, y = np.meshgrid(np.arange(xmin + h / 2, xmax, h), np.arange(ymin + h / 2, ymax, h))
++    if LATTICE == "hex":
++        x, y = np.meshgrid(np.arange(xmin, xmax + h, h), np.arange(ymin + h * sqrt(3) / 4, ymax, h * sqrt(3) / 2))
++        x = x + np.where(np.arange(len(x)) % 2, 0.5 * h, 0.0)[:, None] - 0.25 * h
++    else:
++        x, y = np.meshgrid(np.arange(xmin + h / 2, xmax, h), np.arange(ymin + h / 2, ymax, h))
+     keep = sh.contains_xy(polygon, x, y)
+     interior = np.column_stack((x[keep], y[keep]))
+ 
+@@ -343,7 +359,8 @@
+         local = holes[sh.intersects_xy(poly, *holes[:, :2].T)] if len(holes) else holes
+         fraction = local_fill(points, faces, areas, local)
+         mass = np.bincount(faces.ravel(), np.repeat(areas * fraction / 3, 3), minlength=len(points))
+-        mass *= poly.area / mass.sum()
++        scale = poly.area / mass.sum()
++        mass *= scale
+         # P1 cotangent stiffness. A negative boundary weight is valid within its triangle.
+         corners = points[faces]
+         e = np.roll(corners, -1, axis=1) - corners
+@@ -410,15 +427,40 @@
+                 zip(ids, np.zeros(len(ids), int), sheet.capacitance * weight)
+             )
+             wavelength = 1 / (max_hz * sqrt(MU * EPS * layer.er))
+-            modal = _modes(points, mass, ia, ib, cot.ravel(), wavelength)
++            if MASS != 1.0:
++                coupling = (1 - MASS) * np.repeat(areas * fraction / 12, 3) * scale
++                ja, jb, shown = ia, ib, coupling
++                if MODAL == "pattern":
++                    # RESEARCH: share the same total between the edges of a triangle by cotangent weight, so that
++                    # an edge without stiffness (the long edge of a right triangle) gets no capacitance branch.
++                    side = np.roll(points[faces], -1, axis=1) - points[faces]
++                    share = np.maximum(-(side * np.roll(side, 1, axis=1)).sum(axis=2), 0.0)
++                    share[share < 1e-9 * share.max(axis=1, keepdims=True)] = 0.0
++                    shown = coupling * (3 * share / share.sum(axis=1, keepdims=True)).ravel()
++                    keep = shown != 0
++                    ja, jb, shown = ia[keep], ib[keep], shown[keep]
++                graph.edges["cap", sheet.loss].extend(
++                    zip(ids[ja], ids[jb], -sheet.capacitance / shape.area * shown)
++                )
++            if MASS != 1.0 and MODAL == "blend":
++                n = len(points)
++                off = sparse.coo_matrix((coupling, (ia, ib)), shape=(n, n)).tocsr()
++                off = off + off.T
++                blend = (sparse.diags(mass - np.asarray(off.sum(axis=1)).ravel()) + off).tocsc()
++                modal = _modes(points, mass, ia, ib, cot.ravel(), wavelength, blend)
++                # Charge of a standing wave per unit of its voltage, with the same mass as the capacitance.
++                shapes = blend @ modal[0]
++            else:
++                modal = _modes(points, mass, ia, ib, cot.ravel(), wavelength)
++                shapes = mass[:, None] * modal[0]
+             for other, cap, _, _ in sheet.returns:
+                 # Use the same orthogonal charge distributions on both faces of the dielectric.
+-                for mode, eigenvalue in zip(modal[0].T, modal[1]):
++                for column, eigenvalue in zip(shapes.T, modal[1]):
+                     magnetic = cap / sheet.capacitance * eigenvalue * poly.area / r
+                     graph.bridge(
+                         ("cap", sheet.loss),
+                         ids,
+-                        cap * weight * mode,
++                        cap * column / shape.area,
+                         sites=[(other, np.arange(len(points)), points)],
+                         total=cap * weight.sum(),
+                         sheet=(key, magnetic),
+@@ -438,4 +480,5 @@
+                 r,
+                 ell,
+                 skin,
++                shapes,
+             )
+--- /home/user/SPD-PI-Analyzer/pi_analyzer/fields.py	2027-01-01 05:31:04.139079196 +0000
++++ variant/pi_analyzer/fields.py	2027-01-01 13:17:25.954865998 +0000
+@@ -12,6 +12,10 @@
+ from scipy.spatial import cKDTree
+ 
+ 
++# RESEARCH: the repository keeps at most five standing waves.
++MODE_LIMIT = 5
++
++
+ @dataclass
+ class Modes:
+     keys: list
+@@ -37,17 +41,38 @@
+     return np.column_stack((x[used], y[used]))
+ 
+ 
+-def _modes(xy, mass, a, b, weights, wavelength):
+-    """K phi = lambda M phi with an open boundary, unit RMS and an explicit constant mode."""
++def _modes(xy, mass, a, b, weights, wavelength, blend=None):
++    """K phi = lambda M phi with an open boundary, unit RMS and an explicit constant mode.
++
++    RESEARCH: with `blend`, M is that sparse mass matrix instead of the lumped `mass`.
++    """
+     n = len(xy)
+     extent = np.max(np.ptp(xy, axis=0))
+-    count = min(n - 1, 5, 1 + int(5 * extent / wavelength))
++    count = min(n - 1, MODE_LIMIT, 1 + int(5 * extent / wavelength))
+     if count <= 1:
+         return np.ones((n, 1)), np.zeros(1)
+     adj = sparse.coo_matrix((weights, (a, b)), shape=(n, n)).tocsr()
+     adj = adj + adj.T
+     k = sparse.diags(np.asarray(adj.sum(axis=1)).ravel()) - adj
+     inv = sparse.diags(1 / np.sqrt(mass))
++    if blend is not None:
++        values, basis = eigsh(
++            k.tocsc(),
++            k=min(n - 1, count + 2),
++            M=blend,
++            sigma=-1 / extent**2,
++            v0=np.linspace(0.5, 1.5, n),
++            tol=1e-7,
++        )
++        while count < len(values) and values[count] < 1.02 * values[count - 1]:
++            count += 1
++        values, basis = values[:count], basis[:, :count]
++        values[0] = 0
++        if np.any(values[1:] <= 0):
++            raise ValueError("평면 모드 고유값 확인 필요")
++        basis = basis * sqrt(mass.sum())
++        basis[:, 0] = 1
++        return basis, values
+     values, basis = eigsh(
+         (inv @ k @ inv).tocsc(),
+         k=min(n - 1, count + 2),
+@@ -78,7 +103,7 @@
+             u[:] = u @ op
+ 
+ 
+-def attach(graph, name, sheet, poly, points, faces, areas, mass, ids, modal, r, ell, skin):
++def attach(graph, name, sheet, poly, points, faces, areas, mass, ids, modal, r, ell, skin, shapes=None):
+     zones = {}
+     for pair, (points_xy, cfrac, hfrac) in sheet.contacts.items():
+         pos = np.flatnonzero(sh.intersects_xy(poly, *points_xy.T))
+@@ -88,9 +113,10 @@
+         return
+     basis, values = modal
+     keys = []
+-    for mode in basis.T:
++    for index, mode in enumerate(basis.T):
+         key = (name, sheet.layer, len(graph.taps))
+-        graph.taps[key] = list(zip(ids, mass * mode / mass.sum()))
++        charge = mass * mode if shapes is None else shapes[:, index]
++        graph.taps[key] = list(zip(ids, charge / mass.sum()))
+         keys.append(key)
+     corners = points[faces]
+     ctr = corners.mean(axis=1)

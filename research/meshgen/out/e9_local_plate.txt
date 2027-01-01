@@ -1,0 +1,7 @@
+plate: E2 ref_tri Vp 35447 R 5.38447 mOhm
+  scale 0.3 fine 100 um within 1.0 mm of a contact, slope 0.25: Vp   6455 Vg   7189 R 5.38030 mOhm (-0.078 %) L1M -0.056 % L100M -0.058 % | 1.2 s
+  scale 0.3 fine 60 um within 1.0 mm of a contact, slope 0.25: Vp   8948 Vg   9820 R 5.38077 mOhm (-0.069 %) L1M -0.049 % L100M -0.051 % | 1.6 s
+  scale 0.3 fine 40 um within 1.0 mm of a contact, slope 0.25: Vp  13593 Vg  14271 R 5.38024 mOhm (-0.079 %) L1M -0.057 % L100M -0.059 % | 2.8 s
+  scale 0.3 fine 40 um within 2.0 mm of a contact, slope 0.15: Vp  37261 Vg  38185 R 5.38261 mOhm (-0.035 %) L1M -0.026 % L100M -0.026 % | 13.9 s
+  scale 0.16 fine 40 um within 2.0 mm of a contact, slope 0.15: Vp  46395 Vg  49043 R 5.38288 mOhm (-0.030 %) L1M -0.022 % L100M -0.023 % | 13.0 s
+  scale 0.3 fine 28 um within 1.2 mm of a contact, slope 0.2: Vp  28856 Vg  29601 R 5.38152 mOhm (-0.055 %) L1M -0.040 % L100M -0.042 % | 7.2 s

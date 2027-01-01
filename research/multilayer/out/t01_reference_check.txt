@@ -1,0 +1,12 @@
+series 1.2 s
+grid h = 201.51 um, 60702 dofs, 10.0 s
+grid h against series: |dZij|/sqrt(ZiiZjj) median 8.23e-07 P90 3.80e-05 max 1.05e-03
+   |Z11| relative: median 3.56e-07 max 9.43e-04 at 2.526e+09 Hz
+grid h/2: 241402 dofs, 14.8 s
+grid h/2 (self term corrected to the land) against series: median 2.92e-06 max 9.79e-05
+grid h against grid h/2 corrected: median 2.80e-06 max 2.49e-04
+C from Z11 at 100 kHz: grid 4.315951e-10 F, series 4.315954e-10 F, eps A / d 4.314228e-10 F
+   1.034e+07 Hz grid: L11 = 366.795 pH, R11 = 715.0786 mohm
+   1.034e+07 Hz series: L11 = 366.820 pH, R11 = 715.0787 mohm
+   2.900e+07 Hz grid: L11 = 174.015 pH, R11 = 257.0206 mohm
+   2.900e+07 Hz series: L11 = 174.014 pH, R11 = 257.0206 mohm

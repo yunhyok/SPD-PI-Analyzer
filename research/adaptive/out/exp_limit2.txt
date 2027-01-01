@@ -1,0 +1,30 @@
+slots4   limit4  ok     cells   8765+  5619 cpu    1.3s | passes/last change: V:3@0.72% GND:1@0.03%
+slots4   limit8  ok     cells   8765+  5619 cpu    1.3s | passes/last change: V:3@0.72% GND:1@0.03%
+slots4   fine    ok     cells  14790+  5619 cpu    2.6s | passes/last change: V:5@0.46% GND:1@0.03%
+slots4   limit4 against fine: |Zii| P90 difference 0.497 %  away 0.463 %  | cells ratio to limit4 1.00  cpu ratio 1.00
+slots4   limit8 against fine: |Zii| P90 difference 0.497 %  away 0.463 %  | cells ratio to limit4 1.00  cpu ratio 1.00
+slots4 exit 0
+cavity   limit4  ok     cells   4374+  4253 cpu    0.5s | passes/last change: P:1@0.20% GND:1@0.06%
+cavity   limit8  ok     cells   4374+  4253 cpu    0.5s | passes/last change: P:1@0.20% GND:1@0.06%
+cavity   fine    ok     cells   5782+  4253 cpu    0.7s | passes/last change: P:2@0.18% GND:1@0.06%
+cavity   limit4 against fine: |Zii| P90 difference 0.075 %  away 0.076 %  | cells ratio to limit4 1.00  cpu ratio 1.00
+cavity   limit8 against fine: |Zii| P90 difference 0.075 %  away 0.076 %  | cells ratio to limit4 1.00  cpu ratio 0.99
+cavity exit 0
+cavlow   limit4  ok     cells   4605+  4253 cpu    0.5s | passes/last change: P:1@0.30% GND:1@0.06%
+cavlow   limit8  ok     cells   4605+  4253 cpu    0.5s | passes/last change: P:1@0.30% GND:1@0.06%
+cavlow   fine    LIMIT  cells  22482+  4253 cpu    3.4s | passes/last change: P:6@0.34% GND:1@0.06%
+cavlow   limit4 against fine: |Zii| P90 difference 0.195 %  away 0.194 %  | cells ratio to limit4 1.00  cpu ratio 1.00
+cavlow   limit8 against fine: |Zii| P90 difference 0.195 %  away 0.194 %  | cells ratio to limit4 1.00  cpu ratio 0.99
+cavlow exit 0
+cav3     limit4  ok     cells  10678+  9791 cpu    1.2s | passes/last change: P:1@0.63% GND:1@0.06%
+cav3     limit8  ok     cells  10678+  9791 cpu    1.2s | passes/last change: P:1@0.63% GND:1@0.06%
+cav3     fine    LIMIT  cells  27588+  9791 cpu    4.3s | passes/last change: P:4@0.39% GND:1@0.06%
+cav3     limit4 against fine: |Zii| P90 difference 0.082 %  away 1.502 %  | cells ratio to limit4 1.00  cpu ratio 1.00
+cav3     limit8 against fine: |Zii| P90 difference 0.082 %  away 1.502 %  | cells ratio to limit4 1.00  cpu ratio 0.95
+cav3 exit 0
+big8     limit4  ok     cells   9606+ 10462 cpu    1.8s | passes/last change: V:1@0.40% GND:1@0.05%
+big8     limit8  ok     cells   9606+ 10462 cpu    1.9s | passes/last change: V:1@0.40% GND:1@0.05%
+big8     fine    ok     cells  13411+ 10462 cpu    2.6s | passes/last change: V:2@0.31% GND:1@0.05%
+big8     limit4 against fine: |Zii| P90 difference 0.063 %  away 0.168 %  | cells ratio to limit4 1.00  cpu ratio 1.00
+big8     limit8 against fine: |Zii| P90 difference 0.063 %  away 0.168 %  | cells ratio to limit4 1.00  cpu ratio 1.05
+big8 exit 0

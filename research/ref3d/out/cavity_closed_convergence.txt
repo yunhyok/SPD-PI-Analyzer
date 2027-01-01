@@ -1,0 +1,15 @@
+solve {'order': 1, 'dofs': 3478, 'seconds_per_solve': 0.0, 'sweep_check_max_rel': 2.730584627154902e-13, 'seconds': 1.8, 'peak_rss_gb': 0.19}
+order 1 plane h 1.5: dofs 3478 tets 2277  |Z| err median 2.72e-02 max 5.02e-01  complex err median 3.09e-02 max 5.48e-01
+  peak(1,0): FEM 2.5000 GHz |Z|=16.567   series 2.4950 GHz |Z|=16.594;  low-f C: FEM 212.988 pF series 212.999 pF
+solve {'order': 1, 'dofs': 9054, 'seconds_per_solve': 0.1, 'sweep_check_max_rel': 2.3104526283291607e-13, 'seconds': 3.2, 'peak_rss_gb': 0.24}
+order 1 plane h 0.75: dofs 9054 tets 6425  |Z| err median 1.33e-02 max 4.39e-01  complex err median 1.53e-02 max 4.81e-01
+  peak(1,0): FEM 2.4950 GHz |Z|=16.573   series 2.4950 GHz |Z|=16.594;  low-f C: FEM 212.989 pF series 212.999 pF
+solve {'order': 2, 'dofs': 11217, 'seconds_per_solve': 0.3, 'sweep_check_max_rel': 1.0406891446552877e-13, 'seconds': 4.8, 'peak_rss_gb': 0.33}
+order 2 plane h 3.0: dofs 11217 tets 1453  |Z| err median 2.47e-04 max 9.00e-03  complex err median 3.03e-04 max 1.03e-02
+  peak(1,0): FEM 2.4950 GHz |Z|=16.594   series 2.4950 GHz |Z|=16.594;  low-f C: FEM 212.999 pF series 212.999 pF
+solve {'order': 2, 'dofs': 46311, 'seconds_per_solve': 1.1, 'sweep_check_max_rel': 4.897469581361213e-13, 'seconds': 18.6, 'peak_rss_gb': 0.85}
+order 2 plane h 0.75: dofs 46311 tets 6425  |Z| err median 1.58e-04 max 7.55e-03  complex err median 1.75e-04 max 8.64e-03
+  peak(1,0): FEM 2.4950 GHz |Z|=16.594   series 2.4950 GHz |Z|=16.594;  low-f C: FEM 212.999 pF series 212.999 pF
+solve {'order': 3, 'dofs': 47776, 'seconds_per_solve': 2.6, 'sweep_check_max_rel': 4.696390746015702e-13, 'seconds': 36.6, 'peak_rss_gb': 1.21}
+order 3 plane h 1.5: dofs 47776 tets 2277  |Z| err median 5.96e-06 max 2.84e-04  complex err median 6.60e-06 max 3.25e-04
+  peak(1,0): FEM 2.4950 GHz |Z|=16.594   series 2.4950 GHz |Z|=16.594;  low-f C: FEM 212.999 pF series 212.999 pF

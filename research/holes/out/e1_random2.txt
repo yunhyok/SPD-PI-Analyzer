@@ -1,0 +1,26 @@
+# random and clustered patterns in a mirror-periodic square sample; unit = lattice pitch or mean spacing
+lattice r/p 0.36, 75% kept #0 x    phi 0.3041 | exact 0.52279..0.52557 | area rule 0.6959 ( +32.8% G,  -24.7% R) | Maxwell Garnett 0.5336 ( +1.80% G,  -1.76% R) | 130 holes | 54544 vertices
+lattice r/p 0.36, 75% kept #0 y    phi 0.3041 | exact 0.52164..0.52443 | area rule 0.6959 ( +33.0% G,  -24.8% R) | Maxwell Garnett 0.5336 ( +2.02% G,  -1.98% R) | 130 holes | 54544 vertices
+lattice r/p 0.36, 75% kept #1 x    phi 0.2868 | exact 0.53980..0.54257 | area rule 0.7132 ( +31.8% G,  -24.1% R) | Maxwell Garnett 0.5543 ( +2.42% G,  -2.36% R) | 121 holes | 55678 vertices
+lattice r/p 0.36, 75% kept #1 y    phi 0.2868 | exact 0.54413..0.54682 | area rule 0.7132 ( +30.8% G,  -23.5% R) | Maxwell Garnett 0.5543 ( +1.62% G,  -1.59% R) | 121 holes | 55678 vertices
+lattice r/p 0.36, 50% kept #0 x    phi 0.1889 | exact 0.67496..0.67705 | area rule 0.8111 ( +20.0% G,  -16.7% R) | Maxwell Garnett 0.6823 ( +0.93% G,  -0.92% R) | 79 holes | 62185 vertices
+lattice r/p 0.36, 50% kept #0 y    phi 0.1889 | exact 0.66975..0.67189 | area rule 0.8111 ( +20.9% G,  -17.3% R) | Maxwell Garnett 0.6823 ( +1.71% G,  -1.68% R) | 79 holes | 62185 vertices
+lattice r/p 0.36, 50% kept #1 x    phi 0.1826 | exact 0.67582..0.67799 | area rule 0.8174 ( +20.8% G,  -17.2% R) | Maxwell Garnett 0.6912 ( +2.11% G,  -2.06% R) | 82 holes | 62505 vertices
+lattice r/p 0.36, 50% kept #1 y    phi 0.1826 | exact 0.68118..0.68330 | area rule 0.8174 ( +19.8% G,  -16.5% R) | Maxwell Garnett 0.6912 ( +1.31% G,  -1.29% R) | 82 holes | 62505 vertices
+lattice r/p 0.36, 25% kept #0 x    phi 0.0847 | exact 0.83928..0.84041 | area rule 0.9153 (  +9.0% G,   -8.2% R) | Maxwell Garnett 0.8438 ( +0.47% G,  -0.47% R) | 38 holes | 69148 vertices
+lattice r/p 0.36, 25% kept #0 y    phi 0.0847 | exact 0.83976..0.84087 | area rule 0.9153 (  +8.9% G,   -8.2% R) | Maxwell Garnett 0.8438 ( +0.42% G,  -0.41% R) | 38 holes | 69148 vertices
+lattice r/p 0.36, 25% kept #1 x    phi 0.1146 | exact 0.78573..0.78721 | area rule 0.8854 ( +12.6% G,  -11.2% R) | Maxwell Garnett 0.7944 ( +1.01% G,  -1.00% R) | 47 holes | 67309 vertices
+lattice r/p 0.36, 25% kept #1 y    phi 0.1146 | exact 0.79190..0.79328 | area rule 0.8854 ( +11.7% G,  -10.5% R) | Maxwell Garnett 0.7944 ( +0.23% G,  -0.23% R) | 47 holes | 67309 vertices
+lattice r/p 0.25, 50% kept #0 x    phi 0.0868 | exact 0.83764..0.83871 | area rule 0.9132 (  +9.0% G,   -8.2% R) | Maxwell Garnett 0.8403 ( +0.25% G,  -0.25% R) | 77 holes | 137896 vertices
+lattice r/p 0.25, 50% kept #0 y    phi 0.0868 | exact 0.83941..0.84046 | area rule 0.9132 (  +8.7% G,   -8.0% R) | Maxwell Garnett 0.8403 ( +0.04% G,  -0.04% R) | 77 holes | 137896 vertices
+lattice r/p 0.25, 50% kept #1 x    phi 0.1052 | exact 0.80672..0.80799 | area rule 0.8948 ( +10.8% G,   -9.8% R) | Maxwell Garnett 0.8096 ( +0.28% G,  -0.28% R) | 88 holes | 135531 vertices
+lattice r/p 0.25, 50% kept #1 y    phi 0.1052 | exact 0.80914..0.81037 | area rule 0.8948 ( +10.5% G,   -9.5% R) | Maxwell Garnett 0.8096 ( -0.02% G,  +0.02% R) | 88 holes | 135531 vertices
+# summary: mean of x and y against the rules (isotropic part)
+  vacancy  phi 0.3041 exact 0.5236 area 0.6959 ( +32.9%)  MG 0.5336 ( +1.91%)
+  vacancy  phi 0.2868 exact 0.5433 area 0.7132 ( +31.3%)  MG 0.5543 ( +2.02%)
+  vacancy  phi 0.1889 exact 0.6734 area 0.8111 ( +20.5%)  MG 0.6823 ( +1.32%)
+  vacancy  phi 0.1826 exact 0.6796 area 0.8174 ( +20.3%)  MG 0.6912 ( +1.71%)
+  vacancy  phi 0.0847 exact 0.8401 area 0.9153 (  +9.0%)  MG 0.8438 ( +0.44%)
+  vacancy  phi 0.1146 exact 0.7895 area 0.8854 ( +12.1%)  MG 0.7944 ( +0.62%)
+  vacancy  phi 0.0868 exact 0.8391 area 0.9132 (  +8.8%)  MG 0.8403 ( +0.14%)
+  vacancy  phi 0.1052 exact 0.8086 area 0.8948 ( +10.7%)  MG 0.8096 ( +0.13%)

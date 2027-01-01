@@ -1,0 +1,28 @@
+== hex lattice, pitch 1.3423 mm = lambda(10 GHz)/11.2, 1649 nodes, 3146 triangles, loss fr4 (tand 0.02, d 0.1 mm); contact squares [0.1171 0.1145 0.1093]
+   40 cavity modes below 10 GHz; relative error of the discrete resonance frequencies [%]
+   mass          max|err|   mean err   err of the top mode   worst mode (m,n)   axis modes max   other modes max
+   lumped         0.9747    -0.4857    -0.9747              (8,0)  9.99 GHz      0.9747      0.9495
+   consistent     1.0110    +0.4845    +1.0110              (8,0)  9.99 GHz      1.0110      0.9434
+   50/50          0.0328    -0.0054    +0.0035              (0,5)  9.37 GHz      0.0328      0.0304
+   5/8 lumped     0.2624    -0.1264    -0.2438              (2,5)  9.70 GHz      0.2490      0.2624
+   lumped      log 0.1-10 GHz (201)       |Z| error %  self: median 0.084 P90 4.953 max 25.26   transfer: median 0.036 P90 8.104 max 67.71
+   lumped      linear 1-10 GHz (301)      |Z| error %  self: median 2.349 P90 10.828 max 25.76   transfer: median 4.068 P90 32.515 max 164.59
+   lumped      linear 5-10 GHz (subset)   |Z| error %  self: median 5.447 P90 12.950 max 25.76   transfer: median 11.185 P90 40.273 max 164.59
+   lumped      reciprocity 3.2e-15, smallest eigenvalue of Re Z 4.686e-03 ohm
+   consistent  log 0.1-10 GHz (201)       |Z| error %  self: median 0.041 P90 4.089 max 22.97   transfer: median 0.028 P90 9.186 max 155.37
+   consistent  linear 1-10 GHz (301)      |Z| error %  self: median 2.140 P90 10.471 max 37.66   transfer: median 4.105 P90 29.307 max 235.76
+   consistent  linear 5-10 GHz (subset)   |Z| error %  self: median 5.111 P90 14.887 max 37.66   transfer: median 12.991 P90 41.070 max 235.76
+   consistent  reciprocity 2.8e-15, smallest eigenvalue of Re Z 4.686e-03 ohm
+   50/50       log 0.1-10 GHz (201)       |Z| error %  self: median 0.026 P90 0.375 max 1.02   transfer: median 0.007 P90 0.537 max 6.48
+   50/50       linear 1-10 GHz (301)      |Z| error %  self: median 0.227 P90 0.663 max 1.24   transfer: median 0.251 P90 1.951 max 15.05
+   50/50       linear 5-10 GHz (subset)   |Z| error %  self: median 0.431 P90 0.788 max 1.24   transfer: median 0.657 P90 2.662 max 15.05
+   50/50       reciprocity 4.3e-15, smallest eigenvalue of Re Z 4.686e-03 ohm
+   5/8 lumped  log 0.1-10 GHz (201)       |Z| error %  self: median 0.040 P90 1.428 max 5.78   transfer: median 0.017 P90 2.474 max 26.29
+   5/8 lumped  linear 1-10 GHz (301)      |Z| error %  self: median 0.654 P90 3.132 max 7.39   transfer: median 1.031 P90 8.170 max 32.12
+   5/8 lumped  linear 5-10 GHz (subset)   |Z| error %  self: median 1.785 P90 3.743 max 7.39   transfer: median 3.056 P90 10.603 max 32.12
+   5/8 lumped  reciprocity 4.8e-15, smallest eigenvalue of Re Z 4.686e-03 ohm
+   35 s
+
+real	0m36.116s
+user	0m19.456s
+sys	0m3.858s

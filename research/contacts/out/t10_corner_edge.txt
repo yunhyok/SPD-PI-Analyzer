@@ -1,0 +1,105 @@
+== A. land in a right-angle corner, g radii from both edges (quarter disc). Z11 to the far arc
+corner g=1.25 (point sources + images: +0.0824 sq, residual 2e-14): reference 2.79800 sq
+    h=20a                      error -0.2787 sq =  -9.96 %   vertices    186   0.01 s
+    h=10a                      error -0.0338 sq =  -1.21 %   vertices    437   0.01 s
+    h=5a                       error +0.0500 sq =  +1.79 %   vertices   1413   0.02 s
+    h=2a                       error +0.0514 sq =  +1.84 %   vertices   8186   0.14 s
+    adaptive from 20a (4p)     error +0.0623 sq =  +2.23 %   vertices    386   0.04 s
+    adaptive from 10a (2p)     error +0.0370 sq =  +1.32 %   vertices    747   0.04 s
+    fine from 20a (6p)         error +0.0777 sq =  +2.78 %   vertices    577   0.07 s
+    fine from 10a (2p)         error +0.0370 sq =  +1.32 %   vertices    747   0.04 s
+corner g=1.5 (point sources + images: +0.0624 sq, residual 7e-15): reference 2.73090 sq
+    h=20a                      error -0.2158 sq =  -7.90 %   vertices    186   0.01 s
+    h=10a                      error -0.0077 sq =  -0.28 %   vertices    437   0.01 s
+    h=5a                       error +0.0260 sq =  +0.95 %   vertices   1413   0.02 s
+    h=2a                       error +0.0422 sq =  +1.54 %   vertices   8186   0.13 s
+    adaptive from 20a (3p)     error +0.0214 sq =  +0.78 %   vertices    317   0.03 s
+    adaptive from 10a (2p)     error +0.0244 sq =  +0.90 %   vertices    747   0.04 s
+    fine from 20a (6p)         error +0.0551 sq =  +2.02 %   vertices    571   0.07 s
+    fine from 10a (5p)         error +0.0557 sq =  +2.04 %   vertices   1627   0.12 s
+corner g=2 (point sources + images: +0.0387 sq, residual 9e-15): reference 2.61721 sq
+    h=20a                      error -0.1284 sq =  -4.91 %   vertices    186   0.01 s
+    h=10a                      error +0.0128 sq =  +0.49 %   vertices    437   0.01 s
+    h=5a                       error +0.0153 sq =  +0.58 %   vertices   1412   0.02 s
+    h=2a                       error +0.0294 sq =  +1.12 %   vertices   8187   0.13 s
+    adaptive from 20a (3p)     error +0.0156 sq =  +0.60 %   vertices    317   0.03 s
+    adaptive from 10a (1p)     error +0.0238 sq =  +0.91 %   vertices    559   0.02 s
+    fine from 20a (4p)         error +0.0241 sq =  +0.92 %   vertices    388   0.05 s
+    fine from 10a (5p)         error +0.0331 sq =  +1.26 %   vertices   1627   0.12 s
+corner g=3 (point sources + images: +0.0186 sq, residual 6e-15): reference 2.44374 sq
+    h=20a                      error -0.0392 sq =  -1.60 %   vertices    186   0.01 s
+    h=10a                      error -0.0059 sq =  -0.24 %   vertices    437   0.01 s
+    h=5a                       error +0.0028 sq =  +0.11 %   vertices   1412   0.02 s
+    h=2a                       error +0.0264 sq =  +1.08 %   vertices   8186   0.14 s
+    adaptive from 20a (2p)     error -0.0082 sq =  -0.34 %   vertices    264   0.03 s
+    adaptive from 10a (1p)     error -0.0007 sq =  -0.03 %   vertices    559   0.03 s
+    fine from 20a (5p)         error +0.0103 sq =  +0.42 %   vertices    464   0.06 s
+    fine from 10a (3p)         error +0.0121 sq =  +0.49 %   vertices    984   0.07 s
+corner g=5 (point sources + images: +0.0070 sq, residual 7e-15): reference 2.21146 sq
+    h=20a                      error -0.0041 sq =  -0.18 %   vertices    186   0.01 s
+    h=10a                      error -0.0082 sq =  -0.37 %   vertices    436   0.01 s
+    h=5a                       error +0.0034 sq =  +0.15 %   vertices   1413   0.02 s
+    h=2a                       error +0.0058 sq =  +0.26 %   vertices   8186   0.14 s
+    adaptive from 20a (1p)     error -0.0060 sq =  -0.27 %   vertices    223   0.01 s
+    adaptive from 10a (2p)     error +0.0074 sq =  +0.33 %   vertices    754   0.04 s
+    fine from 20a (1p)         error -0.0060 sq =  -0.27 %   vertices    223   0.02 s
+    fine from 10a (3p)         error +0.0132 sq =  +0.60 %   vertices    974   0.06 s
+== B. land g radii from a straight open edge (half disc). Z11 to the far arc
+edge g=0.5: reference 1.60188 sq
+    h=20a                      error -0.0033 sq =  -0.20 %   vertices    351   0.01 s
+    h=10a                      error -0.0043 sq =  -0.27 %   vertices    833   0.01 s
+    h=5a                       error -0.0044 sq =  -0.27 %   vertices   2745   0.04 s
+    h=2a                       error +0.0074 sq =  +0.46 %   vertices  16172   0.33 s
+    adaptive from 20a (1p)     error -0.0002 sq =  -0.01 %   vertices    413   0.02 s
+    adaptive from 10a (1p)     error -0.0010 sq =  -0.06 %   vertices   1054   0.04 s
+    fine from 20a (2p)         error -0.0004 sq =  -0.03 %   vertices    489   0.03 s
+    fine from 10a (2p)         error -0.0011 sq =  -0.07 %   vertices   1378   0.07 s
+edge g=1.0: reference 1.54142 sq
+    h=20a                      error +0.0017 sq =  +0.11 %   vertices    351   0.01 s
+    h=10a                      error +0.0004 sq =  +0.03 %   vertices    833   0.01 s
+    h=5a                       error +0.0005 sq =  +0.03 %   vertices   2745   0.05 s
+    h=2a                       error +0.0014 sq =  +0.09 %   vertices  16172   0.33 s
+    adaptive from 20a (1p)     error +0.0046 sq =  +0.30 %   vertices    412   0.02 s
+    adaptive from 10a (1p)     error +0.0035 sq =  +0.23 %   vertices   1054   0.04 s
+    fine from 20a (2p)         error +0.0044 sq =  +0.29 %   vertices    487   0.03 s
+    fine from 10a (2p)         error +0.0034 sq =  +0.22 %   vertices   1380   0.07 s
+edge g=1.25: reference 1.51632 sq
+    h=20a                      error +0.0013 sq =  +0.08 %   vertices    351   0.01 s
+    h=10a                      error +0.0006 sq =  +0.04 %   vertices    833   0.02 s
+    h=5a                       error +0.0002 sq =  +0.01 %   vertices   2745   0.05 s
+    h=2a                       error +0.0021 sq =  +0.14 %   vertices  16172   0.33 s
+    adaptive from 20a (1p)     error +0.0042 sq =  +0.27 %   vertices    412   0.02 s
+    adaptive from 10a (1p)     error +0.0022 sq =  +0.15 %   vertices   1060   0.04 s
+    fine from 20a (2p)         error +0.0039 sq =  +0.26 %   vertices    487   0.03 s
+    fine from 10a (1p)         error +0.0022 sq =  +0.15 %   vertices   1060   0.04 s
+edge g=1.5: reference 1.49375 sq
+    h=20a                      error +0.0008 sq =  +0.05 %   vertices    351   0.01 s
+    h=10a                      error +0.0002 sq =  +0.01 %   vertices    833   0.01 s
+    h=5a                       error +0.0001 sq =  +0.01 %   vertices   2744   0.04 s
+    h=2a                       error +0.0017 sq =  +0.11 %   vertices  16172   0.32 s
+    adaptive from 20a (1p)     error +0.0036 sq =  +0.24 %   vertices    412   0.02 s
+    adaptive from 10a (1p)     error +0.0018 sq =  +0.12 %   vertices   1059   0.04 s
+    fine from 20a (2p)         error +0.0034 sq =  +0.23 %   vertices    487   0.03 s
+    fine from 10a (1p)         error +0.0018 sq =  +0.12 %   vertices   1059   0.04 s
+edge g=2.0: reference 1.45491 sq
+    h=20a                      error +0.0002 sq =  +0.01 %   vertices    351   0.01 s
+    h=10a                      error -0.0003 sq =  -0.02 %   vertices    833   0.01 s
+    h=5a                       error -0.0004 sq =  -0.03 %   vertices   2744   0.04 s
+    h=2a                       error +0.0012 sq =  +0.08 %   vertices  16171   0.32 s
+    adaptive from 20a (1p)     error +0.0029 sq =  +0.20 %   vertices    412   0.02 s
+    adaptive from 10a (1p)     error +0.0013 sq =  +0.09 %   vertices   1059   0.04 s
+    fine from 20a (2p)         error +0.0027 sq =  +0.18 %   vertices    487   0.03 s
+    fine from 10a (1p)         error +0.0013 sq =  +0.09 %   vertices   1059   0.04 s
+edge g=3.0: reference 1.39563 sq
+    h=20a                      error -0.0000 sq =  -0.00 %   vertices    351   0.01 s
+    h=10a                      error -0.0005 sq =  -0.03 %   vertices    833   0.01 s
+    h=5a                       error -0.0003 sq =  -0.02 %   vertices   2744   0.04 s
+    h=2a                       error -0.0006 sq =  -0.04 %   vertices  16172   0.33 s
+    adaptive from 20a (1p)     error +0.0017 sq =  +0.12 %   vertices    412   0.02 s
+    adaptive from 10a (1p)     error +0.0011 sq =  +0.08 %   vertices   1059   0.04 s
+    fine from 20a (2p)         error +0.0013 sq =  +0.09 %   vertices    495   0.03 s
+    fine from 10a (1p)         error +0.0011 sq =  +0.08 %   vertices   1059   0.04 s
+
+real	0m5.578s
+user	0m5.473s
+sys	0m0.100s

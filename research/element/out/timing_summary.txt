@@ -1,0 +1,13 @@
+Back-to-back pipeline timings (CPU seconds of one process, all runs listed; 'best' = smallest)
+cavity  x0.4  fixed    lumped         unknowns  87607 cap branches   87607 | cpu  26.2  26.1 | best  26.1 s +0 % | Galerkin stamps 1.41 s
+cavity  x0.4  fixed    plain 0.55     unknowns  87607 cap branches  609631 | cpu  55.2  55.1 | best  55.1 s +111 % | Galerkin stamps 2.89 s
+cavity  x0.4  fixed    pattern 0.433  unknowns  87607 cap branches  438026 | cpu  28.9  31.8 | best  28.9 s +11 % | Galerkin stamps 2.57 s
+cavity  x1    fixed    lumped         unknowns  14314 cap branches   14311 | cpu   3.8   3.3   3.4 | best   3.3 s +0 % | Galerkin stamps 0.24 s
+cavity  x1    fixed    plain 0.55     unknowns  14314 cap branches   98719 | cpu   5.4   5.1   4.5 | best   4.5 s +36 % | Galerkin stamps 0.52 s
+cavity  x1    fixed    pattern 0.433  unknowns  14314 cap branches   71550 | cpu   4.4   3.6   4.2 | best   3.6 s +9 % | Galerkin stamps 0.45 s
+ell     x0.2  fixed    lumped         unknowns  60677 cap branches   60681 | cpu  14.5  19.7 | best  14.5 s +0 % | Galerkin stamps 0.15 s
+ell     x0.2  fixed    plain 0.55     unknowns  60677 cap branches  420726 | cpu  21.3  24.2 | best  21.3 s +47 % | Galerkin stamps 0.37 s
+ell     x0.2  fixed    pattern 0.433  unknowns  60677 cap branches  303368 | cpu  15.1  18.1 | best  15.1 s +4 % | Galerkin stamps 0.32 s
+ell     x1    adaptive lumped         unknowns   6602 cap branches    6606 | cpu   2.3   2.4   2.1 | best   2.1 s +0 % | Galerkin stamps 0.02 s
+ell     x1    adaptive plain 0.55     unknowns   6584 cap branches   45105 | cpu   2.9   2.9   2.6 | best   2.6 s +24 % | Galerkin stamps 0.04 s
+ell     x1    adaptive pattern 0.433  unknowns   6579 cap branches   34267 | cpu   2.7   3.2   2.3 | best   2.3 s +10 % | Galerkin stamps 0.03 s

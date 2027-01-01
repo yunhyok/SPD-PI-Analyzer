@@ -1,0 +1,16 @@
+[band] solid board: R(1 kHz) 6.5997 mOhm, Re Z(100 MHz) 20.749 mOhm, L(30 MHz) 659.36 pH, L(300 MHz) 739.92 pH, C(1 MHz) 242.37 pF, first open peak 1.9500 GHz 16.59 Ohm
+ratio to the solid board:                              R(1 kHz) ReZ(100M)  L(30M)  L(300M)   C(1M)   peak f  peak |Z| | peak f GHz | power triangles, cpu s
+  every hole cut (rings), adaptive  [2-D cut-out]     1.1994   1.1865   1.1638   1.1917   0.9374   0.7897   1.0908 | 1.5400     | 118575, 21.6
+  shipped (area rule, crowding, 32 cut)               1.1119   1.1954   1.1108   1.1128   0.9374   0.8590   1.0122 | 1.6750     | 5565, 0.5
+  shipped limit, Maxwell Garnett, no crowding         1.2078   1.1945   1.1698   1.1997   0.9374   0.7821   1.0942 | 1.5250     | 5582, 0.5
+  shipped limit, split s 1, h 1  [= line above]       1.2079   1.1946   1.1699   1.1998   0.9374   0.7821   1.0942 | 1.5250     | 5582, 0.5
+  shipped limit, split s 0.38, h 0.43  [one pair]     1.2078   1.0728   1.0796   1.0899   0.9374   0.8872   1.0457 | 1.7300     | 5650, 0.6
+  shipped limit, split s 0.61, h 0.90  [two pairs]    1.2076   1.1635   1.1123   1.1240   0.9374   0.8513   1.0092 | 1.6600     | 5617, 0.5
+  none cut, split s 0.38, h 0.43                      1.2060   1.0627   1.0717   1.0813   0.9374   0.8949   1.0220 | 1.7450     | 981, 0.2
+[band] solid board: R(1 kHz) 6.5997 mOhm, Re Z(100 MHz) 20.749 mOhm, L(30 MHz) 659.36 pH, L(300 MHz) 739.92 pH, C(1 MHz) 242.37 pF, first open peak 1.9500 GHz 16.59 Ohm
+ratio to the solid board:                              R(1 kHz) ReZ(100M)  L(30M)  L(300M)   C(1M)   peak f  peak |Z| | peak f GHz | power triangles, cpu s
+  shipped rule, local C by m 0.52                     1.1125   1.1957   1.1113   1.1125   0.9374   0.8795   1.0432 | 1.7150     | 5573, 0.5
+  shipped limit, split s 0.38, h 0.43, local C m 0.52  1.2085   1.0734   1.0804   1.0900   0.9374   0.9077   1.0806 | 1.7700     | 5598, 0.6
+  shipped limit, split s 0.38, h 0.43, local C m 0.39  1.2087   1.0736   1.0807   1.0901   0.9374   0.9128   1.0903 | 1.7800     | 5596, 0.9
+  shipped limit, split s 0.61, h 0.90, local C m 0.52  1.2084   1.1639   1.1130   1.1240   0.9374   0.8692   1.0447 | 1.6950     | 5609, 1.0
+  none cut, split s 0.38, h 0.43, local C m 0.52      1.2069   1.0635   1.0728   1.0821   0.9374   0.9154   1.0506 | 1.7850     | 979, 0.3

@@ -1,0 +1,2 @@
+GND 18 um: program 7.8591 mOhm | P + G = 5.3275 | 2 P + G = 7.8462 | P + G + G(pattern of P) = 7.8462
+GND 180 um: program 5.7847 mOhm | P + G = 3.2559 | 2 P + G = 5.7747 | P + G + G(pattern of P) = 3.5078

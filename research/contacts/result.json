@@ -1,0 +1,509 @@
+{
+ "track": "contacts",
+ "summary": "Keep the v0.4.0 contact rule as the default: an isolated land is within 0.00075 sq (0.08 %) for a mesh pitch of 0.7 to 20 land radii, a land at one straight edge within 0.0074 sq (0.46 %), and on the demo board it agrees with explicitly meshed lands to 0.03 % and with resolved lands to about 0.1 %. Its weak cases are a model bias that refinement does not remove: the rule converges to point sources plus one mirror image and lacks the polarisation of equipotential lands by their images and neighbours (converged: corner +0.4..+2.8 %, loop of a close pair +1..+28 %, lone land in a 5x5 array +1.5..+15 %, one pair inside a dense array up to +0.22 sq; on the first mesh corners and narrow copper are 1.6..13 % low instead). At port level on the synthetic boards this is 0.1..2.3 %. One small change is a confirmed improvement: merge lands whose circles overlap (unit level +0.048..+0.070 sq -> +0.005..+0.016 sq, spurious loop 0.12..0.49 sq -> 0; pipeline port error R +2.18 % -> +0.51 %, L +2.37 % -> +0.57 %, about 5 lines). Explicit rings without a rule are worse (first mesh 6.5..10 % low at port level); rings with wells() kept are the best variant in fine mode only (within 0.66 % R / 0.53 % L on five boards against 2.3 % / 2.4 % for v0.4.0) at 2 to 3 times the cells. A cluster rule with analytic polarisation reaches 0.003 sq at unit level against a reference confirmed by an independent P2 computation, and a stamp that can only add stiffness was demonstrated on 18 cases including dense arrays, but nothing of it runs in the pipeline. Not checked: any real board (none in the container), any paper in full text (WebFetch refused for scilit.com and arxiv.org), the cluster stamp on a floating sheet. Risk: every port-level number rests on a reference that shares the 2.5D model and the solver.",
+ "report": "Full report: research/contacts/REPORT.md (320 lines: current method with file:line, references and their cross-check, tables per weak case and candidate, realisation and definiteness, pipeline tables, refinement behaviour, frequency of weak cases, sources with verification level, verdicts, not done, commands).\n\nCondensed content.\n1. References. exact.py (mesh-free, equipotential discs, images + multipoles) was checked against a new independent P2 reference (fineref.py: scikit-fem P2 on graded Triangle meshes, research use only) in 35 quantities: largest difference 1.4e-5 sq (3.5e-5 sq for the closed form of a land crossing an edge). The capacity of two overlapping discs of unequal radii, cap = pi c / (t sin(pi s1 / t)), t = s1 + s2, is my derivation and agrees with the P2 reference to 5.1e-6 sq in five cases (a first version of the formula was wrong by 0.02..0.07 sq and is kept as a negative record).\n2. Current rule, unit level (errors in 1e-3 sq): isolated -0.75..+0.46; edge within 7.4; corner g = 1.25/1.5/2/3 radii: -279/-216/-128/-39 at pitch 20 a, +78/+55/+24/+10 after fine refinement, point-source limit +82/+62/+39/+19; pair loop d = 2.5/3/4/5: +291/+233/+154/+106 at 20 a, +63/+43/+25/+12 after fine, limit +71/+43/+22/+14; 5x5 array p/a = 3.2/4/6.5/10: lone land +112/+76/+30/+12 after fine, loop to the neighbour +64/+50/+16/+5, all lands together +3/+1/+1/0, worst loop of any two lands 218/141/55/23; copper 3/4/6 radii wide: -1211/-797/-414 at 20 a, +258/+189/+91 after 8 passes.\n3. Candidates: see the candidates list. Definiteness of a cluster stamp: split by diagonal dominance fails for dense arrays (t45); split by the smallest eigenvalue works for pairs, corners and p/a = 10 (rho <= 0.90) but not for p/a = 3.2 and 4 (rho 2.5..4.7) (t46); dK = (Z + N)^-1 - Z^-1 on the land vertices is positive semidefinite and exact in all 18 cases (t47), realised errors -0.49..+0.58 (alone) and -1.31..0.00 (loop).\n4. Pipeline (reference: resolved lands, shares model and solver): fine mode over five boards, v0.4.0 within 2.33 % (R) / 2.37 % (L), rings without rule within 1.07 % / 1.17 %, rings + wells() within 0.66 % / 0.53 %. Dense field board (8x8 vias at 3 radii): v0.4.0 first mesh -3.5 %, adaptive -1.3 %, fine +1.5 % (R); L -5.2 / -2.3 / +1.4 %. The earlier table for this board used an unconverged reference (scale 0.25 is 1.44 % / 1.92 % below the Aitken limit) and is corrected in t62.\n5. Refinement: a stopping test on the change between meshes certifies convergence to the point-source model; for boards with dense fields, corners or overlapping lands a tolerance tighter than about 1..2 % certifies nothing more unless the contact model changes.\n6. Frequency of weak cases: only synthetic boards could be classified (0 %, 10 %, 89.5 %, 0 % of contacts); real boards not measured.\n7. Side observation: during this run an untracked file docs/method-research.md appeared in <repo>; it is not from this track and was not touched.",
+ "current_method": [
+  {
+   "aspect": "land radius",
+   "code": "pi_analyzer/geometry.py:366-369 and 386; mesh.py planar uses graph.drills.get(node, 40e-6)",
+   "assessment": "Via end on a plane layer: max(barrel outer radius, pad half-size on that layer); plane crossed in between: barrel outer radius; other contacts 40 um. Whether a pad that is part of the plane copper is an equipotential beyond the barrel was not examined; pad 0.25 mm against barrel 0.125 mm is ln 2 / (2 pi) = 0.11 sq per land, larger than any residual measured here."
+  },
+  {
+   "aspect": "mesh around a land",
+   "code": "pi_analyzer/mesh.py:21-117 triangulate(..., clear = 1.25 * lands)",
+   "assessment": "The pin is a single vertex and no free vertex lies within 1.25 radii, so the land itself is never resolved; refinement cannot converge to the equipotential-disc value, only to the point-source value."
+  },
+  {
+   "aspect": "self term (wells)",
+   "code": "pi_analyzer/mesh.py:120-271 (image distance fit at line 166, rank-1 term and 0.9/W cap at lines 257-270)",
+   "assessment": "Three-ring patch, outer ring held at the logarithm plus ONE mirror image in the nearest edge. Measured: isolated land -0.75..+0.46e-3 sq for pitch 0.7..20 radii; straight edge within 7.4e-3 sq (0.46 %). Sound and more general than the fixed-constant Peaceman radius of MRST and OPM (source code read)."
+  },
+  {
+   "aspect": "corners and narrow copper",
+   "code": "pi_analyzer/mesh.py:120-271 (patch stops at the first ring touching another edge or land)",
+   "assessment": "Weak. Corner at 1.25/1.5/2/3 radii: -279/-216/-128/-39e-3 sq on a 20-radii mesh (-10..-1.6 %), +78/+55/+24/+10e-3 after fine refinement (+2.8..+0.4 %). Copper 3/4/6 radii wide: -12.8/-11.1/-8.4 % at 20 radii, +2.7/+2.6/+1.8 % after 8 passes."
+  },
+  {
+   "aspect": "neighbouring lands",
+   "code": "pi_analyzer/mesh.py:120-271 (per-land patch, no mutual term, no polarisation)",
+   "assessment": "Weak. Converged pair loop +63/+43/+25/+12e-3 sq at 2.5/3/4/5 radii (+28/+14/+5.9/+2.4 %); lone land in a 5x5 array +15/+10/+3.7/+1.5 % at pitch 3.2/4/6.5/10 radii; all lands of the array driven together within 1.2 % after the first mesh."
+  },
+  {
+   "aspect": "grouping of lands",
+   "code": "pi_analyzer/mesh.py:380-393",
+   "assessment": "Only lands that share a mesh vertex are merged (equal-area radius). Lands whose circles overlap while neither contains the other's pin stay separate: each +48..+66e-3 sq, spurious loop between them 0.46..0.48 sq at 20 radii and 0.12..0.22 sq after refinement; +2.18 % (R) / +2.37 % (L) on the affected port of the overlap board."
+  },
+  {
+   "aspect": "interaction with refinement",
+   "code": "pi_analyzer/mesh.py:198-199 and 402 (covered)",
+   "assessment": "Patch cells are exempt from the indicator, which is needed (a bare point source diverges under refinement) but means the refined result is the point-source limit. Dense field board: adaptive -1.3 % and fine +1.5 % (R) against resolved lands; the adaptive number is better only by cancellation."
+  },
+  {
+   "aspect": "uniform mode",
+   "code": "pi_analyzer/mesh.py:375-378",
+   "assessment": "v0.3.0 rule. Port level against resolved lands: -1.1..-3.8 % (corner board), -1.5..-11 % (neckvia), -3.0..-3.3 % R and -4.8..-5.1 % L (dense field). Worse than the adaptive rule on every board tried."
+  }
+ ],
+ "candidates": [
+  {
+   "id": "a-keep",
+   "name": "Keep the v0.4.0 rule unchanged (baseline, recommended default)",
+   "description": "wells(): three-ring patch per land, logarithm plus one mirror image with fitted image distance, series squares or rank-1 term. Verdict value no-improvement only means it is the baseline; it is the recommended default for isolated lands and lands at one straight edge, with the residuals listed under current_method.",
+   "references": [
+    {
+     "citation": "MRST core/utils/computeWellIndex.m (SINTEF, checkout fa4ff98)",
+     "where_opened": "<scratch>/literature/dl/gh/mrst/core/utils/computeWellIndex.m",
+     "level": "source code read",
+     "supports": "Production Peaceman model: re = 0.14 * sqrt(dx^2 + dy^2) form for two-point flux (0.198 d on a square cell), error raised when re < rw, nothing for off-centre wells, several wells or boundaries"
+    },
+    {
+     "citation": "OPM opm-common opm/input/eclipse/Schedule/Well/WellConnections.cpp (master)",
+     "where_opened": "research/contacts/dl/opm_WellConnections.cpp",
+     "level": "source code read",
+     "supports": "effectiveRadius with constant 0.28 and denominator log(r0 / min(rw, r0)) + skin: the logarithm is clamped at zero when the well is larger than the equivalent radius"
+    },
+    {
+     "citation": "Peaceman 1978, SPE J. 18(3) 183-194, doi 10.2118/6893-PA",
+     "where_opened": "web search result summaries",
+     "level": "abstract or bibliographic record only",
+     "supports": "equivalent radius of about 0.2 dx for a well centred in a square block"
+    }
+   ],
+   "difference_from_current": "None.",
+   "evidence": [
+    {
+     "measured": "isolated land and land at a straight edge, unit sheet, Z11 error",
+     "numbers": "isolated -0.75..+0.46e-3 sq (<= 0.08 %) for pitch/land 0.7..20; edge gap 0.5..3 radii within 7.4e-3 sq (0.46 %)",
+     "reference_used": "exact.py (closed forms; confirmed by the independent P2 reference fineref.py to 1.4e-5 sq)",
+     "script": "research/contacts/t00_sanity.py and t10_baseline.py",
+     "output": "research/contacts/out/t00_sanity.txt and out/t10_corner_edge.txt"
+    },
+    {
+     "measured": "weak cases after fine refinement (tolerance 0.005, 8 passes) from a 20-radii mesh",
+     "numbers": "corner 1.25/1.5/2/3 radii +78/+55/+24/+10e-3 sq; pair loop 2.5/3/4/5 radii +63/+43/+25/+12e-3 sq (+28/+14/+5.9/+2.4 %); 5x5 array lone land +112/+76/+30/+12e-3 sq at pitch 3.2/4/6.5/10 radii; these equal the point-source limit +82/+62/+39/+19, +71/+43/+22/+14, +115/+79/+32/+14",
+     "reference_used": "exact.py (independent of the candidate)",
+     "script": "research/contacts/t10_baseline.py and t40_array.py",
+     "output": "research/contacts/out/t10_corner_edge.txt, out/t10_pair_overlap.txt, out/t40_array_5.txt, out/t40_array_5_b.txt"
+    },
+    {
+     "measured": "port R and L on five synthetic boards and the demo board, fine mode",
+     "numbers": "within 2.33 % (R) and 2.37 % (L); dense field board first mesh -3.5 %, adaptive -1.3 %, fine +1.5 % (R), L -5.2/-2.3/+1.4 %; demo board within 0.03 % of explicit lands",
+     "reference_used": "api.analyze with every land resolved by 48 tied vertices per ring, wells() off (shares the 2.5D model and the solver); dense field against the Aitken limit of three reference scales",
+     "script": "research/contacts/t60_pipeline.py, t62_field03_fix.py, t64_real_board.py",
+     "output": "research/contacts/out/t60_corner.txt, out/t60_neckvia.txt, out/t60_overlap.txt, out/t60_row3.txt, out/t62_field03_corrected.txt, out/t64_demo.txt"
+    }
+   ],
+   "expected_benefit": "No change, no risk; the documented residuals of docs/adaptive-mesh.md section 09 stay and should be extended by the coarse-mesh sign change in corners and narrow copper and by the array numbers.",
+   "cost_and_risk": "None. The bias in dense fields, corners and close pairs stays (0.1..2.3 % at port level on the synthetic boards).",
+   "decisive_experiment": "Run t70_stats.py and t64_real_board.py on the real boards: share of contacts with spacing below 5 radii, and per port the difference between v0.4.0 fine and rings + wells() fine. If the median is below 0.5 % and no port above 2 %, nothing beyond candidate m is needed.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "m",
+   "name": "Merge lands whose circles overlap into one land",
+   "description": "Tie the pins of two lands when their centre distance is below the sum of their radii, then let the existing grouping give the group one radius: the equal-area radius already in the code, or for a group of two the closed-form capacity radius pi c / (t sin(pi s1 / t)).",
+   "references": [
+    {
+     "citation": "No published source; the capacity formula is my derivation (Moebius map to a wedge, power map to a half plane)",
+     "where_opened": "research/contacts/t06_union_unequal.py",
+     "level": "not verified (memory) in the literature; verified numerically in this session",
+     "supports": "capacity radius of the union of two overlapping discs, equal or unequal radii"
+    }
+   ],
+   "difference_from_current": "mesh.planar merges only lands that share a mesh vertex (mesh.py:380-393). The candidate adds about 5 lines before that grouping (diff in out/variant_m.diff); the capacity radius is an optional 8 more lines.",
+   "evidence": [
+    {
+     "measured": "unit sheet, two lands at 1.2..1.95 radii, Z of the pair and the loop between the two lands",
+     "numbers": "v0.4.0: +48..+70e-3 sq and a spurious loop of up to 488e-3 sq; merged with capacity radius -0.2..-0.5e-3 sq, merged with equal-area radius +5.3..+16.2e-3 sq, loop 0 in both",
+     "reference_used": "closed-form capacity of the union, itself confirmed by the independent P2 reference to 2.4e-6 sq (equal radii) and 5.1e-6 sq (unequal radii)",
+     "script": "research/contacts/t50_strip_overlap.py, t05_check_exact.py, t06_union_unequal.py",
+     "output": "research/contacts/out/t50_strip_overlap.txt, out/t05_check_exact.txt, out/t06_union_unequal.txt"
+    },
+    {
+     "measured": "api.analyze on the overlap board (port 2: three lands 1.5 radii apart) and on the corner board as control",
+     "numbers": "port 2 R +2.18 % -> +0.51 %, L +2.37 % -> +0.57 % on the first mesh, adaptive and fine alike; ports 1 and 3 +0.13 -> +0.07 % and +0.26 -> +0.17 % with the capacity radius; corner board identical in every printed digit",
+     "reference_used": "resolved lands (48 vertices per ring, wells() off, scale 0.25); shares the 2.5D model and the solver",
+     "script": "research/contacts/t63_merge.py (package copy variant_m)",
+     "output": "research/contacts/out/t63_merge.txt and out/variant_m.diff"
+    }
+   ],
+   "expected_benefit": "Removes the largest documented residual (overlapping lands, loop R 27 % high in docs section 09) and the 2.2..2.4 % port error it causes; no effect on boards without overlapping lands.",
+   "cost_and_risk": "About 5 lines, one KD-tree pair query per sheet. Merging shorts the two via nodes on that sheet, which is what overlapping copper lands do physically. For three or more lands in a row the equal-area radius leaves +0.5 % (measured). How often lands overlap on real boards is not measured.",
+   "decisive_experiment": "Count overlapping land pairs on the real boards with t70_stats.py (spacing below 2 radii); if any exist, compare the affected ports before and after against resolved lands.",
+   "verdict": "confirmed-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "b1",
+   "name": "Explicit lands: ring of n tied vertices on the land circle, no rule",
+   "description": "Each land is meshed as a ring of n = 6, 8 or 12 vertices tied to the pin, optionally with one or two graded rings outside; wells() is switched off.",
+   "references": [
+    {
+     "citation": "DuMux dumux/multidomain/embedded/couplingmanager1d3d_surface.hh (master)",
+     "where_opened": "research/contacts/dl/dumux_couplingmanager1d3d_surface.hh",
+     "level": "source code read",
+     "supports": "an existing code resolves a cylinder source by point sources on its surface (the same idea in 3D); nothing about accuracy"
+    }
+   ],
+   "difference_from_current": "Adds 5..12 vertices per land (7..24 with one graded ring, 13..36 with two) and removes the analytic self term.",
+   "evidence": [
+    {
+     "measured": "unit sheet, first mesh at 20 radii and after fine refinement",
+     "numbers": "corner -452..-305e-3 sq and lone land of a pair -209..-224e-3 sq on the first mesh; -6..+16e-3 sq after fine refinement; spurious loop of overlapping lands exactly 0; strips after 8 passes +0.4/+5.2/+0.4/-5.7e-3 sq",
+     "reference_used": "exact.py (independent of the candidate)",
+     "script": "research/contacts/t20_rings.py and t50_strip_overlap.py",
+     "output": "research/contacts/out/t20_corner_edge.txt, out/t20_pair.txt, out/t20_overlap.txt, out/t50_strip_overlap.txt"
+    },
+    {
+     "measured": "port R and L on five synthetic boards, n = 8",
+     "numbers": "first mesh R -6.5..-10.1 %, L -8.1..-12 %; fine mode within 1.07 % (R) / 1.17 % (L); dense field: adaptive -0.7 % with the tolerance not reached, fine +0.33 % with 9394+4694 cells against 3091+955 for v0.4.0 fine",
+     "reference_used": "resolved lands (shares model and solver, and is the fine limit of this very construction, so it measures convergence rather than model truth)",
+     "script": "research/contacts/t60_pipeline.py and t62_field03_fix.py",
+     "output": "research/contacts/out/t60_*.txt and out/t62_field03_corrected.txt"
+    }
+   ],
+   "expected_benefit": "Converges to the equipotential-disc value under refinement, including overlapping lands and arrays.",
+   "cost_and_risk": "Worse than the current rule until about 7 passes; 3 times the cells; a P1 mesh between tied rings overestimates conductance, so every coarse result is low.",
+   "decisive_experiment": "None needed as a replacement of the rule; it is dominated by b2 on every mesh.",
+   "verdict": "worse",
+   "confidence": "high"
+  },
+  {
+   "id": "b2",
+   "name": "Explicit ring of 8 tied vertices with wells() kept on top",
+   "description": "As b1, but wells() still supplies the self term of the tied set. A second graded ring was also tried.",
+   "references": [
+    {
+     "citation": "No published source used for this combination",
+     "where_opened": "-",
+     "level": "not verified (memory)",
+     "supports": "nothing; the candidate is a combination of the repository rule with explicit lands"
+    }
+   ],
+   "difference_from_current": "+8 vertices per land; the rule acts on the tied ring instead of a single vertex.",
+   "evidence": [
+    {
+     "measured": "unit sheet: corner, pair, 5x5 arrays",
+     "numbers": "corner -375..-104e-3 sq at 20 radii, -47..-13 adaptive, -43..+1 fine; pair loop at 2.5 radii +68/+47/+31/+0.8 at 20/10/5/2 radii, +10/+6 adaptive/fine; array pitch 3.2 radii lone land -54..-16 on first meshes, -3.3/+0.4 adaptive/fine, worst loop 87..42 then 4.0/6.9 (v0.4.0: 214..220); pitch 4: -4.2/-1.1 and 8.7/2.2; a second graded ring is not better (-23, 45..49)",
+     "reference_used": "exact.py (independent of the candidate)",
+     "script": "research/contacts/t20_rings.py and t40_array.py",
+     "output": "research/contacts/out/t20_corner_edge.txt, out/t20_pair.txt, out/t40_array_5.txt, out/t40_array_5_b.txt"
+    },
+    {
+     "measured": "port R and L on five synthetic boards",
+     "numbers": "fine mode within 0.66 % (R) / 0.53 % (L) against 2.33 % / 2.37 % for v0.4.0; first mesh -3.5 % (corner port), -2.9..-3.7 % (neckvia), -5.1 % (dense field) against -1.0, -7.4/-0.5, -3.5 % for v0.4.0; adaptive on the dense field -2.6 % against -1.3 %; cells 8647+2570 against 3091+955",
+     "reference_used": "resolved lands (shares model and solver, and the equipotential-ring construction)",
+     "script": "research/contacts/t60_pipeline.py and t62_field03_fix.py",
+     "output": "research/contacts/out/t60_*.txt and out/t62_field03_corrected.txt"
+    }
+   ],
+   "expected_benefit": "In fine mode the port error of the weak cases drops from up to 2.3 % to below 0.7 %, and refinement converges to the right model.",
+   "cost_and_risk": "Worse than the current rule on the first mesh and in adaptive mode on dense fields; 2 to 3 times the cells; wells() is switched off for crowded wide lands in this variant, which is where its first-mesh error comes from and would need work.",
+   "decisive_experiment": "Real boards with t64_real_board.py: if v0.4.0 fine and b2 fine differ by more than 1 % on several ports, b2 as the fine-mode contact model is worth implementing; otherwise not.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "c1",
+   "name": "Per-land self term from the full local model (all images, polarisation by the land's own images)",
+   "description": "Keep the per-land patch but hold its outer ring at the analytic field of the land with all mirror images and the multipoles they induce. Closed-form equivalent for a right-angle corner: three images plus the self-consistent dipole solve (c5).",
+   "references": [
+    {
+     "citation": "No published source; method of images and first-order polarisation dZ = -2 pi a^2 |E|^2 derived here",
+     "where_opened": "research/contacts/t81_dipole_images.py",
+     "level": "not verified (memory) in the literature; verified numerically in this session",
+     "supports": "closed-form correction for a land in a corner"
+    }
+   ],
+   "difference_from_current": "Three images instead of one in a corner, plus the polarisation term; no mutual terms between lands.",
+   "evidence": [
+    {
+     "measured": "unit sheet, land in a right-angle corner at 1.25..3 radii, and pair",
+     "numbers": "corner -0.9..+3.2e-3 sq on all meshes (one value +10.5), adaptive +6.2, fine +0.6, against -279..+78 for v0.4.0; lone land of a pair -0.4..+1.5 but the pair loop is not fixed (+232/+101/+34/+1.6 at 20/10/5/2 radii)",
+     "reference_used": "exact.py; the local model of the candidate uses the same analytic machinery, so the corner agreement was also checked against the independent P2 reference (corner values agree to 5.3e-6 sq)",
+     "script": "research/contacts/t30_cluster.py and t05_check_exact.py",
+     "output": "research/contacts/out/t30_corner_edge.txt, out/t30_pair_row.txt, out/t05_check_exact.txt"
+    },
+    {
+     "measured": "closed-form dipole model with three images against the exact polarisation in a corner",
+     "numbers": "error +0.51/+0.12/+0.02/+0.01e-3 sq at 1.25/1.5/2/3 radii where the point model is off by 82/62/39/19; rank-1 realisation stays within the 0.9 cap (rho 0.55..0.90 at 5 and 2 radii pitch)",
+     "reference_used": "exact.solve minus exact.points_only in the quarter plane",
+     "script": "research/contacts/t81_dipole_images.py and t46_split.py",
+     "output": "research/contacts/out/t81_dipole_images.txt and out/t46_split.txt"
+    }
+   ],
+   "expected_benefit": "Corner lands: first-mesh error -10..-1.6 % and converged error +2.8..+0.4 % both go below 0.15 %.",
+   "cost_and_risk": "Images exist only for straight edges and right-angle corners; arbitrary outlines need a rule for which edges count. Does nothing for neighbouring lands. Frequency of corner lands on real boards unknown.",
+   "decisive_experiment": "t70_stats.py on real boards: share of contacts with copper share below 0.35 within 3 radii (corner or narrow copper). If it is not negligible, implement the three-image case in wells() and repeat t10 corner and the corner board.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "c2",
+   "name": "Joint patch with mutual logarithmic terms (point sources and point images)",
+   "description": "One patch around a cluster of lands, outer ring held at the sum of the logarithms of all lands and all their images; a small dense correction per cluster.",
+   "references": [
+    {
+     "citation": "Peaceman 1990, SPE Reservoir Engineering 5(2) 227-232, doi 10.2118/16976-PA",
+     "where_opened": "web search result summaries",
+     "level": "abstract or bibliographic record only",
+     "supports": "that off-centre wells and several wells in one block have been treated in the well-model literature; formulas not seen"
+    }
+   ],
+   "difference_from_current": "Mutual terms and all images, but still point sources.",
+   "evidence": [
+    {
+     "measured": "unit sheet: corner, pair, edge, 5x5 arrays on meshes of 20/10/5/2 radii and under refinement",
+     "numbers": "identical on every mesh and equal to the point-source limit: corner +81/+61/+38/+18e-3 sq, pair loop +71/+43/+22/+14, array pitch 3.2 lone land +115 and worst loop 221; at a straight edge +23/+9.5 (gap 1.25/2), worse there than v0.4.0 (within 7.4)",
+     "reference_used": "exact.py (independent of the candidate)",
+     "script": "research/contacts/t30_cluster.py and t40_array.py",
+     "output": "research/contacts/out/t30_corner_edge.txt, out/t30_pair_row.txt, out/t40_array_5_b.txt"
+    }
+   ],
+   "expected_benefit": "Mesh independence from the first mesh (no -10 % in corners, no +291 on a coarse pair); no gain in the converged value.",
+   "cost_and_risk": "Dense correction per cluster; loses the fitted image distance that makes v0.4.0 good at straight edges; the converged bias stays.",
+   "decisive_experiment": "None on its own; it is the mesh part of c4.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "c4",
+   "name": "Cluster rule with analytic polarisation (c3/c4/c5) and a stamp that only adds stiffness",
+   "description": "c2 for the mesh part plus the polarisation matrix of the cluster: by multipoles (c3 in the patch, c4 as an additive analytic matrix) or by closed-form dipoles including images (c5). Realisation: dZ = P + N with N the negative eigen-part; P as a series multiport; dK = (Z + N)^-1 - Z^-1 on the land vertices, which is positive semidefinite whenever Z + N is positive definite.",
+   "references": [
+    {
+     "citation": "Gjerde, Kumar, Nordbotten, Wohlmuth 2019, ESAIM M2AN 53(5) 1715-1739, doi 10.1051/m2an/2019027",
+     "where_opened": "web search result summaries",
+     "level": "abstract or bibliographic record only",
+     "supports": "the general idea of splitting off an explicit singular part and solving a regular remainder; not the polarisation terms, not the stamp"
+    },
+    {
+     "citation": "Wu, Shiue, Guo, Lin, Wu 2008, IEEE Trans. Adv. Packag. 31(2) 303-310, doi 10.1109/TADVP.2008.920326",
+     "where_opened": "web search result summaries",
+     "level": "abstract or bibliographic record only",
+     "supports": "a plane-pair circuit model with an analytic source-port correction exists in the packaging literature; details not seen"
+    }
+   ],
+   "difference_from_current": "Mutual terms, all images and the polarisation of every land; a dense block per cluster in the stiffness and a dense series multiport; needs the mesh's own impedance matrix of the land vertices (one factorisation of the unit Laplacian, one solve per land).",
+   "evidence": [
+    {
+     "measured": "unit sheet, c4: corner, pairs, 5x5 arrays at pitch 3.2/4/6.5/10 radii on meshes of 20..2 radii and under refinement",
+     "numbers": "all of lone land, loop, common and worst loop within 0.9/1.0/1.7/2.6e-3 sq (v0.4.0: lone land +112/+76/+30/+12, worst loop 218/141/55/23); c3 is as good for lone land and loop (<= 2.9) but its worst loop grows to 75 on the 2-radii mesh",
+     "reference_used": "exact.py; the analytic part of the candidate uses the same multipole machinery, so exact.py was confirmed by the independent P2 reference on arrays at pitch 3.2 and 4 (five quantities each, within 1.4e-5 sq)",
+     "script": "research/contacts/t40_array.py, t30_cluster.py, t05_check_exact.py",
+     "output": "research/contacts/out/t40_array_5.txt, out/t40_array_5_b.txt, out/t30_pair_row.txt, out/t05_check_exact.txt"
+    },
+    {
+     "measured": "c5: closed-form dipoles (with images) against the exact polarisation matrix, no mesh",
+     "numbers": "error of lone land / loop: pairs at 2.5/3/4 radii +3.1/+1.2/+0.3 and +10.4/+3.6/+0.9e-3 sq; arrays 5x5 and 9x9 at pitch 3.2/4/6.5/10: +4.0/+1.7/+0.25/+0.05 and +5.9/+2.5/+0.4/+0.07; corner <= 0.51; pair at an edge or in a corner +1.3..+7.2 and +4.6..+18.1",
+     "reference_used": "exact.solve minus exact.points_only",
+     "script": "research/contacts/t80_dipole_formula.py and t81_dipole_images.py",
+     "output": "research/contacts/out/t80_dipole_formula.txt and out/t81_dipole_images.txt"
+    },
+    {
+     "measured": "definiteness of three realisations on 18 cases (pairs, corner, arrays at pitch 3.2/4/10, meshes of 20/5/2 radii)",
+     "numbers": "split by diagonal dominance: not definite for arrays at pitch 4; split by smallest eigenvalue: rho 0..0.90 for pairs, corner and pitch 10, rho 2.5..4.7 (not definite) for pitch 3.2 and 4; dK = (Z+N)^-1 - Z^-1: lambda_min(Z+N) +0.059..+2.7, lambda_min(dK) >= 0 in all 18, realised impedance equal to Z + dZ to 4e-12, realised errors -0.49..+0.58 (lone land) and -1.31..0.00 (loop)",
+     "reference_used": "algebraic identity checked numerically; realised values against exact.solve",
+     "script": "research/contacts/t45_stamp.py, t46_split.py, t47_psd_stamp.py",
+     "output": "research/contacts/out/t45_stamp.txt, out/t46_split.txt, out/t47_psd_stamp.txt"
+    },
+    {
+     "measured": "cost",
+     "numbers": "v0.4.0 wells() 0.05..0.2 ms per land; c4 75..170 ms per 25 lands and 4.4..4.9 s per 100 lands; closed-form dipoles 13 ms (100 lands), 0.68 s (400), 10.4 s (1024) without cutting clusters",
+     "reference_used": "single timings on a shared machine, one thread",
+     "script": "research/contacts/t90_timing.py",
+     "output": "research/contacts/out/t90_timing.txt"
+    }
+   ],
+   "expected_benefit": "Removes the model bias of all weak cases at unit level (from up to 0.22 sq to below 0.003 sq) on any mesh; at port level that is the 1..2.3 % seen on the synthetic boards in fine mode.",
+   "cost_and_risk": "Not implemented in the pipeline. Dense blocks per cluster (clusters must be cut by distance, untested); the datum of Z on a floating sheet needs an internal node or the patch ring (untested); Z + N positive definite is checked per case, not proven; the multipole version is too slow beyond about 50 lands, the dipole version needs truncation; pairs closer than 3 radii keep +0.004..+0.018 sq with dipoles only.",
+   "decisive_experiment": "Implement c2 + closed-form dipoles + the dK stamp in a copy of mesh.planar with clusters of at most about 30 lands; require (1) the dense field board within 0.3 % of the Aitken reference on the first mesh, (2) no change on the demo board beyond 0.05 %, (3) Cholesky of the DC system succeeds on every board of the test suite. Do this only if the real-board check shows the bias matters.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "c7",
+   "name": "Dipole polarisability as a rank-2 stiffness term per land",
+   "description": "Add c B^T B per land with B the discrete gradient at the land and c = 2 pi a^2 / (1 - f): a perfectly conducting inclusion to first order. Positive semidefinite by construction.",
+   "references": [
+    {
+     "citation": "No published source used",
+     "where_opened": "-",
+     "level": "not verified (memory)",
+     "supports": "nothing; first-order polarisability of a conducting disc in a sheet derived here"
+    }
+   ],
+   "difference_from_current": "One local PSD term per land on top of wells(); the neighbours act through the mesh field.",
+   "evidence": [
+    {
+     "measured": "unit sheet: isolated land, corner, pair, 5x5 arrays",
+     "numbers": "arrays pitch 3.2: lone land +2..+20e-3 sq on the meshes and -6/-9 after refinement (v0.4.0 +77..+115), worst loop 154..49 then 43/39 (v0.4.0 214..220); pitch 6.5: worst loop 72..21 then 17/12 (v0.4.0 52..80); but the worst error of an isolated land rises from 0.78 to 4.61, corner -302..-47 and -31..+5 after fine, pair loop at 2.5 radii +84/+50/+17",
+     "reference_used": "exact.py (independent of the candidate)",
+     "script": "research/contacts/t35_dipole.py and t40_array.py",
+     "output": "research/contacts/out/t35_dipole.txt, out/t40_array_5.txt, out/t40_array_5_b.txt"
+    }
+   ],
+   "expected_benefit": "Cuts the array bias by a factor 3 to 10 with a local, always definite term.",
+   "cost_and_risk": "Makes the good case (isolated land) six times worse and is mesh dependent, because a coarse mesh does not carry the near field of close neighbours.",
+   "decisive_experiment": "None proposed; c4 does the same analytically without the mesh dependence.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "d1",
+   "name": "Fixed-constant Peaceman radius as in MRST / OPM",
+   "description": "Equivalent radius from a constant times the cell size (0.14 sqrt(dx^2 + dy^2) in MRST for two-point flux, 0.28 form in OPM), well index 2 pi / ln(re/rw).",
+   "references": [
+    {
+     "citation": "MRST core/utils/computeWellIndex.m (SINTEF, checkout fa4ff98)",
+     "where_opened": "<scratch>/literature/dl/gh/mrst/core/utils/computeWellIndex.m",
+     "level": "source code read",
+     "supports": "formula, constants, and the error raised when re < rw"
+    },
+    {
+     "citation": "OPM opm-common WellConnections.cpp (master)",
+     "where_opened": "research/contacts/dl/opm_WellConnections.cpp",
+     "level": "source code read",
+     "supports": "formula with 0.28 and the clamp log(r0 / min(rw, r0))"
+    }
+   ],
+   "difference_from_current": "The repository computes the equivalent radius numerically on the actual triangle stencil, adds one image and handles a land larger than the equivalent radius with a rank-1 term; the production codes use a constant for a regular grid and refuse or clamp that case.",
+   "evidence": [
+    {
+     "measured": "v0.4.0 on an isolated land over the range where a constant-radius model cannot work (land larger than the equivalent radius, pitch below about 5 radii)",
+     "numbers": "-0.75..+0.46e-3 sq for pitch/land 0.7..20; an earlier experiment measured the equivalent radius of the repository mesh as 0.150..0.195 of the pitch, so a single constant would be off by up to ln(0.195/0.150)/(2 pi) = 0.042 sq. The MRST / OPM formulas themselves were not run.",
+     "reference_used": "closed form for a disc in a disc",
+     "script": "research/contacts/t00_sanity.py; <scratch>/literature/exp_a_req.py (earlier experiment, output read only)",
+     "output": "research/contacts/out/t00_sanity.txt; <scratch>/literature/exp_a_req.out"
+    }
+   ],
+   "expected_benefit": "None.",
+   "cost_and_risk": "Would lose accuracy on the irregular mesh and the fine-mesh case.",
+   "decisive_experiment": "None needed.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "d2",
+   "name": "Singularity subtraction (explicit logarithm plus a regular remainder)",
+   "description": "Write the potential as the sum of the logarithms of all contacts plus a harmonic remainder with Neumann data on the copper edges; only the right-hand side and the read-out change.",
+   "references": [
+    {
+     "citation": "Gjerde, Kumar, Nordbotten, Wohlmuth 2019, ESAIM M2AN 53(5) 1715-1739, doi 10.1051/m2an/2019027",
+     "where_opened": "web search result summaries",
+     "level": "abstract or bibliographic record only",
+     "supports": "splitting restores optimal convergence on uniform meshes for 3D line sources"
+    },
+    {
+     "citation": "Ding, Jeannin 2001, Computational Geosciences 5(2) 93-119",
+     "where_opened": "web search result summaries",
+     "level": "abstract or bibliographic record only",
+     "supports": "a singularity treatment for near-well flow exists; details not seen"
+    },
+    {
+     "citation": "Koeppl, Wohlmuth 2014, SIAM J. Numer. Anal. 52(4) 1753-1769, doi 10.1137/130927619",
+     "where_opened": "web search result summaries",
+     "level": "abstract or bibliographic record only",
+     "supports": "away from a Dirac source the plain FE solution converges quasi-optimally on quasi-uniform meshes, which is why only the self value needs an analytic term"
+    }
+   ],
+   "difference_from_current": "No patch and no images; the matrix is untouched. It does not fit a circuit graph whose sheet is a resistor network, because the correction lives in the right-hand side and in the read-out of the terminal potentials.",
+   "evidence": [
+    {
+     "measured": "not run; the value it would converge to is the point-source limit measured for c2",
+     "numbers": "point-source limit error: corner +82/+62/+39/+19e-3 sq, pair loop +71/+43/+22/+14, array pitch 3.2 lone land +115",
+     "reference_used": "exact.points_only against exact.solve",
+     "script": "research/contacts/t10_baseline.py and t40_array.py (the point-limit columns)",
+     "output": "research/contacts/out/t10_corner_edge.txt and out/t40_array_5_b.txt"
+    }
+   ],
+   "expected_benefit": "At best the same as c2 (mesh independence), without the polarisation.",
+   "cost_and_risk": "Architecture mismatch; boundary integrals of every contact over every edge.",
+   "decisive_experiment": "Not proposed.",
+   "verdict": "unknown",
+   "confidence": "low"
+  }
+ ],
+ "negative_results": [
+  "Refinement does not remove the weak-case errors of the current rule: the lone-land error in arrays is +111..+115e-3 sq at pitch 3.2 radii on meshes of 5 and 2 radii, after adaptive and after fine refinement alike, equal to the point-source limit (+115).",
+  "More point images or mutual logarithmic terms alone (c2) do not improve the converged value; at a straight edge they are worse than the current fitted image (+23/+9.5e-3 sq against within 7.4).",
+  "A per-land self term cannot fix pairs or arrays: the mutual polarisation term is as large as the self term (5x5 array at pitch 4 radii: lone land -78.6, loop -48.9e-3 sq).",
+  "The first-order polarisation formula is not enough in arrays and corners: error -12..-39e-3 sq for arrays at pitch up to 4 radii, -32 for a corner at 1.25 radii; the self-consistent dipole solve is needed.",
+  "Explicit rings without a rule are 6.5..10.1 % low (R) and 8.1..12 % low (L) on the first mesh on all five boards.",
+  "A second graded ring around an explicit land does not help (array pitch 3.2 radii: lone land -23e-3 sq after refinement against -3.3/+0.4 with one ring of 8).",
+  "Two ways of stamping a cluster correction lose positive definiteness for dense arrays: split by diagonal dominance (min eigenvalue of B down to -14) and split by the smallest eigenvalue (rho 2.5..4.7 against a limit of 1).",
+  "The dipole stiffness term (c7) makes the isolated land six times worse (0.78 -> 4.61e-3 sq).",
+  "The earlier pipeline table for the dense field board was wrong in sign of the conclusion: against the unconverged reference (scale 0.25) adaptive looked right (+0.16 %) and fine wrong (+3.0 %); against the Aitken limit adaptive is -1.3 % and fine +1.5 %.",
+  "My first capacity formula for unequal overlapping discs (without the sine factor) was wrong by 0.02..0.07 sq; my first reference check selected rim facets with 0.98 R and was off by 4.4e-4 sq on corner cases. Both are kept as outputs.",
+  "The production well models read (MRST, OPM) contain nothing for boundaries, off-centre wells or neighbouring wells; there is nothing in them to adopt."
+ ],
+ "open_questions": [
+  "How common are the weak cases on real boards (share of contacts with same-sheet neighbours within 5 radii, overlapping lands, corner lands)? Not measurable here; scripts t70_stats.py and t64_real_board.py are prepared for the offline verification.",
+  "Which radius is the equipotential of a via on a plane: the barrel or the pad half-size the repository uses for via ends (geometry.py:366-369)? Pad 0.25 mm against barrel 0.125 mm is 0.11 sq per land, more than any residual studied here.",
+  "Should same-net vias that carry no port current still polarise (equipotential barrel)? The current rule gives them no effect on the sheet; in a dense field this is the whole +1.5 % of the dense field board.",
+  "Datum of the PSD cluster stamp on a floating sheet: internal node or weighted outer ring of the patch; how much accuracy the local version loses against the global Z used in t47.",
+  "How far can clusters be cut by distance before the array numbers degrade (the closed form restricted to near lands exists in t80 but was not evaluated for this).",
+  "Does the solver path of the pipeline tolerate a dense positive semidefinite block and a series multiport per cluster in all backends (CPU, GPU, GND reduction)? Not examined.",
+  "Is a tolerance-based stop at representative frequencies meaningful below about 1..2 % while the contact model converges to point sources? The numbers here say no for boards with dense fields."
+ ],
+ "artifacts": [
+  "research/contacts/REPORT.md",
+  "research/contacts/exact.py",
+  "research/contacts/fineref.py",
+  "research/contacts/harness.py",
+  "research/contacts/cluster.py",
+  "research/contacts/vh.py",
+  "research/contacts/t05_check_exact.py",
+  "research/contacts/t06_union_unequal.py",
+  "research/contacts/t10_baseline.py",
+  "research/contacts/t20_rings.py",
+  "research/contacts/t30_cluster.py",
+  "research/contacts/t35_dipole.py",
+  "research/contacts/t40_array.py",
+  "research/contacts/t45_stamp.py",
+  "research/contacts/t46_split.py",
+  "research/contacts/t47_psd_stamp.py",
+  "research/contacts/t50_strip_overlap.py",
+  "research/contacts/t60_pipeline.py",
+  "research/contacts/t60_pipeline_lib.py",
+  "research/contacts/t61_ref.py",
+  "research/contacts/t62_field03_fix.py",
+  "research/contacts/t63_merge.py",
+  "research/contacts/t64_real_board.py",
+  "research/contacts/t70_stats.py",
+  "research/contacts/t80_dipole_formula.py",
+  "research/contacts/t81_dipole_images.py",
+  "research/contacts/t90_timing.py",
+  "research/contacts/variant_m/pi_analyzer/mesh.py",
+  "research/contacts/out/variant_m.diff",
+  "research/contacts/out/t05_check_exact.txt",
+  "research/contacts/out/t06_union_unequal.txt",
+  "research/contacts/out/t10_corner_edge.txt",
+  "research/contacts/out/t10_pair_overlap.txt",
+  "research/contacts/out/t40_array_5.txt",
+  "research/contacts/out/t40_array_5_b.txt",
+  "research/contacts/out/t46_split.txt",
+  "research/contacts/out/t47_psd_stamp.txt",
+  "research/contacts/out/t62_field03_corrected.txt",
+  "research/contacts/out/t63_merge.txt",
+  "research/contacts/out/t64_demo.txt",
+  "research/contacts/out/t70_stats.txt",
+  "research/contacts/out/t81_dipole_images.txt",
+  "research/contacts/out/t90_timing.txt",
+  "research/contacts/dl/opm_WellConnections.cpp",
+  "research/contacts/dl/dumux_couplingmanager1d3d_kernel.hh"
+ ],
+ "not_done": [
+  "No paper was read in full text: WebFetch was refused for scilit.com and arxiv.org (hosts outside the session's allowed network domains; they would have to be allowed in the session's network settings). Peaceman 1978 and 1990, Scott 1973, Apel et al. 2011, Koeppl and Wohlmuth 2014, Gjerde et al. 2019, Ding and Jeannin 2001, Wu et al. 2008, Rimolo-Donadio et al. 2009 and Techentin et al. 1999 are at the level of search-result summaries only; the barrel-radius dependence of the physics-based via model and the port-size term of the cavity model are not verified.",
+  "The two-disc formula acosh(d/2a)/pi was not found in a textbook source; it is verified numerically only (two independent methods).",
+  "No real board: the frequency of weak cases on a dense board is not measured. The scripts live in the scratchpad and would have to be moved into the repository first. Not yet verified.",
+  "The cluster rule (c4/c5) and its PSD stamp are not implemented in the pipeline; not tested on a floating sheet, with clusters cut by distance, under refinement, or in the GND reduction.",
+  "Arrays at pitch 2.5 radii and at overlapping pitch (1.6) were not run; arrays larger than 5x5 only for the closed form (9x9).",
+  "Rings with n = 6 and 12 were run at unit level only, not in the pipeline; the antigrid board was not run in the pipeline; rings + wells() was not tuned for the first mesh.",
+  "Candidate m was run in the pipeline on two boards only (overlap, corner); the full test suite of the repository was not run against the variant.",
+  "Earlier experiments: <scratch>/main/contact/*.py were listed but not read; of <scratch>/core-review-mesh/out_contact_*.log only the first lines were read.",
+  "The MRST and OPM formulas were read, not run against the repository mesh.",
+  "Timings are single runs on a shared machine."
+ ]
+}

@@ -1,0 +1,12 @@
+mesh {'tets': 6828, 'vertices': 1396, 'mesh_seconds': 3.0, 'atoms': 4, 'solids': 6, 'materials': ['air', 'fr4', 'fr4_port0'], 'boundaries': ['default', 'outer', 'pec'], 'grading_used': 0.8, 'h': {'air': 5.0, 'plane': 1.5, 'rim': 0.5, 'via': 0.1, 'port': 0.15, 'grading': 0.8, 'skin': 0.0, 'closeedge': 0.0, 'curv': 0.5}, 'stretch': 5.0} materials ['air', 'fr4', 'fr4_port0'] boundaries ['default', 'outer', 'pec']
+  sweep: 3 snapshots, basis 6, worst residual 1.62e+00 at 5.4750 GHz
+  sweep: 4 snapshots, basis 8, worst residual 4.60e+00 at 10.2250 GHz
+  sweep: 5 snapshots, basis 10, worst residual 2.28e+00 at 9.2000 GHz
+  sweep: 6 snapshots, basis 12, worst residual 1.52e-01 at 10.7250 GHz
+  sweep: 7 snapshots, basis 14, worst residual 7.04e-02 at 10.6750 GHz
+  sweep: 8 snapshots, basis 16, worst residual 1.11e-02 at 0.2679 GHz
+  sweep: 9 snapshots, basis 18, worst residual 2.52e-02 at 0.1027 GHz
+  sweep: 10 snapshots, basis 20, worst residual 1.49e-02 at 3.4965 GHz
+  sweep: 11 snapshots, basis 22, worst residual 2.24e-03 at 8.5196 GHz
+solve {'order': 2, 'dofs': 62754, 'seconds_per_solve': 18.3, 'sweep_check_max_rel': 5.850554209746461e-08, 'seconds': 245.8, 'peak_rss_gb': 1.71}
+DONE cavity_small kappa {'kappa': 0.02225}: tets 6828 dofs 62754 snapshots 11 s/solve 18.3 rss 1.71 GB total 246 s check 5.9e-08 C(50MHz) 203.8562 pF

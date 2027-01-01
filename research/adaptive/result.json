@@ -1,0 +1,1082 @@
+{
+ "track": "adaptive",
+ "summary": "The owner's proposal (refine step by step at a few representative frequencies, compare with the previous coarser mesh, start the full sweep once the difference is inside a tolerance) is what v0.4.0 already does, in reduce.refined with adapt.settled for the power sheets and in ground.build for GND. So the question of this track was where that method is weak and whether any variant is measurably better. Everything was measured on synthetic boards (18 for the whole program, 16 at rail level) against much finer meshes of the same model and code, plus a mesh-independent series for three plain cavities and exact eigenfrequencies of a rectangle. No real board and no commercial result was available, so nothing here validates the model itself.\n\nFindings. (1) The change between two meshes is not an error bound: the remaining error is a median 1.25 times (P90 3.8) the change away from resonance extrema and 6.5 times (P90 19) for the band maximum; change divided by mesh growth is a fair estimate away from resonances (median 0.42, P90 1.2). (2) The blind spot is the phase error of the lumped-mass P1 element: resonances sit 0.037 (k h)^2 too low (0.12 to 0.14 % at lambda/36), which is 1 to 3 % in |Z| on resonance flanks; local passes do not reduce it, so the change stays small while the error stays. An a priori estimate from pitch and response slope, combined as max(change/growth, estimate), is exceeded by the measured error at the probes in 11 % of 76 cases and never by more than a factor 2, against 38 % and a factor 6.2 without it. (3) The one confirmed improvement: pass limit 8 instead of 4 in the 2 % mode. In the shipped program with only that number changed, all 18 boards settle instead of 7; worst self-|Z| P90 4.19 to 1.72 %, worst error away from resonances 8.43 to 3.31 %, at 2.16 instead of 1.82 times the start triangles (worst 4.15) and 34 % more CPU over the 18 small boards; boards that settled before are identical, five mid-size boards are unaffected; cost on a large board that needs more than four passes was not measured. (4) The GND loop stops after one pass on 13 of 18 boards in the 0.5 % mode; as many GND passes as power passes halves the median P90 error (0.38 to 0.20 %) for 1.24 times the CPU, but 5 of 18 boards get worse and the gain is of the size of the placement scatter: promising only. (5) Null or negative: probe sets for steering (top only is worse), peaks of a coarse sweep, goal-oriented product, BET, volume-term and ZZ indicators, marking share, a one-converged-pass rule (worse), a fixed global step (worse), indicator sums as an estimate (unusable). (6) Two runs that differ only in the phase of the start grid and both report settled at 0.5 % differ by a median 0.32 % (max 1.9 %) at the probes, so tolerances below about 0.5 % are below the scatter of the mesh generator.\n\nRepository: this track changed nothing under <repo>. At the end git status shows one untracked file, docs/method-research.md, written at 14:15 UTC by another session and not touched here.",
+ "report": "research/adaptive/REPORT.md",
+ "current_method": [
+  {
+   "aspect": "Start mesh",
+   "code": "pi_analyzer/mesh.py:291-293 (spacing), :319, :28 (cap of 30,000 grid points), :21-117 (triangulate)",
+   "assessment": "Pitch min(2 mm, lambda/36 at the top frequency, area rule). This pitch fixes the phase error that the refinement loop cannot remove: on the program's own triangulation the lumped-mass P1 element puts resonances 0.036 to 0.039 (k h)^2 too low, 0.12 to 0.14 % at lambda/36 against exact eigenfrequencies, which is 1 to 3 % in |Z| on a resonance flank at the top of the band. The grid cap silently coarsens large outlines (100 x 80 mm asked for lambda/72 came out at lambda/49)."
+  },
+  {
+   "aspect": "Representative frequencies",
+   "code": "pi_analyzer/reduce.py:58 (PROBES), :482; band grid pi_analyzer/solver.py:452",
+   "assessment": "Six fixed fractions (1.0, 0.7, 0.4, 0.2, 0.1, 0.01) of the top frequency. For steering the refinement this is adequate: no other probe set tested (one, two, three, twelve, peaks and valleys of a coarse sweep) is better by more than about 10 % at equal triangles, and top-only is 10 to 30 % worse. As reading points they miss the band maximum: the band maximum error is a median 6.5 times the change read there."
+  },
+  {
+   "aspect": "Solve per pass",
+   "code": "pi_analyzer/reduce.py:464-477 (_probe)",
+   "assessment": "One sparse LU per probe with all ports as right-hand sides. The six factorisations are about half of the loop cost on the boards measured (corner: 0.86 s with one probe, 1.52 s with six, 2.06 s with twelve). Correct and not the bottleneck worth changing: fewer probes save time but lose accuracy in the band maximum."
+  },
+  {
+   "aspect": "Change (what is compared with the previous mesh)",
+   "code": "pi_analyzer/reduce.py:497-498",
+   "assessment": "Max over the probes of the relative Frobenius change of the port impedance matrix. Not an error bound: remaining error over change has a median of 1.25 (P90 3.8, max 8.1) away from resonance extrema, 2.4 (P90 5.5, max 19) at the probe frequencies themselves and 6.5 (P90 19, max 35) for the band maximum. It also contains placement scatter: equally fine meshes that differ only in the phase of the start grid differ by 0.05 to 2.6 % (P90 over the band) at the start pitch."
+  },
+  {
+   "aspect": "Stop rule",
+   "code": "pi_analyzer/adapt.py:90-99 (settled)",
+   "assessment": "change < tol * (1 if the previous change was below tol else growth). In practice it behaves like two changes in a row below the tolerance; the extrapolated branch rarely decides. It is clearly better than the commercial default of one converged pass (which settles 8 of 18 runs above tolerance away from resonances against 3). In the documented measure (self |Z| P90) a settled run is inside its tolerance in 21 of 22 cases; away from resonances 1 of 7 settled runs at 2 % and 4 of 15 at 0.5 % are above tolerance; the pointwise band maximum is above tolerance in every settled 2 % run. It is blind to the phase error of the element."
+  },
+  {
+   "aspect": "Indicator",
+   "code": "pi_analyzer/adapt.py:13-38 (indicators); weights pi_analyzer/reduce.py:505-510",
+   "assessment": "Kelly-type squared jump of the sheet current across edges, weighted by |sheet admittance| / |Zii|, no element term, no transfer term. Good for steering on boards with necks, slots, fingers and small via fields (uniform refinement has 3 to 12 times the error at four times the start triangles); equal or worse than uniform on plain cavities, on two larger boards and on a field of 196 vias, where four passes raise the error from 0.17 to 0.45 % before it falls. Its sum is not an error estimate (sum over true error: P10 0.73, median 14.7, P90 84.8). Goal-oriented, volume-term and recovery variants give no gain."
+  },
+  {
+   "aspect": "Marking",
+   "code": "pi_analyzer/adapt.py:41-55 (mark)",
+   "assessment": "Doerfler share 0.5 with a minimum of 20 % of the faces. The minimum decides on every board measured: share 0.3 gives the same meshes, share 0.7 is within 13 %. Growth per pass is 0.25 to 0.42. A smaller minimum is better per triangle only below four times the start and makes the current rule stop earlier with larger errors; a larger share or minimum is worse at equal triangles."
+  },
+  {
+   "aspect": "Refinement step",
+   "code": "pi_analyzer/adapt.py:58-87 (bisect), :102-116 (refine)",
+   "assessment": "Rivara longest-edge path midpoints become seeds and the next pass triangulates from scratch, so consecutive meshes are not nested. Consequence measured: two complete runs from start grids shifted by a fraction of the pitch that both report settled at 0.5 % differ by a median 0.32 % and up to 1.9 % at the probes and stop at different passes (L-shape: pass 3, 4, 4, 3 or 7). Tolerances below about 0.5 % are below this scatter."
+  },
+  {
+   "aspect": "Limits",
+   "code": "pi_analyzer/adapt.py:9 (MODES), pi_analyzer/reduce.py:514 (budget)",
+   "assessment": "adaptive = (2 %, 4 passes), fine = (0.5 %, 8 passes), budget max(4 cells0, cells0 + 20000). The pass limit of 4 is the binding constraint of the 2 % mode: 11 of 18 boards end at it, and those carry the large errors (P90 up to 4.2 %, away from resonances up to 8.4 %). With 8 all 18 settle. The budget never binds on small boards and ends the 0.5 % mode on mid-size boards (cav3, cavlow)."
+  },
+  {
+   "aspect": "Report to the user",
+   "code": "pi_analyzer/solver.py:580-598",
+   "assessment": "A warning only when a loop ends without settled. Nothing tells the user what the change cannot see (the phase error) or how far the result may be off; a settled run is reported without any estimate. The sweep the program delivers already contains the slope needed for an a priori phase estimate."
+  },
+  {
+   "aspect": "GND loop",
+   "code": "pi_analyzer/ground.py:46-78 (_fields), :81-141 (build), :127 (energy change)",
+   "assessment": "Same settled and tolerance, but the reading is the change of return-field energies at the top frequency only. Its first reading is a median 0.11 % where the power loop reads 3.3 %, so it stops after one pass on 13 of 18 boards in the 0.5 % mode. There the GND mesh then carries about half of the remaining median error (self |Z| P90 0.38 % shipped against 0.20 % with as many GND passes as power passes). In the 2 % mode the early stop costs nothing measurable in P90."
+  },
+  {
+   "aspect": "Full sweep",
+   "code": "pi_analyzer/reduce.py:519-530 (prepare), reduce.project",
+   "assessment": "Only on the final mesh through the reduced model, as the owner's proposal asks. No weakness found in this step by this track; a reduced model and sweep per pass (for a whole-band reading) would cost 1.0 to 2.5 times the mesh and six probe solves of that pass."
+  },
+  {
+   "aspect": "Documentation of the method",
+   "code": "docs/adaptive-mesh.md section 03",
+   "assessment": "Already states that the change between two passes is not an upper bound of the error (statistics of 57 runs). This track adds the size (ratios above), the cause (phase error of the element, placement scatter) and the fact that the pass limit and not the rule decides the 2 % mode."
+  }
+ ],
+ "candidates": [
+  {
+   "id": "O-owner-proposal",
+   "name": "Owner's proposal as stated: progressive refinement at representative frequencies, stop when the result stays within a tolerance of the previous mesh",
+   "description": "Refine the mesh step by step at a few representative frequencies, compare each result with the previous coarser mesh, and start the full-band sweep once the difference is inside a tolerance.",
+   "references": [
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/setup_templates.py (HFSSDrivenDefault, HFSS 3D Layout templates)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/setup_templates.py",
+     "level": "source code read",
+     "supports": "Commercial default of the same family: MaxDeltaS 0.02, MaximumPasses 6 (10 in 3D Layout), MinimumConvergedPasses 1, PercentRefinement 30, one adaptive frequency by default and a template for several (MultipleAdaptiveFreqsSetup)."
+    },
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/solve_setup.py (enable_adaptive_setup_single, _multifrequency, _broadband, use_matrix_convergence)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/solve_setup.py",
+     "level": "source code read",
+     "supports": "Single, multi-frequency and broadband adaptive modes and convergence on chosen matrix entries exist as settings; says nothing about accuracy."
+    },
+    {
+     "citation": "docs/adaptive-mesh.md section 03 of this repository",
+     "where_opened": "docs/adaptive-mesh.md",
+     "level": "full text read",
+     "supports": "The project already documents that the change between two passes is not an upper bound of the error."
+    }
+   ],
+   "difference_from_current": "None in principle. pi_analyzer/reduce.py refined (lines 480-516) with adapt.settled (adapt.py:90-99) and ground.build (ground.py:81-141) already do this: six fixed fractions of the top frequency, relative change of the port impedance matrix, tolerance 2 % or 0.5 %, pass limit 4 or 8, triangle budget, full sweep only on the final mesh.",
+   "evidence": [
+    {
+     "measured": "Shipped modes, whole program, 18 synthetic boards: end state and true error of settled and limit runs",
+     "numbers": "adaptive (2 %, 4 passes): 7 settled with self |Z| P90 median 0.53 % (max 0.82) and away-from-resonance error median 1.26 % (max 2.61); 11 at the pass limit with P90 median 1.17 % (max 4.19) and away 2.98 % (max 8.43). fine (0.5 %, 8 passes): 15 settled with P90 median 0.37 %, away 0.51 % (4 of 15 above 0.5 %); 3 at the limit. Band maximum above tolerance in 7 of 7 settled adaptive runs.",
+     "reference_used": "Whole program at start pitch/8 plus four passes of both loops; same model and same code, so discretisation error only",
+     "script": "research/adaptive/ana_a2.py",
+     "output": "research/adaptive/out/ana_a2.txt"
+    },
+    {
+     "measured": "Remaining error of a pass divided by the change the rule read at that pass, 14 boards, about 100 board-pass pairs",
+     "numbers": "error/change: band maximum median 6.5, P90 19.2, max 34.9; away from resonance extrema 1.25, 3.8, 8.1; at the six probes 2.4, 5.5, 19.4; self |Z| P90 0.80, 2.3, 3.9. error/(change/growth): band 2.1, 5.1, 11.1; away 0.42, 1.2, 2.4; probes 0.80, 1.7, 6.2.",
+     "reference_used": "Rail level at start pitch/8 (ten small boards) or pitch/4 (four mid-size boards) plus four passes; same model and code",
+     "script": "research/adaptive/ana_stop2.py",
+     "output": "research/adaptive/out/ana_stop2_14.txt"
+    },
+    {
+     "measured": "Plain cavity 40 x 20 mm, transfer impedance of the program's loop per pass",
+     "numbers": "Start mesh 6.80 % maximum error; passes 1 and 2 report changes of 0.20 and 0.19 % while the maximum error is 5.64 and 4.26 %; pass 7 with 26322 triangles still 1.03 %. Median error over the band 0.0000 %: the whole error sits on resonance flanks.",
+     "reference_used": "Mesh-independent cosine series of the same 2D cavity equation (independent of mesh and contact rule)",
+     "script": "research/adaptive/ana_cav.py",
+     "output": "research/adaptive/out/ana_cav.txt"
+    }
+   ],
+   "expected_benefit": "None beyond v0.4.0, because it is the current method. One of its choices is confirmed: the program's rule (two small changes in a row, or one extrapolated) is better than a single converged pass.",
+   "cost_and_risk": "Weak points measured: blind to the phase error of the element (change 0.2 % with 5.6 % error on a cavity), pass limit too low in the 2 % mode (11 of 18 at the limit), GND reading too lenient in the 0.5 % mode, and not reproducible below about 0.5 % because every pass re-triangulates.",
+   "decisive_experiment": "None needed for the method itself. The weak points are addressed by the candidates L8, E and G.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "L8-pass-limit-8",
+   "name": "Pass limit of the 2 % mode: 8 instead of 4",
+   "description": "Change only the pass limit of the adaptive mode, adapt.MODES['adaptive'] = (0.02, 8); rule, tolerance, marking, budget and GND loop unchanged.",
+   "references": [
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/setup_templates.py (HFSSDrivenDefault: MaxDeltaS 0.02, MaximumPasses 6; HFSS 3D Layout: MaxPasses 10)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/setup_templates.py",
+     "level": "source code read",
+     "supports": "Commercial defaults pair a 2 % change goal with 6 or 10 passes, not 4. It does not show which limit is more accurate here; that is measured below."
+    }
+   ],
+   "difference_from_current": "One number in pi_analyzer/adapt.py:9. Boards that settle within four passes run exactly as before.",
+   "evidence": [
+    {
+     "measured": "The shipped program itself (api.analyze, budget on, GND loop by its own rule) with the pass limit set to 4, 6, 8, 12 in memory; 18 boards; limit 4 reproduces the stored shipped run to 1e-9 (asserted)",
+     "numbers": "Limit 4: 7 settled, 11 at the limit; self |Z| P90 median 0.84 % (max 4.19), away from resonances 1.63 (8.43), low frequency 1.35 (5.80), transfer P90 0.97 (5.23); triangles 1.82 times the start (max 2.21); CPU 6.7 s over 18 boards. Limit 8: 18 settled, 0 at the limit; P90 0.56 (1.72), away 1.43 (3.31), low 1.00 (2.16), transfer 0.56 (2.00); triangles 2.16 times (max 4.15); CPU 9.0 s. Limit 6: 15 settled, 3 at the limit. Limit 12 identical to 8. The 7 previously settled boards are identical; of the 11 others 10 improve in all four measures (for example staple P90 4.19 to 1.41 %, thin 1.50 to 0.17 %), one (straddle) cannot be judged (reference resolution 1.9 %).",
+     "reference_used": "Whole program at start pitch/8 plus four passes of both loops; same model and code",
+     "script": "research/adaptive/exp_limit.py",
+     "output": "research/adaptive/out/exp_limit.txt"
+    },
+    {
+     "measured": "Replay of the program's rule on stored whole-program results with exactly p passes of both loops, 18 boards",
+     "numbers": "2 %, limit 4 to 8: settled/limit 7/11 to 18/0; worst P90 4.18 to 1.72 %, away 8.43 to 3.30 %, low 5.84 to 1.97 %, transfer 5.24 to 1.80 %; median P90 0.81 to 0.47 %; triangles (GND also with p passes) 2.53 to 3.23 times the start, worst 3.13 to 9.12.",
+     "reference_used": "Whole program at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_a3.py",
+     "output": "research/adaptive/out/ana_a3.txt"
+    },
+    {
+     "measured": "Rail level, ten small boards, replay of the rule with limits 4, 6, 8",
+     "numbers": "Limit 4: 5 settled, 5 at the limit, P90 median 0.445 % (max 4.22), away 1.99 (8.27), low 0.96 (3.41). Limit 8: 10 settled, P90 0.433 (1.47), away 1.39 (3.29), low 0.45 (1.96); cells 2.14 to 2.34 times the start (max 2.84 to 7.37).",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_pol.py",
+     "output": "research/adaptive/out/ana_pol_small.txt"
+    },
+    {
+     "measured": "Cost on five mid-size boards (3,482 to 8,036 start triangles of the power sheet): shipped program with limit 4 and 8",
+     "numbers": "slots4, cavity, cavlow, cav3, big8 settle after 3, 1, 1, 1, 1 passes at 2 %; limit 8 gives the identical result and the same triangles; CPU ratio 0.95 to 1.05 (timing noise).",
+     "reference_used": "None (cost and end state only; no deep whole-program reference exists for these boards)",
+     "script": "research/adaptive/exp_limit2.py",
+     "output": "research/adaptive/out/exp_limit2.txt"
+    }
+   ],
+   "expected_benefit": "In the 2 % mode the ending 'limit reached' disappears on all 18 boards measured and the worst errors fall by a factor 2.4 to 2.7 (self |Z| P90 4.19 to 1.72 %, away from resonances 8.43 to 3.31 %, low frequency 5.80 to 2.16 %, transfer 5.23 to 2.00 %).",
+   "cost_and_risk": "Triangles 2.16 instead of 1.82 times the start in the median, 4.15 instead of 2.21 on the worst board; 34 % more CPU summed over the 18 small boards (machine shared, timings rough). Settled still does not mean inside 2 %: 3 of 18 settled runs stay above 2 % away from resonances (up to 3.3 %) and 2 at low frequency (up to 2.2 %). Not measured: a large board that needs more than four passes; there each further pass adds 25 to 42 % triangles until the budget of four times the start ends the run. All evidence is against a reference of the same model on synthetic boards.",
+   "decisive_experiment": "On the owner's offline PC run real boards in adaptive mode with limit 4 and 8: run time, triangles, number of limit warnings and the difference of each result to fine mode. Keep 8 if the warnings disappear at an acceptable run time (the boards here needed at most 1.9 times the triangles of limit 4).",
+   "verdict": "confirmed-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "G-gnd-depth",
+   "name": "GND loop at least as deep as the power loop in the 0.5 % mode",
+   "description": "Let the GND mesh take as many refinement passes as the power loop used (or give the GND reading a stricter tolerance), instead of stopping on its own energy change.",
+   "references": [],
+   "difference_from_current": "ground.build stops by the same settled and tolerance but on the change of return-field energies at the top frequency (ground.py:127); that reading is a median 0.11 % at the first pass where the power loop reads 3.3 %, so GND stops after one pass on 13 of 18 boards in fine mode.",
+   "evidence": [
+    {
+     "measured": "Whole program, 18 boards, fine mode: shipped GND mesh against GND with as many passes as the power loop and against 6 GND passes",
+     "numbers": "Median (max) percent. Shipped: self |Z| P90 0.38 (2.52), away 0.50 (2.84), low 0.44 (2.73), transfer P90 0.26 (1.12). As many passes as power: 0.20 (2.52), 0.33 (2.77), 0.30 (2.73), 0.21 (1.12). Six passes: 0.20, 0.31, 0.26, 0.20. Better on 12 boards, worse on 5 (corner 0.11 to 0.18 %, field03, field2, gpair, neckfree), equal on 1. GND alone with the power loop at 6 passes: P90 0.45, 0.41, 0.37, 0.30, 0.26 % for 0, 1, 2, 4, 8 GND passes. Cost: total triangles 1.83 times (max 2.20), GND triangles 5.0 times (max 8.4), CPU 1.24 times (max 1.46). Adaptive mode: P90 0.84 to 0.81 %, no gain.",
+     "reference_used": "Whole program at start pitch/8 plus four passes of both loops; same model and code",
+     "script": "research/adaptive/ana_gnd.py",
+     "output": "research/adaptive/out/ana_gnd.txt"
+    },
+    {
+     "measured": "First change read by the power loop and by the GND loop in shipped fine mode, 18 boards",
+     "numbers": "GND first change 0.004 to 1.5 % (median 0.11 %), power first change 0.23 to 59 % (median 3.3 %); ratio median 35. GND passes: 1 on 13 boards, 2 on four, 4 on one; power passes 2 to 8.",
+     "reference_used": "None (readings of the program itself)",
+     "script": "research/adaptive/gnd_first.py",
+     "output": "research/adaptive/out/gnd_first_change.txt"
+    }
+   ],
+   "expected_benefit": "In fine mode the median self |Z| P90 error falls from 0.38 to 0.20 % and the low-frequency error from 0.44 to 0.30 %. No benefit in adaptive mode.",
+   "cost_and_risk": "CPU 1.24 times and triangles 1.8 times on small boards; on real boards GND is usually the largest sheet, so the cost there is unknown. The gain (0.18 % in the median) is of the size of the placement scatter between two runs of the same board (0.17 to 0.33 %), and 5 of 18 boards get worse. Only two depths were compared; a stricter GND tolerance or an impedance-based GND reading was not tried. The synthetic return planes are mostly plain.",
+   "decisive_experiment": "Fine mode on boards with a large and perforated GND plane, shipped against GND passes equal to power passes: run time and difference of the two results; plus the same comparison on the 18 boards with three shifted start grids each, to separate the gain from the scatter.",
+   "verdict": "promising",
+   "confidence": "low"
+  },
+  {
+   "id": "E-phase-estimate",
+   "name": "Report max(change/growth, a priori phase estimate) as the estimated remaining error",
+   "description": "Add an a priori estimate of the phase (dispersion) error, est(f) = 0.037 (k h)^2 times the relative slope of Z over ln f taken from the program's own sweep, and show max(change/growth, est) with the result and in the warning logic. The computed impedance itself does not change.",
+   "references": [
+    {
+     "citation": "Ihlenburg and Babuska, Finite element solution of the Helmholtz equation with high wave number, part I, Comput. Math. Appl. 30(9) (1995) 9-37, DOI 10.1016/0898-1221(95)00144-N",
+     "where_opened": "Web search result (bibliographic record and snippet); the paper itself was not opened",
+     "level": "abstract or bibliographic record only",
+     "supports": "For the h-version with linear elements the error has a phase (pollution) part besides the best-approximation part. The explicit constant was not taken from it; the coefficient 0.037 is measured here."
+    },
+    {
+     "citation": "Babuska, Ihlenburg, Strouboulis, Gangaraj, A posteriori error estimation for finite element solutions of Helmholtz' equation, Int. J. Numer. Meth. Engng 40 (1997) 3443-3462 and 3883-3900",
+     "where_opened": "Web search result (wording as returned by the search); the papers were not opened",
+     "level": "abstract or bibliographic record only",
+     "supports": "Local a posteriori estimators underestimate the Helmholtz error because of the pollution part, which is why a separate a priori term is proposed here."
+    }
+   ],
+   "difference_from_current": "The program reports only whether the change settled (solver.py:580-598). The estimate needs the bulk pitch of the start mesh and the slope of the delivered sweep, both available at no cost.",
+   "evidence": [
+    {
+     "measured": "Measured error over bound, passes 1 to 6 of 14 boards, slope from the run's own sweep (run-time form)",
+     "numbers": "At the six probes: change/growth alone median 0.80, P90 1.90, max 6.24, above 1 in 38 % and above 2 in 8 % of 76 cases; max(change/growth, estimate) median 0.45, P90 1.00, max 2.00, above 1 in 11 %, above 2 in 0 %. Away from extrema no difference (0.41, 1.04 to 1.14, 2.44). Band maximum: 2.27, 6.25, 11.1 (81 % above 1) against 1.04, 2.92, 9.05 (52 % above 1). The estimate alone is useless (P90 of the ratio 21 to 39). Own slope and reference slope give the same estimate (corner 3.56 against 3.63 %).",
+     "reference_used": "Rail level at start pitch/8 or pitch/4 plus four passes; same model and code. The bound is not built from this reference.",
+     "script": "research/adaptive/ana_disp2.py",
+     "output": "research/adaptive/out/ana_disp2_14.txt"
+    },
+    {
+     "measured": "Eigenfrequencies of a closed rectangle on the program's own triangulation at the program's start pitch",
+     "numbers": "Lumped mass (the program): df/f = -0.036 to -0.039 (k h)^2, worst -0.12 and -0.14 % at lambda/36; consistent mass +0.047 to +0.049; four times smaller at half the pitch.",
+     "reference_used": "Exact eigenfrequencies of the rectangle (independent of any mesh)",
+     "script": "research/adaptive/disp.py",
+     "output": "research/adaptive/out/disp.txt"
+    },
+    {
+     "measured": "L-shaped plane, error at the top probe (3 GHz, on a resonance flank with slope 17) per pass",
+     "numbers": "Program loop: 2.82, 2.86, 3.08, 2.80, 2.31 % for passes 0 to 4 while the changes read are 0.73, 0.46, 0.47, 0.48 %; uniform refinement: 2.82, 0.88, 0.45, 0.05 %. The errors at the other probes fall quickly under the program loop (1.2 GHz 0.84 to 0.21 %).",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/where.py",
+     "output": "research/adaptive/out/where_lshape.txt"
+    },
+    {
+     "measured": "Estimate against the measured error at the top probe, 14 boards, slope from the reference sweep",
+     "numbers": "On the ten boards whose top probe lies on a resonance flank the measured error after two passes is 0.4 to 1.0 times the estimate on eight, 2.6 times on lshape and 3.1 times on lowz (estimates 1.2 to 3.6 %).",
+     "reference_used": "Rail level deep reference; same model and code",
+     "script": "research/adaptive/ana_disp.py",
+     "output": "research/adaptive/out/ana_disp_14.txt"
+    }
+   ],
+   "expected_benefit": "A reported error estimate that is exceeded at the probe frequencies in one case of nine and never by more than a factor 2, instead of one case in 2.6 and up to a factor 6.2. It makes the warning honest about the error the refinement passes cannot see.",
+   "cost_and_risk": "Cost negligible. It does not make the result more accurate. The pointwise band maximum stays underestimated in half of the cases. The constant 0.037 was fitted on rectangles with uniform pitch and relative permittivity 4; for graded meshes and sheets with other permittivity the effective k h has to be taken per sheet, which was not tested. The slope is under-resolved at sharp peaks with the sweep step of 3 %.",
+   "decisive_experiment": "Build the estimate into a prototype of solver output and compare it with the true error on boards not used to fit it (other permittivity, several plane pairs, real boards with a finer reference): share of cases above the bound at the probes and over the band.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "GS-global-step-by-estimate",
+   "name": "One global refinement step chosen by the phase estimate",
+   "description": "Take a uniform step (start pitch times 0.707) only when the phase estimate at the probes after the first pass is larger than change/growth of that pass, that is when the phase error exceeds what the local passes are removing.",
+   "references": [
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/setup_templates.py (HFSSDrivenDefault: DoLambdaRefine True)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/setup_templates.py",
+     "level": "source code read",
+     "supports": "The commercial default switches on a wavelength-based refinement besides the adaptive passes. How it is done is not in this source and was not verified."
+    }
+   ],
+   "difference_from_current": "The program has no global step; its pitch is fixed by the start rule and all later refinement is local.",
+   "evidence": [
+    {
+     "measured": "Selection rule evaluated on 16 boards (formed after seeing the results, not an out-of-sample test)",
+     "numbers": "Selects twolayer, cavity, cavlow, cav3 (estimate 3.3, 1.9, 7.0, 2.1 % against change/growth 0.8, 0.8, 0.9, 1.9 %). None of the boards on which the global step loses is selected (their ratio is 0.00 to 0.45). gpair (0.93), vias200 (0.73) and row3 (0.15) would also have gained and are not selected.",
+     "reference_used": "None for the selection itself",
+     "script": "research/adaptive/sel_rule.py",
+     "output": "research/adaptive/out/sel_rule.txt"
+    },
+    {
+     "measured": "Global step (pitch times 0.707, then the program's loop) against the program's loop at equal triangles on the selected boards",
+     "numbers": "Error away from resonances, ratio at 2 and 4 times the start triangles: twolayer 0.52 and 0.69, cavity 0.67 and 0.51, cavlow 0.72 and 0.47, cav3 0.99 and 0.82.",
+     "reference_used": "Rail level deep reference (pitch/8 or pitch/4 plus four passes); same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mid.txt"
+    }
+   ],
+   "expected_benefit": "On plain boards whose remaining error is the phase error: 1.0 to 2.1 times less error away from resonances at equal triangles, and the stop rule no longer settles on a change that cannot see the error.",
+   "cost_and_risk": "The rule was formed on the same 16 boards it is judged on. It was not run as a policy together with the stop rule. A wrong selection costs a factor 1.4 to 3.3 at equal triangles on boards with narrow features.",
+   "decisive_experiment": "Implement the rule in the harness (rail.py) and run it with the stop rule on a new set of boards, half plain and half with narrow features: error at the stop and triangles against the shipped loop.",
+   "verdict": "promising",
+   "confidence": "low"
+  },
+  {
+   "id": "GF-fixed-global-step",
+   "name": "A fixed global step first (start pitch times 0.707 or 0.5), then the loop",
+   "description": "Refine the start mesh uniformly on every board before the adaptive passes.",
+   "references": [],
+   "difference_from_current": "Finer start pitch everywhere; the loop itself unchanged.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio to the program's loop at 2, 4, 8 times the start triangles (geometric mean; below 1 = better)",
+     "numbers": "Pitch times 0.707: self |Z| P90 1.40, 1.86, 0.95; away 1.42, 1.58, 0.95; low 2.12, 1.98, 1.04. Pitch times 0.5 at 4 and 8 times: P90 3.14, 1.47; away 2.83, 1.28. Better only on twolayer, gpair and row3; worse by 1.4 to 3.3 on neck, slot, field, staple and lowz.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_g_small.txt"
+    },
+    {
+     "measured": "Four mid-size boards, same ratios",
+     "numbers": "P90 1.03, 0.74, 0.75; away 0.89, 0.82, 1.04 (geometric mean); slots4 3.6 and 1.8 to 2.3 (worse), vias200 0.29 to 0.82 and the two cavities 0.47 to 0.72 away from resonances (better).",
+     "reference_used": "Rail level at pitch/4 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mid.txt"
+    }
+   ],
+   "expected_benefit": "None on average; a gain only on plain boards.",
+   "cost_and_risk": "Spends triangles where the error is not: 40 to 90 % more error at equal triangles on boards with narrow features.",
+   "decisive_experiment": "Not needed; the selective form GS is the version worth testing.",
+   "verdict": "worse",
+   "confidence": "medium"
+  },
+  {
+   "id": "R1-one-converged-pass",
+   "name": "Stop after one change below the tolerance",
+   "description": "The commercial default logic: one converged pass is enough.",
+   "references": [
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/setup_templates.py (MinimumConvergedPasses 1 in the HFSS templates)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/setup_templates.py",
+     "level": "source code read",
+     "supports": "One converged pass is the default of the commercial templates. Note that their quantity is a bounded S-parameter change, not a relative change of Z."
+    }
+   ],
+   "difference_from_current": "adapt.settled needs two small changes in a row or one change whose extrapolation change/growth is below the tolerance.",
+   "evidence": [
+    {
+     "measured": "Whole program, 18 boards, replay of the rule 'one' against the program's rule at 2 % with 8 passes",
+     "numbers": "one: 18 settled, settled runs above tolerance: P90 2, away 8, low 6, transfer 4; worst low-frequency error 13.3 %, worst away 10.0 %. Program's rule: 18 settled, above tolerance 0, 3, 0, 0; worst low 1.97 %, away 3.30 %.",
+     "reference_used": "Whole program at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_a3.py",
+     "output": "research/adaptive/out/ana_a3.txt"
+    },
+    {
+     "measured": "Rail level, 14 boards",
+     "numbers": "2 %, 4 passes: one settles 12 (above tolerance away 4, low 2, P90 1) against 9 (2, 0, 0) for the program's rule; 0.5 %, 8 passes: 11 settled with 4, 4, 2 above tolerance against 10 with 2, 0, 0.",
+     "reference_used": "Rail level deep reference; same model and code",
+     "script": "research/adaptive/ana_stop2.py",
+     "output": "research/adaptive/out/ana_stop2_14.txt"
+    }
+   ],
+   "expected_benefit": "None; it saves one pass and loses reliability.",
+   "cost_and_risk": "Changes are not monotonic (row3: 3.1, 1.2, 0.25, 1.5, 0.31 %), so a single small change is weak evidence.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "worse",
+   "confidence": "high"
+  },
+  {
+   "id": "R2-two-in-a-row",
+   "name": "Two changes in a row below the tolerance",
+   "description": "Drop the extrapolated branch of adapt.settled.",
+   "references": [],
+   "difference_from_current": "Only the branch 'one change below tol times growth' is removed.",
+   "evidence": [
+    {
+     "measured": "Rail level, 14 boards, replay",
+     "numbers": "2 %, 4 passes: 9 settled, 5 at the limit, above tolerance away 2, low 0, P90 0, identical counts to the program's rule; cells at the end 2.1 instead of 1.9 times the start. At 0.5 % the two rules give identical results.",
+     "reference_used": "Rail level deep reference; same model and code",
+     "script": "research/adaptive/ana_stop2.py",
+     "output": "research/adaptive/out/ana_stop2_14.txt"
+    }
+   ],
+   "expected_benefit": "None.",
+   "cost_and_risk": "One more pass on a few boards at 2 %.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "R3-extrapolated-only",
+   "name": "Always require change below tolerance times growth",
+   "description": "Use the extrapolated remainder change/growth as the only criterion.",
+   "references": [],
+   "difference_from_current": "Drops the 'two in a row' branch; stricter by about a factor 3 (growth per pass is 0.25 to 0.42).",
+   "evidence": [
+    {
+     "measured": "Whole program, 18 boards, replay at 8 passes",
+     "numbers": "Extrapolated at 2 %: 16 settled, 2 at the limit, triangles 4.52 times, P90 0.43 % (max 2.49), away 0.84 (2.73), settled above tolerance away 2. Program's rule at 1 %: 16 and 2, 4.57 times, 0.43 (2.23), 0.81 (2.62), settled above its tolerance away 4, low 1, transfer 3. At 0.5 % the extrapolated rule settles 5 of 18 in 8 passes.",
+     "reference_used": "Whole program at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_a3.py",
+     "output": "research/adaptive/out/ana_a3.txt"
+    }
+   ],
+   "expected_benefit": "A better calibrated label: the stated tolerance is exceeded less often. Accuracy and size equal the program's rule at half the tolerance.",
+   "cost_and_risk": "About 1.4 times the triangles at the same nominal tolerance; at 0.5 % most runs end at the limit.",
+   "decisive_experiment": "Only worth it together with candidate E, where change/growth is the quantity reported.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "R4-two-extrapolated",
+   "name": "Extrapolated criterion twice in a row",
+   "description": "change below tolerance times growth in two consecutive passes.",
+   "references": [],
+   "difference_from_current": "Strictest of the rules examined.",
+   "evidence": [
+    {
+     "measured": "Whole program, 18 boards, replay at 8 passes",
+     "numbers": "2 %: 14 settled, 4 at the limit, triangles 6.26 times the start, P90 0.24 % (max 2.52), away 0.46 (2.77), 1 settled run above tolerance away from resonances. 0.5 %: 3 settled, 15 at the limit, 9.13 times.",
+     "reference_used": "Whole program at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_a3.py",
+     "output": "research/adaptive/out/ana_a3.txt"
+    }
+   ],
+   "expected_benefit": "Fewest wrong verdicts, bought by not settling.",
+   "cost_and_risk": "At 2 % it costs as much as the shipped fine mode (6.3 against 6.4 times the triangles) for the same accuracy.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "RD1-read-at-peaks",
+   "name": "Read the change at peaks and valleys of a sweep on the start mesh",
+   "description": "Replace the six fixed reading frequencies by six extrema of |Z| found with a cheap sweep on the start mesh.",
+   "references": [
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/solve_setup.py (enable_adaptive_setup_multifrequency, enable_adaptive_setup_broadband)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/solve_setup.py",
+     "level": "source code read",
+     "supports": "Commercial tools offer user-chosen or automatically chosen adaptive frequencies. How the broadband mode chooses them is not in this source and was not verified."
+    }
+   ],
+   "difference_from_current": "Board-dependent reading frequencies instead of fixed fractions.",
+   "evidence": [
+    {
+     "measured": "Rail level, 14 boards, replay of the program's rule with the reading at six extrema",
+     "numbers": "2 %, 4 passes: 8 settled (9 with the fixed probes), settled above tolerance away 1 (2). 0.5 %, 8 passes: 8 settled (10), above tolerance away 2 (2).",
+     "reference_used": "Rail level deep reference; same model and code",
+     "script": "research/adaptive/ana_stop2.py",
+     "output": "research/adaptive/out/ana_stop2_14.txt"
+    }
+   ],
+   "expected_benefit": "One wrong verdict fewer at 2 % (L-shape), none fewer at 0.5 %.",
+   "cost_and_risk": "One extra reduced model and sweep on the start mesh; peak positions move with the mesh.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "RD2-read-whole-band",
+   "name": "Read the change over the whole band every pass",
+   "description": "Build the reduced model and sweep after every pass and take the largest change over all band points.",
+   "references": [],
+   "difference_from_current": "The program reads the change at six probe frequencies only and sweeps once at the end.",
+   "evidence": [
+    {
+     "measured": "Rail level, 14 boards: ratio of the band maximum error to the change, and replay",
+     "numbers": "Band maximum error over change: median 2.0, P90 6.1, max 28 with the band reading against 6.5, 19, 35 with six probes. Settled 7 of 14 at 2 % (9) and 5 of 14 at 0.5 % (10); settled above tolerance away from resonances 1 and 2.",
+     "reference_used": "Rail level deep reference; same model and code",
+     "script": "research/adaptive/ana_stop2.py",
+     "output": "research/adaptive/out/ana_stop2_14.txt"
+    },
+    {
+     "measured": "CPU of a reduced model and sweep per pass against mesh plus six probe solves of that pass",
+     "numbers": "Ratio per pass, median per board 1.04 to 2.47 (cavity 1.04, slots4 1.46, vias200 2.47, corner 1.41, neck2 1.10).",
+     "reference_used": "None (timings, single thread, shared machine)",
+     "script": "research/adaptive/cost.py",
+     "output": "research/adaptive/out/cost.txt"
+    }
+   ],
+   "expected_benefit": "A reading that follows the band maximum three times more closely.",
+   "cost_and_risk": "Doubles to triples the loop; still not a bound (P90 of the ratio 6.1); mostly turns settled into limit.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "P1-steer-top-only",
+   "name": "Steer the refinement with the top frequency only",
+   "description": "Use the fields of one probe (the top of the band) for the indicator, as a single-frequency adaptive setup does.",
+   "references": [
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/setup_templates.py (HFSSDrivenDefault: SolveType Single, one adaptive Frequency)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/setup_templates.py",
+     "level": "source code read",
+     "supports": "A single adaptive frequency is the commercial default setting."
+    }
+   ],
+   "difference_from_current": "One probe instead of six for the indicator; the reading of the change kept at six.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio to six probes at 2, 4, 8 times the start triangles",
+     "numbers": "Self |Z| P90 1.08, 1.20, 0.99; band maximum 1.18, 1.33, 1.30; away 1.07, 1.20, 1.06; low 1.09, 1.21, 1.08; worse by more than 20 % on 4 to 6 of 10 boards, better on none.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_probes_small.txt"
+    },
+    {
+     "measured": "Four mid-size boards",
+     "numbers": "P90 1.09, 1.22, 1.04; band maximum 1.41, 1.44, 1.46; worse on 3 of 4.",
+     "reference_used": "Rail level at pitch/4 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mid.txt"
+    }
+   ],
+   "expected_benefit": "Halves the probe cost of the loop (corner 0.86 s instead of 1.52 s, cavity 1.79 instead of 3.24 s).",
+   "cost_and_risk": "10 to 45 % more error at equal triangles, mostly in the band maximum.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "worse",
+   "confidence": "medium"
+  },
+  {
+   "id": "P3-steer-fewer-probes",
+   "name": "Steer with three probes (top, 20 %, 1 %) or two (top, 1 %)",
+   "description": "Fewer probe frequencies for the indicator.",
+   "references": [],
+   "difference_from_current": "Three or two probes instead of six.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio to six probes at 2, 4, 8 times the start triangles",
+     "numbers": "Three probes: P90 1.04, 1.08, 1.02; band maximum 1.10, 1.12, 1.08. Two probes: P90 1.02, 1.17, 1.00; band maximum 1.14, 1.19, 1.16.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_probes_small.txt"
+    },
+    {
+     "measured": "Three mid-size boards, three probes",
+     "numbers": "P90 1.07, 1.14; band maximum 1.50, 1.41 at 2 and 4 times the start triangles; worse on 3 of 3 in the band maximum.",
+     "reference_used": "Rail level at pitch/4 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mid.txt"
+    }
+   ],
+   "expected_benefit": "About 30 % less loop time (corner 1.08 s against 1.52 s).",
+   "cost_and_risk": "8 to 50 % more band maximum error at equal triangles.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "worse",
+   "confidence": "low"
+  },
+  {
+   "id": "P12-twelve-probes",
+   "name": "Steer with twelve logarithmically spaced probes",
+   "description": "More probe frequencies for the indicator.",
+   "references": [],
+   "difference_from_current": "Twelve probes instead of six.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio to six probes at 2, 4, 8 times the start triangles",
+     "numbers": "P90 0.97, 1.04, 0.96; band maximum 0.96, 0.87, 0.97; away 0.98, 0.98, 0.97; better by more than 20 % on 2 of 10 boards in the band maximum.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_probes_small.txt"
+    },
+    {
+     "measured": "Loop CPU",
+     "numbers": "corner 2.06 s with twelve probes against 1.52 s with six; neck2 2.52 against 2.02 s.",
+     "reference_used": "None (timings)",
+     "script": "research/adaptive/cost.py",
+     "output": "research/adaptive/out/cost.txt"
+    }
+   ],
+   "expected_benefit": "At most a few percent.",
+   "cost_and_risk": "About 1.3 times the loop time.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "PP-steer-by-coarse-sweep-peaks",
+   "name": "Steer with peaks and valleys of a cheap coarse sweep",
+   "description": "Find six or twelve extrema of |Z| with a sweep on the start mesh and use them as the probe frequencies of the indicator (the board-dependent choice named in the task).",
+   "references": [
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/solve_setup.py (enable_adaptive_setup_broadband)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/solve_setup.py",
+     "level": "source code read",
+     "supports": "A broadband mode with automatically chosen adaptive frequencies exists commercially; its selection method was not verified."
+    }
+   ],
+   "difference_from_current": "Board-dependent probes instead of fixed fractions; one extra reduced model and sweep on the start mesh.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio to the fixed fractions at 2, 4, 8 times the start triangles",
+     "numbers": "Six extrema: P90 0.98, 1.06, 0.97; band maximum 1.00, 0.94, 0.95; away 1.01, 0.98, 1.01. Twelve extrema: 0.98, 1.06, 0.95; 1.00, 0.92, 0.92.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_probes_small.txt"
+    },
+    {
+     "measured": "Four mid-size boards and two larger boards (cav3, big8)",
+     "numbers": "Mid-size: P90 1.11, 1.10, 1.06; band maximum 1.23, 0.97, 1.00. Larger boards at 2 and 4 times: P90 0.84 and 1.02, then 1.05 and 1.88; band maximum 1.01 and 1.05, then 1.22 and 1.35.",
+     "reference_used": "Rail level at pitch/4 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_big.txt"
+    }
+   ],
+   "expected_benefit": "None measured. The marked faces are set by the geometry (lands, corners, necks), which is the same at every frequency.",
+   "cost_and_risk": "First pass 0.23 s instead of 0.13 s on the cavity, 0.11 instead of 0.03 s on a small board.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "I1-goal-oriented-product",
+   "name": "Goal-oriented product indicator for the transfer impedances",
+   "description": "Add to the self terms, for every port pair, the face-wise product 2 e_i(K) e_j(K) / |Zij| of the two ports' indicators (residual of one port times dual weight of the other; both fields are already there because the system matrix is complex symmetric).",
+   "references": [
+    {
+     "citation": "deal.II, examples/step-14/doc/intro.dox (dual-weighted residual method)",
+     "where_opened": "<scratch>/literature/dl/gh/dealii_step14_intro.dox",
+     "level": "source code read",
+     "supports": "Error of a goal functional as residual times dual weight; for a point value the dual solution is the Green's function of that point; the weight cannot be computed with the same elements on the same mesh."
+    },
+    {
+     "citation": "MooAFEM (commit 75e321e), examples/goalOrientedAFEM.m and lib/mesh/utils/marking/markGoafemMS.m, markGoafemBET.m, markGoafemFPZ.m (GPL, read only, not proposed for bundling)",
+     "where_opened": "research/adaptive/lit/mooafem",
+     "level": "source code read",
+     "supports": "Goal-oriented marking from a primal and a dual energy-type indicator, with the product of the two sums as the estimate."
+    },
+    {
+     "citation": "Mommer and Stevenson, A goal-oriented adaptive finite element method with convergence rates, SIAM J. Numer. Anal. 47 (2009) 861-886, DOI 10.1137/060675666",
+     "where_opened": "Web search result (bibliographic record and snippets); paper not opened",
+     "level": "abstract or bibliographic record only",
+     "supports": "The goal error is bounded by the product of primal and dual energy errors."
+    },
+    {
+     "citation": "Ingelstroem and Bondeson, Goal-oriented error estimation and h-adaptivity for Maxwell's equations, Comput. Methods Appl. Mech. Engrg. 192 (2003) 2597-2616",
+     "where_opened": "Web search result (abstract); paper not opened",
+     "level": "abstract or bibliographic record only",
+     "supports": "Goal-oriented estimates from dual solutions have been used for S-parameters."
+    }
+   ],
+   "difference_from_current": "The program's indicator has self terms only (adapt.py:13-38, weights reduce.py:505-510).",
+   "evidence": [
+    {
+     "measured": "Numerical test of the claim that the dual of port i's field is port j's field",
+     "numbers": "System matrix symmetric, not Hermitian. On nested meshes with a consistent mass Zij(fine) - Zij(coarse) = a(e_i, e_j) (unconjugated) holds to 1e-13 to 6e-6 at 0, 0.1, 1, 2.3, 4 GHz; with the conjugated product it fails by a factor 2. With the program's lumped mass it holds only to 3e-5 to 0.21 (Z12: 1e-3 at 0.1 GHz, 0.10 at 1 GHz, 0.21 at 4 GHz).",
+     "reference_used": "Exact algebraic identity (no reference solution needed)",
+     "script": "research/adaptive/dual.py",
+     "output": "research/adaptive/out/dual.txt"
+    },
+    {
+     "measured": "Ten small boards, error ratio to the program's indicator at 2, 4, 8 times the start triangles",
+     "numbers": "Self |Z| P90 0.95, 1.04, 1.00; band maximum 0.96, 0.90, 0.94; away 0.99, 0.98, 1.01; transfer P90 (the target of the product form) 0.92, 0.95, 1.05.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_ind_small.txt"
+    },
+    {
+     "measured": "Four mid-size and two larger boards",
+     "numbers": "Mid-size: P90 1.04, 1.10, 1.24; band maximum 0.93, 0.81, 0.66; away 1.09, 1.17, 1.44. Larger boards at 2 and 4 times: P90 0.93 and 0.85, then 0.65 and 1.20; away 1.05 and 0.93, then 1.06 and 1.05.",
+     "reference_used": "Rail level at pitch/4 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mid.txt"
+    }
+   ],
+   "expected_benefit": "None measured, also not for the transfer impedances. The port fields are singular at the same places, so products and squares mark nearly the same faces.",
+   "cost_and_risk": "No extra solves, a few lines of code; with the lumped mass the underlying identity is only approximate.",
+   "decisive_experiment": "Not needed unless boards with many weakly coupled ports far apart show a different picture; that case was not in the set.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "I2-bet-weights",
+   "name": "Becker-Estecahandy-Trujillo weighting of the two ports' indicators",
+   "description": "Pair terms (e_i(K)^2 sqrt(E_j/E_i) + e_j(K)^2 sqrt(E_i/E_j)) / |Zij| added to the self terms.",
+   "references": [
+    {
+     "citation": "MooAFEM (commit 75e321e), lib/mesh/utils/marking/markGoafemBET.m (GPL, read only)",
+     "where_opened": "research/adaptive/lit/mooafem/lib/mesh/utils/marking/markGoafemBET.m",
+     "level": "source code read",
+     "supports": "Doerfler marking on rho_T = eta_T^2 sum(zeta^2) + zeta_T^2 sum(eta^2)."
+    }
+   ],
+   "difference_from_current": "Adds pair terms with global weights.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio at 2, 4, 8 times the start triangles",
+     "numbers": "P90 0.99, 1.07, 1.02; band maximum 0.99, 1.04, 0.99; away 0.99, 1.04, 0.99; transfer P90 0.96, 1.04, 1.07. Mid-size boards: P90 1.01, 1.04, 1.17.",
+     "reference_used": "Rail level deep reference; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_ind_small.txt"
+    }
+   ],
+   "expected_benefit": "None measured.",
+   "cost_and_risk": "None beyond code.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "I3-transfer-terms-only",
+   "name": "Indicator from the transfer terms only",
+   "description": "Drop the self terms and mark by the port-pair products alone.",
+   "references": [],
+   "difference_from_current": "Replaces the self terms.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio at 2, 4, 8 times the start triangles",
+     "numbers": "P90 0.95, 1.17, 0.88; band maximum 0.93, 0.85, 0.93; away 1.03, 1.11, 0.96; transfer P90 0.93, 1.04, 1.06; better by more than 20 % on 1 and worse on 3 of 10 boards in P90.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_ind_small.txt"
+    }
+   ],
+   "expected_benefit": "None measured.",
+   "cost_and_risk": "Undefined for single-port rails.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "I4-volume-term",
+   "name": "Edge jumps plus the element (displacement-current) residual",
+   "description": "Residual-type indicator: add the element term area-weighted |j w c' v_h|^2 that the program leaves out.",
+   "references": [
+    {
+     "citation": "MFEM, fem/estimators.hpp (KellyErrorEstimator notes)",
+     "where_opened": "<scratch>/literature/dl/gh/mfem_estimators.hpp",
+     "level": "source code read",
+     "supports": "The face-jump indicator 'does not include the volume term present in Equation 75 of Kelly et al' and is meant for scalar diffusion problems."
+    },
+    {
+     "citation": "MooAFEM (commit 75e321e), examples/goalOrientedAFEM.m, function estimate (GPL, read only)",
+     "where_opened": "research/adaptive/lit/mooafem/examples/goalOrientedAFEM.m",
+     "level": "source code read",
+     "supports": "Residual estimator with element term h_T^2 ||volume residual||^2 plus h_T ||jump||^2."
+    }
+   ],
+   "difference_from_current": "Adds an element term to adapt.indicators.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio at 2, 4, 8 times the start triangles",
+     "numbers": "P90 0.98, 1.11, 0.96; band maximum 1.02, 1.01, 0.99; away 0.99, 0.99, 1.00; low 1.00, 1.08, 1.00.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_ind_small.txt"
+    }
+   ],
+   "expected_benefit": "None measured; it does not target the phase error either.",
+   "cost_and_risk": "None beyond code.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "I5-zz-recovery",
+   "name": "Gradient-recovery (Zienkiewicz-Zhu type) indicator",
+   "description": "Face gradient against the area-weighted nodal average of the gradients.",
+   "references": [
+    {
+     "citation": "MFEM, fem/estimators.hpp (ZienkiewiczZhuEstimator, citing Int. J. Numer. Meth. Engng 33 (1992) 1331-1364 and 1365-1382)",
+     "where_opened": "<scratch>/literature/dl/gh/mfem_estimators.hpp",
+     "level": "source code read",
+     "supports": "Flux-recovery estimator as an alternative to face jumps."
+    },
+    {
+     "citation": "NGSolve tutorial ngsolve_adaptivity.ipynb",
+     "where_opened": "<scratch>/literature/dl/gh/ngsolve_adaptivity.ipynb",
+     "level": "source code read",
+     "supports": "Flux recovery in H(div) and marking of elements above a share of the maximum."
+    }
+   ],
+   "difference_from_current": "Other indicator, same marking and loop.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio at 2, 4, 8 times the start triangles",
+     "numbers": "P90 0.94, 1.03, 0.96; band maximum 1.00, 1.00, 1.01; away 0.99, 0.99, 1.00; transfer P90 0.96, 0.95, 0.95.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_ind_small.txt"
+    }
+   ],
+   "expected_benefit": "None beyond the scatter (at most 6 %).",
+   "cost_and_risk": "None beyond code.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "I6-uniform-refinement",
+   "name": "No indicator: split every face or reduce the pitch everywhere",
+   "description": "Uniform refinement per pass in place of indicator-driven marking.",
+   "references": [],
+   "difference_from_current": "Replaces adapt.indicators and adapt.mark by uniform refinement.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio to the program's indicator at 2, 4, 8 times the start triangles",
+     "numbers": "Every face split: P90 1.47, 3.23, 2.29; band maximum 1.49, 2.46, 3.27; away 1.57, 3.01, 2.89; low 1.95, 4.01, 3.29; worse by more than 20 % on 6 to 9 of 10 boards. By board at 4 times: slotend 3.4, neck2 5.9, field2 10.7, staple 3.6, lowz 3.6; better on twolayer 0.79 and in the band maximum of gpair 0.61.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_ind_small.txt"
+    },
+    {
+     "measured": "Four mid-size boards",
+     "numbers": "slots4 4.9 / 5.9 / 5.4 (P90 / band / away at 4 times; indicator far better); cavity 0.92 / 0.70 / 0.97 and cavlow 0.86 / 0.77 / 0.97 (uniform equal or better).",
+     "reference_used": "Rail level at pitch/4 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mid.txt"
+    },
+    {
+     "measured": "Field of 196 vias (vias200) against a pitch/8 reference",
+     "numbers": "Uniform over program loop at 2, 4, 8 times: P90 0.25, 0.24, 0.64; band maximum 0.35, 0.38, 0.29. The program's loop raises the P90 error from 0.17 % (start) to 0.31, 0.38, 0.43, 0.45 % over passes 1 to 4 before it falls (0.31, 0.22, 0.13 %), while reading changes of 0.62, 0.42, 0.18, 0.13 %.",
+     "reference_used": "Rail level at start pitch/8 plus four passes (179,559 triangles, resolution 0.05 to 0.06 %); same model and code",
+     "script": "research/adaptive/ana_stop2.py",
+     "output": "research/adaptive/out/ana_stop2_vias200_ref8.txt"
+    },
+    {
+     "measured": "Plain cavity against the series, maximum transfer error at similar triangle counts",
+     "numbers": "Uniform 1.98 % at 7017 triangles against 2.91 % at 7795 for the program loop; 0.46 % at 29086 against 1.03 % at 26322.",
+     "reference_used": "Mesh-independent cosine series of the same 2D cavity equation",
+     "script": "research/adaptive/ana_cav.py",
+     "output": "research/adaptive/out/ana_cav.txt"
+    }
+   ],
+   "expected_benefit": "Only on plain planes, cavities and the large via field (1.1 to 4 times less error there).",
+   "cost_and_risk": "3 to 12 times more error at equal triangles on boards with necks, slots, fingers and small via fields, which are the boards the adaptive loop exists for.",
+   "decisive_experiment": "Not needed as a replacement. The via-field result deserves its own investigation (open question).",
+   "verdict": "worse",
+   "confidence": "medium"
+  },
+  {
+   "id": "I7-estimator-based-stop",
+   "name": "Use the indicator sum as the error estimate for stopping",
+   "description": "Stop on the sum of the indicators (or the product of two ports' sums for transfer impedances) instead of on the change between passes.",
+   "references": [
+    {
+     "citation": "deal.II, include/deal.II/numerics/error_estimator.h (class documentation of KellyErrorEstimator)",
+     "where_opened": "<scratch>/literature/dl/gh/dealii_error_estimator.h",
+     "level": "source code read",
+     "supports": "'In spite of the name, Kelly estimator is not truly an a posteriori error estimator ... It gives good hints for mesh refinement, but the estimate is not to be trusted.'"
+    }
+   ],
+   "difference_from_current": "The program uses the indicator only for marking.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, all passes: indicator sum over true error",
+     "numbers": "Self impedances (1635 values): P10 0.73, median 14.7, P90 84.8 (P90/P10 = 116). Transfer impedances, product of the two sums (4900 values): P10 0.66, median 14.4, P90 66 (ratio 99).",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_est.py",
+     "output": "research/adaptive/out/ana_est_small.txt"
+    }
+   ],
+   "expected_benefit": "None: no constant turns a spread of two orders of magnitude into an estimate.",
+   "cost_and_risk": "Would stop far too early or far too late depending on the board.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "M1-marking-share",
+   "name": "Marking share 0.3 or 0.7 instead of 0.5",
+   "description": "Change the Doerfler share, minimum of 20 % of the faces kept.",
+   "references": [
+    {
+     "citation": "iFEM fem/mark.m; deal.II include/deal.II/grid/grid_refinement.h line 172 ('Also known as the bulk criterion or Doerfler marking')",
+     "where_opened": "<scratch>/literature/dl/gh/ifem/fem/mark.m and <scratch>/literature/dl/gh/dealii_grid_refinement.h",
+     "level": "source code read",
+     "supports": "Bulk marking: smallest set whose squared indicators sum to a share of the total."
+    },
+    {
+     "citation": "W. Doerfler, A convergent adaptive algorithm for Poisson's equation, SIAM J. Numer. Anal. 33 (1996) 1106-1124, DOI 10.1137/0733054",
+     "where_opened": "Web search result (bibliographic record); paper not opened",
+     "level": "abstract or bibliographic record only",
+     "supports": "Origin of the marking strategy; its conditions were not checked."
+    },
+    {
+     "citation": "PyAEDT 1.12.0, ansys/aedt/core/modules/setup_templates.py (PercentRefinement 30)",
+     "where_opened": "<scratch>/literature/dl/x_pyaedt/ansys/aedt/core/modules/setup_templates.py",
+     "level": "source code read",
+     "supports": "Commercial default of about 30 % new elements per pass, close to the program's growth of 25 to 42 %."
+    }
+   ],
+   "difference_from_current": "adapt.mark uses share 0.5 and a minimum of 20 % of the faces.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio at 2, 4, 8 times the start triangles",
+     "numbers": "Share 0.3: P90 1.00, 1.05, 0.97 and identical in every other measure (the same sequence of meshes). Share 0.7: 0.97, 1.07, 0.87; band maximum 1.02, 1.05, 1.02.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mark_small.txt"
+    }
+   ],
+   "expected_benefit": "None: the 20 % minimum decides which faces are marked.",
+   "cost_and_risk": "None.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "M2-more-faces-per-pass",
+   "name": "Marking share 0.9 or a minimum of 40 % of the faces",
+   "description": "Refine more faces per pass to need fewer passes.",
+   "references": [],
+   "difference_from_current": "Larger share or larger minimum in adapt.mark.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio at 2, 4, 8 times the start triangles",
+     "numbers": "Share 0.9: P90 1.12, 1.33, 1.03; band maximum 1.13, 1.42, 1.40. Minimum 40 %: P90 1.30, 1.70, 1.12; away 1.36, 1.97, 1.24. Mid-size boards: 1.26, 1.25, 0.79 and 1.29, 1.18.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mark_small.txt"
+    },
+    {
+     "measured": "With the program's rule and limits (replay, ten small boards)",
+     "numbers": "Minimum 40 % at 2 % and 8 passes: 10 settled, worst P90 1.04 % and away 2.74 % at 3.59 times the start cells (max 19.9) and 13.1 work units, against 1.47 %, 3.29 %, 2.34 times (max 7.37) and 11.0 work units for the program's marking. At 0.5 %: 81 against 29 work units.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_pol.py",
+     "output": "research/adaptive/out/ana_pol_small.txt"
+    }
+   ],
+   "expected_benefit": "Lower worst-case errors, but only through 1.2 to 2.8 times the work.",
+   "cost_and_risk": "12 to 100 % more error at equal triangles.",
+   "decisive_experiment": "Not needed.",
+   "verdict": "worse",
+   "confidence": "medium"
+  },
+  {
+   "id": "M3-smaller-minimum-share",
+   "name": "Minimum marking share of 0 to 10 % of the faces",
+   "description": "Let the Doerfler share decide alone, or keep only a small minimum.",
+   "references": [],
+   "difference_from_current": "adapt.mark never marks fewer than 20 % of the faces.",
+   "evidence": [
+    {
+     "measured": "Ten small boards, error ratio at 2, 4, 8 times the start triangles, and passes needed to reach 4 times",
+     "numbers": "No minimum: P90 0.61, 0.95, 0.99; away 0.58, 0.94, 0.99; 10 passes instead of 6. Minimum 10 %: 0.71, 1.00, 0.97; 8 passes. Minimum 5 %: 0.79, 0.96, 0.97; 9 passes. Mid-size boards without minimum: 0.81, 0.86, 1.00.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_var.py",
+     "output": "research/adaptive/out/ana_var_mark_small.txt"
+    },
+    {
+     "measured": "With the program's rule (replay, ten small boards)",
+     "numbers": "No minimum at 2 % and 4 passes: worst P90 at the stop 8.81 % (4.22 % with the program's marking), away 21.8 % (8.27), settled runs above tolerance P90 1, away 3, low 1 (0, 2, 0). With the extrapolated rule and 8 passes, minimum 10 %: median away 0.79 against 1.14 %, worst P90 1.64 against 1.16 %, work 14.4 against 13.2.",
+     "reference_used": "Rail level at start pitch/8 plus four passes; same model and code",
+     "script": "research/adaptive/ana_pol.py",
+     "output": "research/adaptive/out/ana_pol_small.txt"
+    }
+   ],
+   "expected_benefit": "20 to 40 % less error per triangle at twice the start triangles; nothing from four times on.",
+   "cost_and_risk": "More passes (each with six factorisations); smaller growth per pass makes each change smaller, so the current rule stops earlier with larger errors. Would need the extrapolated rule and a higher pass limit at the same time, with mixed results.",
+   "decisive_experiment": "Not worth a separate experiment; only together with a growth-aware rule.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "X-mean-mass",
+   "name": "Mean of lumped and consistent mass (for the element track)",
+   "description": "Use the average of the lumped and the consistent mass matrix so that the leading dispersion terms cancel. Outside this track; measured only to show that the blind spot of the stop rule is a property of the element.",
+   "references": [
+    {
+     "citation": "Averaging lumped and consistent mass to reduce numerical dispersion of linear elements is a known technique (for example attributed to Marfurt, Geophysics 49 (1984) 533-549)",
+     "where_opened": "Not opened in this session",
+     "level": "not verified (memory)",
+     "supports": "Only the existence of the idea; the coefficients below are measured here."
+    }
+   ],
+   "difference_from_current": "The program uses a lumped mass (capacitance at the nodes).",
+   "evidence": [
+    {
+     "measured": "Eigenfrequencies of a closed rectangle on the program's triangulation at the start pitch, three mass matrices",
+     "numbers": "Lumped: df/f = -0.036 to -0.039 (k h)^2, worst -0.12 and -0.14 % at lambda/36. Consistent: +0.047 to +0.049, worst +0.14 and +0.17 %. Mean of both: +0.004 to +0.006, worst 0.04 and 0.05 % (diagonal modes).",
+     "reference_used": "Exact eigenfrequencies of the rectangle (independent of any mesh)",
+     "script": "research/adaptive/disp.py",
+     "output": "research/adaptive/out/disp.txt"
+    }
+   ],
+   "expected_benefit": "About three times less resonance shift at the same mesh, which is the error the change-based stop rule cannot see.",
+   "cost_and_risk": "No port impedance and no board was computed with it here; a non-diagonal mass changes the reduced model, the contact rule and possibly the sign properties the solver relies on. Belongs to the element track.",
+   "decisive_experiment": "Run the cavities against the series and the 14 boards against their references with the mean mass in the element track: resonance shift and error at the top probe at equal triangles.",
+   "verdict": "promising",
+   "confidence": "low"
+  }
+ ],
+ "negative_results": [
+  "Probe frequencies for steering: no set (one, two, three, twelve, 1 % only, six or twelve peaks and valleys of a coarse sweep) beats the six fixed fractions by more than about 10 % at equal triangles; top only is 10 to 30 % worse (band maximum 1.18 to 1.46).",
+  "Peaks and valleys from a cheap coarse sweep, the board-dependent choice named in the task, bring nothing for steering (0.98, 1.06, 0.97 in P90) and little for reading (one wrong settled verdict fewer at 2 %, none at 0.5 %).",
+  "Goal-oriented product indicator, Becker-Estecahandy-Trujillo weights, transfer-only terms, an added volume term and a ZZ recovery indicator are all within about 10 % of the current indicator on ten small boards and within scatter on six larger ones, also for the transfer impedances (0.92 to 1.07).",
+  "The claim that the dual of port i's field is port j's field is correct for the equation (identity to 1e-13 with a consistent mass) but only approximate for the program's lumped mass (3e-5 to 0.21), so a dual-weighted estimate cannot be exact for this element.",
+  "Indicator sums are not an error estimate: sum over true error has P10 0.73, median 14.7, P90 84.8.",
+  "A rule that stops after one change below the tolerance (commercial default) is worse than the program's rule: 8 of 18 settled runs above tolerance away from resonances and 6 at low frequency (worst 13 %).",
+  "Stricter rules (extrapolated, extrapolated twice) and richer readings (peaks, whole band) remove wrong settled verdicts mainly by not settling: at 0.5 % they settle 5 and 3 of 18 boards within 8 passes.",
+  "A fixed global step first (pitch times 0.707 or 0.5) is worse at equal triangles on average (P90 1.40, 1.86 at 2 and 4 times; 3.1 for half pitch) and helps only plain boards.",
+  "Marking share 0.3 to 0.7 makes no difference (the 20 % minimum decides); share 0.9 or a 40 % minimum is 12 to 100 % worse at equal triangles; a smaller minimum gains per triangle only below four times the start and loses at the stop with the current rule.",
+  "Uniform refinement in place of the indicator has 3 to 12 times the error at four times the start triangles on boards with necks, slots, fingers and small via fields.",
+  "On the 196-via board the program's loop is worse than uniform refinement and non-monotonic: four passes raise the self |Z| P90 error from 0.17 to 0.45 % while the rule reads changes of 0.62 to 0.13 %.",
+  "The phase estimate alone does not bound the error (P90 of measured over estimate 21 to 39); it covers one component and is only useful combined with change/growth.",
+  "No rule or reading examined bounds the pointwise band maximum: with the best combination it is still underestimated in 52 % of cases (up to a factor 9).",
+  "Richardson extrapolation of three reference levels was examined and not used: the ratio of successive differences is 0.3 to 6.9 instead of one consistent value.",
+  "Giving GND more passes does not help the 2 % mode in self |Z| P90 (0.84 to 0.81 %), and in the 0.5 % mode 5 of 18 boards get worse.",
+  "The pass limit of 8 changes nothing on the five mid-size boards (they settle within three passes), so the measured gain comes entirely from small boards with narrow features."
+ ],
+ "open_questions": [
+  "staple and neck2: the low-frequency reactance of the deepest references still moves by 0.8 % and 0.4 to 0.5 % per halving of the pitch (out/drift.txt). Either the model converges very slowly in sub-pitch necks or the contact rule drifts with the mesh; the true errors of these two boards are lower bounds.",
+  "vias200: why do four local passes raise the error inside a via field (0.17 to 0.45 %) while uniform refinement improves monotonically? A candidate cause is the contact rule on strongly graded meshes; not investigated.",
+  "Cost of the pass limit 8 and of a deeper GND loop on large boards (tens of thousands of start triangles, GND as the largest sheet): not measured. No large board that needs more than four passes was available; the cost is bounded by the triangle budget of four times the start.",
+  "The constant 0.037 of the phase estimate was measured on rectangles with the program's triangulation and relative permittivity 4. Does it hold on graded meshes, for other permittivity and for several plane pairs (effective k h per sheet)?",
+  "Is the selection rule for a global step (estimate above change/growth after the first pass) right out of sample? It was formed on the same 16 boards it was judged on.",
+  "Would nested refinement (splitting triangles instead of triangulating from scratch) remove the placement scatter of 0.3 % (median) and up to 1.9 % from the change, and what would it cost in mesh quality?",
+  "Should the GND loop read an impedance change or use a stricter tolerance instead of following the power loop? Only two depths were compared, and the synthetic return planes are mostly plain.",
+  "Real boards and a commercial reference were not available. First settings to check there: pass limit 8 against 4 in adaptive mode (run time, limit warnings, difference to fine) and the GND depth in fine mode.",
+  "Sources that could not be opened from this session because their hosts are outside the network allowlist (www.ansys.com, innovationspace.ansys.com, arxiv.org): Ansys help pages on adaptive meshing and on how the broadband mode chooses its frequencies, and full texts on Helmholtz a posteriori estimation and goal-oriented AFEM. Statements resting on them are marked as abstract or bibliographic record only."
+ ],
+ "artifacts": [
+  "research/adaptive/REPORT.md",
+  "research/adaptive/h.py",
+  "research/adaptive/rail.py",
+  "research/adaptive/variants.py",
+  "research/adaptive/boards.py",
+  "research/adaptive/exp_rail.py",
+  "research/adaptive/exp_a_full.py",
+  "research/adaptive/exp_limit.py",
+  "research/adaptive/exp_limit2.py",
+  "research/adaptive/exp_noise.py",
+  "research/adaptive/exp_noise2.py",
+  "research/adaptive/ana_a2.py",
+  "research/adaptive/ana_a3.py",
+  "research/adaptive/ana_stop2.py",
+  "research/adaptive/ana_pol.py",
+  "research/adaptive/ana_var.py",
+  "research/adaptive/ana_est.py",
+  "research/adaptive/ana_gnd.py",
+  "research/adaptive/gnd_first.py",
+  "research/adaptive/ana_disp.py",
+  "research/adaptive/ana_disp2.py",
+  "research/adaptive/sel_rule.py",
+  "research/adaptive/ana_noise2.py",
+  "research/adaptive/ana_cav.py",
+  "research/adaptive/cavity_exact.py",
+  "research/adaptive/disp.py",
+  "research/adaptive/dual.py",
+  "research/adaptive/where.py",
+  "research/adaptive/cost.py",
+  "research/adaptive/check_harness.py",
+  "research/adaptive/out/ana_a2.txt",
+  "research/adaptive/out/ana_a3.txt",
+  "research/adaptive/out/exp_limit.txt",
+  "research/adaptive/out/exp_limit2.txt",
+  "research/adaptive/out/ana_stop2_14.txt",
+  "research/adaptive/out/ana_stop2_big.txt",
+  "research/adaptive/out/ana_stop2_vias200_ref8.txt",
+  "research/adaptive/out/ana_pol_small.txt",
+  "research/adaptive/out/ana_var_ind_small.txt",
+  "research/adaptive/out/ana_var_mark_small.txt",
+  "research/adaptive/out/ana_var_probes_small.txt",
+  "research/adaptive/out/ana_var_g_small.txt",
+  "research/adaptive/out/ana_var_mid.txt",
+  "research/adaptive/out/ana_var_big.txt",
+  "research/adaptive/out/ana_var_vias200_ref8.txt",
+  "research/adaptive/out/ana_est_small.txt",
+  "research/adaptive/out/dual.txt",
+  "research/adaptive/out/ana_gnd.txt",
+  "research/adaptive/out/gnd_first_change.txt",
+  "research/adaptive/out/ana_disp_14.txt",
+  "research/adaptive/out/ana_disp2_14.txt",
+  "research/adaptive/out/sel_rule.txt",
+  "research/adaptive/out/disp.txt",
+  "research/adaptive/out/where_lshape.txt",
+  "research/adaptive/out/ana_cav.txt",
+  "research/adaptive/out/ana_cav3.txt",
+  "research/adaptive/out/exact.txt",
+  "research/adaptive/out/noise.txt",
+  "research/adaptive/out/ana_noise2.txt",
+  "research/adaptive/out/cost.txt",
+  "research/adaptive/out/check_harness.txt",
+  "research/adaptive/out/drift.txt",
+  "research/adaptive/out/rich_small.txt"
+ ],
+ "not_done": [
+  "No real board, no PowerSI or other commercial result, no measurement: the model itself is not validated. Every true error is a discretisation error against a finer mesh of the same model and code, except three cavities against a series and the eigenfrequency table against exact values.",
+  "No board above 8,036 start triangles, and no large board that needs more than four passes: the cost of pass limit 8 and of a deeper GND loop on large boards is not measured.",
+  "Whole-program deep references for cavity, cavlow and slots4 and the pitch/8 rail reference for slots4 did not finish inside the 170 s limit of a single run; the whole-program statistics cover 18 boards of at most 2,500 start triangles, and slots4 is judged against pitch/4.",
+  "cav3 and big8: five passes only and six variants (no marking variants on big8).",
+  "The phase estimate and the selection rule for a global step were evaluated on stored runs; neither was built into a loop and run as a policy together with the stop rule.",
+  "GND: only 'as many passes as the power loop' and '6 passes' were compared; no stricter GND tolerance, no impedance-based GND reading, no perforated return plane.",
+  "No multi-rail board and no board with several dielectric constants.",
+  "All CPU times were taken single-threaded on a machine shared with seven other jobs and are rough.",
+  "The papers of Kelly, Zienkiewicz-Zhu, Doerfler, Mommer-Stevenson, Ihlenburg-Babuska, Babuska et al., Doerfler-Sauter and Ingelstroem-Bondeson were not read; only bibliographic records and search snippets. The statements used come from open source code and its documentation (PyAEDT, deal.II, MFEM, MooAFEM, iFEM, NGSolve), which were read.",
+  "Ansys help pages and arXiv could not be opened (hosts outside the session's network allowlist), so how the commercial broadband mode chooses its frequencies is not verified.",
+  "Nested bisection, higher-order or hp elements, anisotropic refinement and a changed mass matrix on boards were not examined (element and mesh tracks).",
+  "Nothing was written to GitHub and no code in the repository was changed; the untracked file docs/method-research.md that git status now shows was written by another session and was not read beyond its first lines or modified."
+ ]
+}

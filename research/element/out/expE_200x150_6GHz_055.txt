@@ -1,0 +1,9 @@
+== plate 200 x 150 mm, er 4.0, loss fr4, top 6 GHz: lambda 24.98 mm, asked pitch lambda/36 = 0.694 mm, mesh 30703 nodes, 60704 triangles, pitch 0.994 mm = lambda/25.1, plate 8.0 x 6.0 wavelengths (mesh 0 s)
+   mass         band                         |Z| error %: self median / P90 / max ; transfer median / P90 / max
+   0.55 lumped  0.5-1.0 f_top (61 lin)         0.158 /   0.414 /    0.74 ;   0.627 /   4.458 /    68.38   (26 s)
+   0.55 lumped  0.75-1.0 f_top                 0.197 /   0.512 /    0.74 ;   1.011 /   8.391 /    68.38
+   0.55 lumped  0.01-0.5 f_top (21 log)        0.021 /   0.072 /    0.18 ;   0.002 /   0.109 /     0.67
+
+real	0m31.300s
+user	0m28.634s
+sys	0m2.516s

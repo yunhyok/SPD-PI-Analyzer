@@ -1,0 +1,7 @@
+gap 0.125 mm, FastHenry 40 cells an edge, copper in both, slot in the lower plane; value at B1 minus value at B0
+   1e+02 Hz: dR FastHenry 0.9370 mohm, 2.5D 1.2214 mohm, ratio 0.7672 | dL FastHenry  1070.77 pH, 2.5D   176.56 pH, ratio 6.0646
+   1e+03 Hz: dR FastHenry 0.9371 mohm, 2.5D 1.2214 mohm, ratio 0.7673 | dL FastHenry  1070.29 pH, 2.5D   176.56 pH, ratio 6.0619
+   1e+04 Hz: dR FastHenry 0.9485 mohm, 2.5D 1.2214 mohm, ratio 0.7765 | dL FastHenry  1025.59 pH, 2.5D   176.56 pH, ratio 5.8087
+   1e+05 Hz: dR FastHenry 1.1510 mohm, 2.5D 1.2215 mohm, ratio 0.9423 | dL FastHenry   384.73 pH, 2.5D   176.56 pH, ratio 2.1790
+   1e+06 Hz: dR FastHenry 1.2548 mohm, 2.5D 1.2299 mohm, ratio 1.0202 | dL FastHenry   181.70 pH, 2.5D   176.49 pH, ratio 1.0295
+   1e+07 Hz: dR FastHenry 1.2628 mohm, 2.5D 1.8819 mohm, ratio 0.6710 | dL FastHenry   177.21 pH, 2.5D   171.05 pH, ratio 1.0360

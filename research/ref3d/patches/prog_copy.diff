@@ -1,0 +1,21 @@
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/mesh.py b/pi_analyzer/mesh.py
+--- a/pi_analyzer/mesh.py	2027-01-01 07:55:42.787595080 +0000
++++ b/pi_analyzer/mesh.py	2027-01-01 15:25:33.390315735 +0000
+@@ -14,6 +14,8 @@
+ from .apertures import local_fill, perforate, rings
+ from .fields import _modes, attach
+ 
++import os as _os
++GROUND_SHARE = float(_os.environ.get("REF3D_GROUND_SHARE", "0.5"))
+ MU = 4e-7 * pi
+ EPS = 8.8541878128e-12
+ 
+@@ -356,7 +358,7 @@
+         share = 1.0 if graph.is_ground else 0.0
+         faces_dc = 1 + (1 - share) * sheet.split
+         r = faces_dc / (layer.t * layer.sigma)
+-        ell = MU * sheet.gap * (1 - 0.5 * share)
++        ell = MU * sheet.gap * (1 - (1 - GROUND_SHARE) * share)  # ref3d experiment: GROUND_SHARE 0.5 is the original
+         crowding = 2.0 - np.average(fraction, weights=areas)
+         skin = MU * layer.sigma * (layer.t * (2 - share) * sheet.split * crowding / faces_dc) ** 2
+         key = ("metal", round(ell / r, 16), round(skin, 16))

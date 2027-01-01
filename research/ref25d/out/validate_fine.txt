@@ -1,0 +1,9 @@
+series check, 1 mm ports, single sum against 1500 x 750 double series: [1.49990243e-09 6.77034805e-07 5.45541693e-03]
+   same at 3 GHz with 3000 x 1875 modes: 0.00239762368141444
+
+max relative difference to the series, percent (46 log points 100 kHz - 3 GHz)
+bare 3-port: self <100M | self 0.1-1G | self 1-3G | transfer 1-3G || port 3 closed on 1 mohm: self <100M | self >100M | transfer all
+ h mm ring       mass  nodes s/freq |    bs_lo   bs_mid    bs_hi    bt_hi    ls_lo    ls_hi   lt_all
+ 0.35   32      mixed  40130   0.64 |    0.000    0.060    0.024    0.097    0.005    0.062    0.053
+ 0.35   48      mixed  43100   0.68 |    0.005    0.621    0.126    0.117    0.056    0.638    0.549
+decoupled surface impedance, h 1.0, ring 16 (one cavity: must equal the first coupled row):    0.031    4.070    2.009    1.794    0.373    4.067    3.494

@@ -1,0 +1,69 @@
+.Package $Board
+.Shape S1
+Box1c0::G+ 0mm 0mm 16mm 10mm
+Circle1h0::G- 4mm 3mm 0.25mm
+Circle1h1::G- 11mm 6.5mm 0.25mm
+.EndShape
+.Shape S2
+Box2c0::V+ 1mm 1mm 14mm 8mm
+Circle2h0::V- 4.8mm 3mm 0.25mm
+Circle2h1::V- 11mm 7.3mm 0.25mm
+Circle2h2::V- 2.5mm 7.5mm 0.25mm
+Circle2h3::V- 8mm 2.5mm 0.25mm
+Circle2h4::V- 13.5mm 2.5mm 0.25mm
+Circle2h5::V- 8mm 7.5mm 0.25mm
+.EndShape
+.Shape S3
+Box3c0::G+ 0mm 0mm 16mm 10mm
+.EndShape
+Signal$Top Thickness = 1u Material = Cu
+Medium$D0 Thickness = 0.1mm Material = FR4
+Signal$G1 Thickness = 1u Material = Cu Shape = S1
+Medium$D1 Thickness = 0.1mm Material = FR4
+Signal$P Thickness = 1u Material = Cu Shape = S2
+Medium$D2 Thickness = 0.1mm Material = FR4
+Signal$G2 Thickness = 1u Material = Cu Shape = S3
+.PadStackDef V0 100u 0u Material = Cu
+.EndPadStackDef
+Node1::V X = 4mm Y = 3mm Layer = Signal$Top
+Node2::V X = 4mm Y = 3mm Layer = Signal$P
+Via0_0::V UpperNode = Node1 LowerNode = Node2 PadStack = V0
+Node3::G X = 4.8mm Y = 3mm Layer = Signal$Top
+Node4::G X = 4.8mm Y = 3mm Layer = Signal$G1
+Node5::G X = 4.8mm Y = 3mm Layer = Signal$G2
+Via1_0::G UpperNode = Node3 LowerNode = Node4 PadStack = V0
+Via1_1::G UpperNode = Node4 LowerNode = Node5 PadStack = V0
+Node6::V X = 11mm Y = 6.5mm Layer = Signal$Top
+Node7::V X = 11mm Y = 6.5mm Layer = Signal$P
+Via2_0::V UpperNode = Node6 LowerNode = Node7 PadStack = V0
+Node8::G X = 11mm Y = 7.3mm Layer = Signal$Top
+Node9::G X = 11mm Y = 7.3mm Layer = Signal$G1
+Node10::G X = 11mm Y = 7.3mm Layer = Signal$G2
+Via3_0::G UpperNode = Node8 LowerNode = Node9 PadStack = V0
+Via3_1::G UpperNode = Node9 LowerNode = Node10 PadStack = V0
+Node11::G X = 2.5mm Y = 7.5mm Layer = Signal$G1
+Node12::G X = 2.5mm Y = 7.5mm Layer = Signal$G2
+Via4_0::G UpperNode = Node11 LowerNode = Node12 PadStack = V0
+Node13::G X = 8mm Y = 2.5mm Layer = Signal$G1
+Node14::G X = 8mm Y = 2.5mm Layer = Signal$G2
+Via5_0::G UpperNode = Node13 LowerNode = Node14 PadStack = V0
+Node15::G X = 13.5mm Y = 2.5mm Layer = Signal$G1
+Node16::G X = 13.5mm Y = 2.5mm Layer = Signal$G2
+Via6_0::G UpperNode = Node15 LowerNode = Node16 PadStack = V0
+Node17::G X = 8mm Y = 7.5mm Layer = Signal$G1
+Node18::G X = 8mm Y = 7.5mm Layer = Signal$G2
+Via7_0::G UpperNode = Node17 LowerNode = Node18 PadStack = V0
+.EndPackage
+.Material
+.MetalModel Cu
+20 1e+12
+.EndMetalModel
+.DielectricModel FR4
+1000 4 0.02
+.EndDielectricModel
+.EndMaterial
+.Port
+P1 PositiveTerminal $Board.Node1::V NegativeTerminal $Board.Node3::G
+P2 PositiveTerminal $Board.Node6::V NegativeTerminal $Board.Node8::G
+.EndPort
+.End

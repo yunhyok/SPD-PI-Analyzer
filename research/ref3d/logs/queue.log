@@ -1,0 +1,64 @@
+=== 14:39:57 START oems_venv/bin/python fdtd.py cavity_small base > logs/fdtd_cavity_small_base.log 2>&1
+Terminated
+=== 14:40:43 END(0) oems_venv/bin/python fdtd.py cavity_small base > logs/fdtd_cavity_small_base.log 2>&1
+=== 14:40:43 START .venv/bin/python run_fem.py cavity_small kappa kappa=0.02225 > logs/fem_cavity_small_kappa.log 2>&1
+=== 14:44:50 END(0) .venv/bin/python run_fem.py cavity_small kappa kappa=0.02225 > logs/fem_cavity_small_kappa.log 2>&1
+=== 14:44:50 START .venv/bin/python run_fem.py a_plain base > logs/fem_a_plain_base.log 2>&1
+=== 14:48:53 END(0) .venv/bin/python run_fem.py a_plain base > logs/fem_a_plain_base.log 2>&1
+=== 14:48:53 START .venv/bin/python run_fem.py cavity_small n12 fmin=4.9 fmax=5.8 > logs/fem_cavity_small_n12.log 2>&1
+=== 14:49:51 END(0) .venv/bin/python run_fem.py cavity_small n12 fmin=4.9 fmax=5.8 > logs/fem_cavity_small_n12.log 2>&1
+=== 14:49:51 START .venv/bin/python run_fem.py cavity_small n24 fmin=4.9 fmax=5.8 margin=24 > logs/fem_cavity_small_n24.log 2>&1
+=== 14:52:39 END(0) .venv/bin/python run_fem.py cavity_small n24 fmin=4.9 fmax=5.8 margin=24 > logs/fem_cavity_small_n24.log 2>&1
+=== 14:52:39 START .venv/bin/python run_fem.py cavity_small n6 fmin=4.9 fmax=5.8 margin=6 > logs/fem_cavity_small_n6.log 2>&1
+=== 14:52:58 END(0) .venv/bin/python run_fem.py cavity_small n6 fmin=4.9 fmax=5.8 margin=6 > logs/fem_cavity_small_n6.log 2>&1
+=== 14:52:58 START for b in cavity_col a_plain b_stitched c_gslot c_pslot d_antipads; do for m in uniform adaptive fine; do PYTHONPATH= .venv/bin/python run_prog.py $b $m; done; done > logs/prog_all.log 2>&1
+=== 14:53:15 END(0) for b in cavity_col a_plain b_stitched c_gslot c_pslot d_antipads; do for m in uniform adaptive fine; do PYTHONPATH= .venv/bin/python run_prog.py $b $m; done; done > logs/prog_all.log 2>&1
+=== 14:53:15 START for b in cavity_col a_plain c_gslot d_antipads; do PYTHONPATH= .venv/bin/python run_prog.py $b adaptive 1e12 0.124; done > logs/prog_ext.log 2>&1
+=== 14:53:18 END(0) for b in cavity_col a_plain c_gslot d_antipads; do PYTHONPATH= .venv/bin/python run_prog.py $b adaptive 1e12 0.124; done > logs/prog_ext.log 2>&1
+=== 14:53:18 START .venv/bin/python run_fem.py cavity_col base port=0.04 > logs/fem_cavity_col_base.log 2>&1
+=== 14:55:10 END(0) .venv/bin/python run_fem.py cavity_col base port=0.04 > logs/fem_cavity_col_base.log 2>&1
+=== 14:55:10 START .venv/bin/python run_fem.py c_gslot base > logs/fem_c_gslot_base.log 2>&1
+=== 14:58:47 END(0) .venv/bin/python run_fem.py c_gslot base > logs/fem_c_gslot_base.log 2>&1
+=== 14:58:47 START .venv/bin/python run_fem.py d_antipads base > logs/fem_d_antipads_base.log 2>&1
+=== 15:04:57 END(0) .venv/bin/python run_fem.py d_antipads base > logs/fem_d_antipads_base.log 2>&1
+=== 15:04:57 START .venv/bin/python debug_column.py gap column column_nostretch > logs/debug_column.log 2>&1
+=== 15:08:37 END(0) .venv/bin/python debug_column.py gap column column_nostretch > logs/debug_column.log 2>&1
+=== 15:08:37 START .venv/bin/python run_fem.py b_stitched base rim=0.6 air=6 grading=0.8 curv=1.0 via=0.12 port=0.15 plane=2 > logs/fem_b_stitched_base.log 2>&1
+=== 15:13:24 END(0) .venv/bin/python run_fem.py b_stitched base rim=0.6 air=6 grading=0.8 curv=1.0 via=0.12 port=0.15 plane=2 > logs/fem_b_stitched_base.log 2>&1
+=== 15:13:24 START .venv/bin/python run_fem.py c_pslot base > logs/fem_c_pslot_base.log 2>&1
+=== 15:18:26 END(0) .venv/bin/python run_fem.py c_pslot base > logs/fem_c_pslot_base.log 2>&1
+=== 15:18:26 START .venv/bin/python run_fem.py cavity_col c1 port=0.04 curv=1.0 > logs/fem_cavity_col_c1.log 2>&1
+=== 15:20:12 END(0) .venv/bin/python run_fem.py cavity_col c1 port=0.04 curv=1.0 > logs/fem_cavity_col_c1.log 2>&1
+=== 15:20:12 START (.venv/bin/python run_cavity_closed.py 2 3.0; .venv/bin/python run_cavity_closed.py 2 1.5; .venv/bin/python run_cavity_closed.py 3 1.5) > logs/cavity_closed_rerun.log 2>&1
+=== 15:20:57 END(0) (.venv/bin/python run_cavity_closed.py 2 3.0; .venv/bin/python run_cavity_closed.py 2 1.5; .venv/bin/python run_cavity_closed.py 3 1.5) > logs/cavity_closed_rerun.log 2>&1
+=== 15:20:57 START .venv/bin/python run_fem.py a_plain fine via=0.06 port=0.1 rim=0.35 curv=1.0 grading=0.7 > logs/fem_a_plain_fine.log 2>&1
+=== 15:27:16 END(0) .venv/bin/python run_fem.py a_plain fine via=0.06 port=0.1 rim=0.35 curv=1.0 grading=0.7 > logs/fem_a_plain_fine.log 2>&1
+=== 15:27:16 START .venv/bin/python run_fem.py d_antipads c1 plane=2 rim=0.7 via=0.15 port=0.2 air=8 grading=0.9 curv=1.0 > logs/fem_d_antipads_c1.log 2>&1
+=== 15:31:42 END(0) .venv/bin/python run_fem.py d_antipads c1 plane=2 rim=0.7 via=0.15 port=0.2 air=8 grading=0.9 curv=1.0 > logs/fem_d_antipads_c1.log 2>&1
+=== 15:31:42 START .venv/bin/python run_fem.py cavity_small fine rim=0.25 plane=1.0 > logs/fem_cavity_small_fine.log 2>&1
+=== 15:36:25 END(0) .venv/bin/python run_fem.py cavity_small fine rim=0.25 plane=1.0 > logs/fem_cavity_small_fine.log 2>&1
+=== 15:36:25 START .venv/bin/python run_fem.py c_gslot fine rim=0.25 > logs/fem_c_gslot_fine.log 2>&1
+=== 15:42:15 END(0) .venv/bin/python run_fem.py c_gslot fine rim=0.25 > logs/fem_c_gslot_fine.log 2>&1
+=== 15:42:15 START .venv/bin/python hole_static.py > logs/hole_static.log 2>&1
+Terminated
+=== 15:43:53 END(0) .venv/bin/python hole_static.py > logs/hole_static.log 2>&1
+=== 15:43:53 START .venv/bin/python edge_static.py > logs/edge_static.log 2>&1; .venv/bin/python edge_static.py cover=0.1 > logs/edge_static_cover.log 2>&1
+Terminated
+=== 15:45:04 END(0) .venv/bin/python edge_static.py > logs/edge_static.log 2>&1; .venv/bin/python edge_static.py cover=0.1 > logs/edge_static_cover.log 2>&1
+=== 15:45:04 START .venv/bin/python run_fem.py cavity_thick kappa kappa=0.02225 stretch=1 > logs/fem_cavity_thick_kappa.log 2>&1
+=== 15:47:17 END(0) .venv/bin/python run_fem.py cavity_thick kappa kappa=0.02225 stretch=1 > logs/fem_cavity_thick_kappa.log 2>&1
+=== 15:47:17 START timeout 300 .venv/bin/python edge_static.py > logs/edge_static.log 2>&1
+=== 15:47:20 END(0) timeout 300 .venv/bin/python edge_static.py > logs/edge_static.log 2>&1
+=== 15:47:20 START timeout 300 .venv/bin/python edge_static.py cover=0.1 > logs/edge_static_cover.log 2>&1
+=== 15:47:25 END(0) timeout 300 .venv/bin/python edge_static.py cover=0.1 > logs/edge_static_cover.log 2>&1
+=== 15:47:25 START timeout 1200 oems_venv/bin/python fdtd.py cavity_thick base end=1e-4 edge=0.3 > logs/fdtd_cavity_thick_base.log 2>&1
+=== 15:47:36 END(0) timeout 1200 oems_venv/bin/python fdtd.py cavity_thick base end=1e-4 edge=0.3 > logs/fdtd_cavity_thick_base.log 2>&1
+=== 15:49:32 START timeout 300 oems_venv/bin/python fdtd.py cavity_thick e7 end=1e-7 edge=0.3 > logs/fdtd_cavity_thick_e7.log 2>&1
+=== 15:50:14 END(0) timeout 300 oems_venv/bin/python fdtd.py cavity_thick e7 end=1e-7 edge=0.3 > logs/fdtd_cavity_thick_e7.log 2>&1
+=== 15:50:14 START timeout 300 .venv/bin/python edge_static.py h=0.5 > logs/edge_static_h05.log 2>&1
+=== 15:50:18 END(0) timeout 300 .venv/bin/python edge_static.py h=0.5 > logs/edge_static_h05.log 2>&1
+=== 15:50:18 START timeout 600 oems_venv/bin/python fdtd.py cavity_thick fine end=1e-7 edge=0.15 res=0.25 zcells=5 > logs/fdtd_cavity_thick_fine.log 2>&1
+=== 15:52:45 END(0) timeout 600 oems_venv/bin/python fdtd.py cavity_thick fine end=1e-7 edge=0.15 res=0.25 zcells=5 > logs/fdtd_cavity_thick_fine.log 2>&1
+=== 15:52:45 START timeout 560 oems_venv/bin/python fdtd.py cavity_small thin end=1e-6 edge=0.15 zcells=3 > logs/fdtd_cavity_small_thin.log 2>&1
+=== 15:57:24 END(0) timeout 560 oems_venv/bin/python fdtd.py cavity_small thin end=1e-6 edge=0.15 zcells=3 > logs/fdtd_cavity_small_thin.log 2>&1
+QUEUE_EXIT

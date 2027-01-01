@@ -1,0 +1,463 @@
+{
+ "track": "holes",
+ "summary": "Small openings are handled today by one area-rule factor (1 - phi) on the stiffness (R and L together), a polygon-wide crowding factor for the skin resistance, a 32-face deposit, and at most 400 explicitly meshed antipads near terminals. Findings from runs in this track (no real board, no PowerSI, no board-level 3-D solution available):\n(1) DC sheet resistance is a pure 2-D problem: against two-sided P1 bounds the area rule is 17-35 % low inside a field of phi 0.2-0.5; Maxwell Garnett (1-phi)/(1+phi) is within 0.4 % on lattices up to phi 0.35 and 2-7 % optimistic for random patterns.\n(2) Inductance is NOT the 2-D cut-out problem. Two independent 3-D quasi-static cell codes (agreeing to 1-2.5 %) give a hole only a fraction s of the cut-out inductance rise: s = 0.18-0.70 for r/g = 1-10 in one pair, 0.34-0.87 when the plate feeds pairs on both sides, 0.02-0.39 with a via barrel. Explicit holes and Maxwell Garnett are s = 1; the area rule is s = 0.53-0.61, right only near r/g 4-5. So the earlier 3-D check does support 'area rule closer than MG for L' for one-sided pairs with r/g <= 8, but the area rule itself is off by -16..+81 % of L over the cases computed.\n(3) Replacing the single factor by MG is therefore worse overall (fixes DC R, worsens L in 22 of 24 3-D lattice cases). Separate factors for R, L and skin resistance per group of faces were prototyped in a private copy: they run at no extra cost and reproduce MG exactly for s = 1; the 3-D cell values need a stack-aware s.\n(4) Meshing every hole is not a route: 41 triangles per hole are needed for 1 % (6 million for 150,000 holes), 100-380 with graded rings, 7 per hole is as wrong as the area rule, and it fixes L at s = 1.\n(5) Program defects measured on the way: holes in the return plane do not change R and act on L only as a whole-sheet average; holes present in both plates are counted twice in C; the 1 kHz resistance of a two-plane board is 24-47 % above P + G and changes with the top frequency of the sweep (side finding for the plane-pair/GND tracks).\nDecisive test: the first open resonance of the band test board separates the three pictures (1.54 GHz cut-out, 1.675 GHz shipped, 1.77-1.78 GHz 3-D cell values, 1.95 GHz solid).",
+ "report": "research/holes/REPORT.md",
+ "current_method": [
+  {
+   "aspect": "Which openings are small, and the fill",
+   "code": "pi_analyzer/layout.py:238-260",
+   "assessment": "Openings below 1/2500 of the region area are kept as apertures, fill = max(0.05, 1 - area/region.area). Fill is a whole-sheet average; it is later applied to the overlap with the facing sheet (same 418 holes: 0.937 in P, 0.947 in G, E7)."
+  },
+  {
+   "aspect": "Explicit subset and its budget",
+   "code": "pi_analyzer/apertures.py:12-35 (limit line 23)",
+   "assessment": "max(32, min(400, 8 x terminals)) openings nearest to terminals are cut. Needed: a contact inside a homogenised field is +3.6..+4.0 % in R without them and +0.14 % with them (MG rule, bga board, E6). Budget per terminal untested on boards with many terminals."
+  },
+  {
+   "aspect": "Graded rings around explicit holes",
+   "code": "pi_analyzer/apertures.py:38-73",
+   "assessment": "Accurate within the model only together with adaptive passes (-0.15 % at 281 triangles per hole; uniform mesh -2.2 % on band, +4.05 % on bga). Cost 100-380 triangles per hole."
+  },
+  {
+   "aspect": "Local fraction: deposit on 32 nearest faces",
+   "code": "pi_analyzer/apertures.py:76-88",
+   "assessment": "Mesh dependent (bga, none cut: +3.58 % adaptive, +3.09 % fine, -0.97 % uniform) but this is not the main error; a position-only field converges (+3.97/+4.01 %) to the same biased value."
+  },
+  {
+   "aspect": "Stiffness factor: area rule for R and L together",
+   "code": "pi_analyzer/mesh.py:344,354,362",
+   "assessment": "DC sheet resistance 17-35 % low inside a field (phi 0.2-0.5, exact 2-D bounds). For inductance it equals s = 0.53-0.61: right near r/g 4-5, +9..+43 % of L for r/g <= 2, -9..-16 % at r/g 16 (3-D lattice cell, one pair, phi 0.2-0.35). Against every hole cut (same model): R -7.4 %, L(30 MHz) -4.7 %, first resonance +9.1 % on the band board."
+  },
+  {
+   "aspect": "Crowding factor of the skin term",
+   "code": "pi_analyzer/mesh.py:360-361",
+   "assessment": "Polygon-wide (2 - mean fraction). Tuned to the cut-out model: ReZ(100 MHz) +0.6 % with it, -7.8 % without (band). The 3-D cell gives kappa 0.8-1.3 for one pair (area rule without crowding is closer) and 3.6-3.9 of 4 for a plate feeding two pairs (crowding right)."
+  },
+  {
+   "aspect": "Capacitance: electric_fill and local mass",
+   "code": "pi_analyzer/apertures.py:91-98; pi_analyzer/geometry.py:41-52; pi_analyzer/mesh.py:345-346",
+   "assessment": "electric_fill is within -0.2..-3.3 % of the 3-D cell for one pair (phi <= 0.35); removes too little under a second plane (1.04-1.58 against 1.22-1.71 hole areas). Local mass is (1 - phi) renormalised polygon-wide: field 0.74, solid copper 1.065 on the band board; a local 1 - m phi moves the first resonance by +2.4 %."
+  },
+  {
+   "aspect": "Openings of the facing sheet",
+   "code": "pi_analyzer/geometry.py:49,68,83",
+   "assessment": "Only a global gap factor 1/fill of the whole facing sheet. Field in G: L x 1.059 wherever it lies, R x 1.002 even with every hole meshed in GND; field in P: L x 1.111 (shipped), x 1.164 (cut). One pair cannot depend on which plate is perforated. Co-located holes in both plates are counted twice in C (0.887 = 0.937 x 0.947; 3-D cell about 0.93)."
+  },
+  {
+   "aspect": "Pin spreading inside a field",
+   "code": "pi_analyzer/mesh.py:394-397",
+   "assessment": "The well correction is scaled by the homogenised factor of the pin's star, although the pin stands in solid copper up to the first rim. Harmless while the nearest antipads are cut; +3.6..+4.0 % otherwise (estimate 0.26 squares)."
+  },
+  {
+   "aspect": "Documented justification",
+   "code": "docs/adaptive-mesh.md:196-197",
+   "assessment": "'7-13 % low' is a whole-strip figure (in the field: -16.7 % at phi 0.20, -26.2 % at 0.35). 'Area weighting closer for inductance in a 3-D check' holds for the geometry checked (one plate, open above, zero thickness, no barrel, r = 0.2 mm) at r/g <= 8; not for a plate between two driven pairs at large r/g."
+  },
+  {
+   "aspect": "DC path of the plane pair (side finding, outside this track)",
+   "code": "pi_analyzer/mesh.py:357-358; pi_analyzer/ground.py:46-51",
+   "assessment": "Solid two-plane board, shorted capacitor: program R(1 kHz) 7.859 mOhm (sweep top <= 100 MHz) or 6.600 mOhm (top 3 GHz); independent P1 value P + G = 5.327 mOhm; '2 P + G' = 7.846 mOhm. With a 180 um GND: 5.785 / 5.656 against 3.256. Cause not traced."
+  }
+ ],
+ "candidates": [
+  {
+   "id": "A",
+   "name": "Maxwell Garnett as the single stiffness factor, crowding off",
+   "description": "Replace fraction f by f/(2 - f) on the cotangent weights (R and L together), drop the crowding factor, keep the local mass x f.",
+   "references": [
+    {
+     "citation": "ariahosseini/ThermoElectric, ThermoElectric/effective_medium.py @ ebb94021 (cites Perrins, McKenzie, McPhedran 1979)",
+     "where_opened": "research/holes/refs/thermoelectric/effective_medium.py",
+     "level": "source code read",
+     "supports": "(1-p)/(1+p) for cylinders across the flow; lattice formula with 0.305827 p^4 (square), 0.075422 p^6 (hexagonal)"
+    },
+    {
+     "citation": "fieldalgo/openphysics, packages/galerkin-refsol/src/refsol/homogenization.py @ fbd44282 (cites Hashin-Shtrikman 1962, Keller 1964, Dykhne 1971, Rayleigh 1892)",
+     "where_opened": "research/holes/refs/openphysics/homogenization.py",
+     "level": "source code read",
+     "supports": "2-D Hashin-Shtrikman bound, which with an insulating phase equals (1-phi)/(1+phi)"
+    },
+    {
+     "citation": "Perrins, McKenzie, McPhedran, Proc. R. Soc. Lond. A 369 (1979) 207-225",
+     "where_opened": "search result listings",
+     "level": "abstract or bibliographic record only",
+     "supports": "origin of the lattice formula"
+    },
+    {
+     "citation": "verify-fem/v12_hole3d.py (earlier session of this project)",
+     "where_opened": "<scratch>/verify-fem/v12_hole3d.py",
+     "level": "source code read",
+     "supports": "earlier 3-D check: area rule closer than MG for L in a one-sided pair"
+    }
+   ],
+   "difference_from_current": "Conductance factor (1-phi)/(1+phi) instead of (1-phi); no crowding factor.",
+   "evidence": [
+    {
+     "measured": "2-D sheet conductance of hole lattices and random patterns, error of each rule",
+     "numbers": "Square lattice phi 0.05-0.5: area rule +5.0..+54 % in G (R -4.8..-35.1 %), MG +0.00..+2.67 %; hexagonal: MG <= +0.16 % to phi 0.5; random phi 0.2-0.4: MG +2.3..+7.2 %, area +23..+50 %; rows 1x3: MG -12..+56 %",
+     "reference_used": "two-sided P1 bounds (primal upper, dual lower), own code, bracket <= 0.01 %; independent of the program",
+     "script": "research/holes/e1_unitcell.py",
+     "output": "research/holes/out/e1_lattice.txt"
+    },
+    {
+     "measured": "Board results against every antipad meshed",
+     "numbers": "band: shipped R -7.43 %, L(30 MHz) -4.66 %, peak f +9.12 %, |Z| P90 9.6 %; MG no crowding, none cut: +0.50 %, +0.37 %, -0.65 %, P90 0.73 %; band06: shipped -8.68/-5.46/+10.14, MG +0.81/+0.60/-1.35",
+     "reference_used": "the program itself with all holes cut, mode fine: SAME 2.5-D model, mesh uncertainty 0.2-0.6 %",
+     "script": "research/holes/e2_boards.py",
+     "output": "research/holes/out/e2_band.txt"
+    },
+    {
+     "measured": "Inductance of a perforated pair, 3-D lattice cell, 24 cases (phi 0.088-0.506, r/g 0.5-16)",
+     "numbers": "MG +3.6..+172 %, area rule -16..+81 %; area rule closer in 22 of 24 cases (MG closer only at r/g 16, phi 0.088 and 0.196)",
+     "reference_used": "periodic finite-volume 3-D cell, perfect conductors, zero thickness, open above; independent code",
+     "script": "research/holes/fv3d.py",
+     "output": "research/holes/out/e3_fv3d.txt"
+    }
+   ],
+   "expected_benefit": "DC sheet resistance of a perforated field right to about 0-7 % instead of 17-35 % low; agreement with explicitly meshed holes.",
+   "cost_and_risk": "One line. Moves L and high-frequency R to the cut-out value, which the 3-D cells contradict for one-sided pairs; board DC resistance is anyway distorted by the 2 P + G finding.",
+   "decisive_experiment": "Board-level 3-D solution of boards/e2_band_open.spd: first resonance near 1.54 GHz would support this candidate, 1.68 GHz the shipped rule, 1.77-1.78 GHz the 3-D cell values.",
+   "verdict": "worse",
+   "confidence": "medium"
+  },
+  {
+   "id": "B",
+   "name": "Separate factors for DC resistance, inductance and skin resistance per group of faces",
+   "description": "DC conductance by Maxwell Garnett; inductance by (1 + s phi)/(1 - s phi) with s from r/g and the stack (one pair, thin plate: s = x/(x + 3.7), x = r/g); skin resistance by (1 + h phi)/(1 - h phi); local capacitance by 1 - m phi. Faces grouped by phi (steps 0.02), each group one ('metal', tau, skin) key.",
+   "references": [
+    {
+     "citation": "Own 3-D cells: axi.py (isolated hole, axisymmetric P1) and fv3d.py (periodic finite volumes)",
+     "where_opened": "research/holes/axi.py",
+     "level": "source code read",
+     "supports": "s, m, kappa against r/g, thickness, plane above, driven second pair, via barrel"
+    },
+    {
+     "citation": "Bethe small-hole polarisabilities (magnetic 4 r^3/3, electric 2 r^3/3)",
+     "where_opened": "magnitudes in search summaries; paper not opened",
+     "level": "not verified (memory)",
+     "supports": "small-hole limit s = m = 2r/(3 pi g); reproduced numerically (0.103 against 0.106 at r/g 0.5)"
+    },
+    {
+     "citation": "Engin, Bharath, Swaminathan, multilayered finite-difference method; Bharath, Engin, Swaminathan, multilayered FEM",
+     "where_opened": "search summaries of pure.psu.edu records",
+     "level": "abstract or bibliographic record only",
+     "supports": "apertures couple plane pairs vertically; via antipads stated as no longer negligible"
+    },
+    {
+     "citation": "pi_analyzer/reduce.py:78-89, 232-253",
+     "where_opened": "pi_analyzer/reduce.py",
+     "level": "source code read",
+     "supports": "one frequency function per 'metal' key; near-identical functions are already shared when there are many keys"
+    }
+   ],
+   "difference_from_current": "Three factors instead of one; no crowding factor; s, h, m depend on r/g and on what lies above the plate; more than one frequency function per polygon.",
+   "evidence": [
+    {
+     "measured": "s, m, kappa of one hole (18 um plate)",
+     "numbers": "r/g 1/2.5/5/10: open above s 0.184/0.380/0.551/0.699, m 0.189/0.390/0.563/0.710, kappa 0.83/0.86/1.01/1.26; passive plane above at g: s 0.179/0.331/0.429/0.509; plate feeds two equal pairs: s 0.339/0.611/0.763/0.854, kappa 3.6-3.9 of 4; barrel a = r/2: s 0.018/0.207/0.309/0.390",
+     "reference_used": "axisymmetric P1, magnetic scalar potential with B.n = 0 on copper and electrostatics; two mesh levels agree to 0.1 % (s), 2 % (kappa)",
+     "script": "research/holes/axi2.py",
+     "output": "research/holes/out/e5b_axi2.txt"
+    },
+    {
+     "measured": "Agreement of the two 3-D codes at equal parameters (13 cases: open, passive plane, driven pair)",
+     "numbers": "s: 0.689/0.530/0.352/0.200/0.103 against 0.683/0.523/0.344/0.196/0.101 (open); all cases within 1-2.5 % in s, 3.5-7 % in m",
+     "reference_used": "isolated-hole FEM against periodic finite volumes (phi 0.088, 10 um cells)",
+     "script": "research/holes/e5c_cross.py",
+     "output": "research/holes/out/e5c_cross.txt"
+    },
+    {
+     "measured": "Rule s = x/(x+3.7), fitted to the isolated hole (r 0.25 mm), tested on lattices (r 0.2 mm, 24 cases)",
+     "numbers": "L/L0 within +-1.2 % for phi <= 0.35 (worst -3.3 % at phi 0.51); area rule -16..+81 %, MG +3.6..+172 %. C: 1 - s phi -0.1..+4.7 %, electric_fill -0.2..-4.2 %",
+     "reference_used": "periodic finite-volume 3-D cell; not the code the rule was fitted to, same physical idealisation",
+     "script": "research/holes/fv3d.py",
+     "output": "research/holes/out/e3_fv3d.txt"
+    },
+    {
+     "measured": "Prototype in the private copy on whole boards (ratio to the solid board, band)",
+     "numbers": "s 1, h 1 reproduces MG (1.2079 against 1.2078 in R, same peak 1.525 GHz). s 0.38, h 0.43, m 0.52: R x1.209, ReZ(100 MHz) x1.073, L(30 MHz) x1.080, first peak 1.770 GHz; shipped x1.112/1.195/1.111, 1.675 GHz; every hole cut x1.199/1.187/1.164, 1.540 GHz. CPU 0.6 s against 0.5 s",
+     "reference_used": "none at board level: model predictions only",
+     "script": "research/holes/e8_split.py",
+     "output": "research/holes/out/e8_band.txt"
+    }
+   ],
+   "expected_benefit": "Inside dense antipad fields: local inductance right to a few percent instead of -16..+43 % (one pair), DC resistance as candidate A, resonances of perforated planes shifted by several percent towards the 3-D value (band board: 1.675 -> 1.77 GHz). On boards with one small field the change is 1-4 % of L.",
+   "cost_and_risk": "About 25 lines for the keys plus a table or formula for s, h, m; touches the pin wells, the refinement indicator and the inter-plane bridge, which assume one key per polygon. Risk: s spans 0.02-0.87 with the stack (plane above, driven or not, barrel), so a wrong stack classification can be worse than today's average value; no board-level or lossy validation; regime below about 10 MHz not computed.",
+   "decisive_experiment": "Full-wave 3-D solution (or measurement) of research/holes/boards/e2_band_open.spd: first parallel resonance 1.77-1.78 GHz confirms, 1.675 GHz keeps the shipped rule, 1.54 GHz supports the cut-out model.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "G",
+   "name": "Treat both plates alike and locally",
+   "description": "Deposit the openings of the facing sheet on the same mesh (local factor instead of the whole-sheet gap factor), count an opening present in both plates once (double hole: s and m of the one-sided hole at twice r/g), take fills over the overlap, and let return-plane openings raise the return sheet's resistance.",
+   "references": [
+    {
+     "citation": "pi_analyzer/geometry.py:41-52, 68, 83",
+     "where_opened": "pi_analyzer/geometry.py",
+     "level": "source code read",
+     "supports": "capacitance uses the product of both sheets' electric fills; the gap is divided by the facing sheet's whole-sheet fill"
+    },
+    {
+     "citation": "Own 3-D cells (axi.py), symmetry argument for double holes",
+     "where_opened": "research/holes/out/e5_axi.txt",
+     "level": "source code read",
+     "supports": "one-sided s and m at r/g 5: 0.55 and 0.56, used for a double hole at r/g 2.5 (reasoned, no dedicated run)"
+    }
+   ],
+   "difference_from_current": "Today the facing sheet's openings act only through global factors and the two plates are treated differently.",
+   "evidence": [
+    {
+     "measured": "Same field of 418 antipads placed in P, in G, or in both (ratio to the solid board)",
+     "numbers": "Every hole cut: P: R 1.199, L(30 MHz) 1.164, C 0.937, peak f 0.790; G: R 1.002, L 1.059, C 0.947, peak 0.974; both: L 1.237, C 0.887. Shipped: P 1.112/1.111/0.937/0.859; G 1.002/1.061/0.947/0.974",
+     "reference_used": "the program itself (same 2.5-D model); the physical statement used is that one pair cannot depend on which plate is perforated",
+     "script": "research/holes/e7_side.py",
+     "output": "research/holes/out/e7_side.txt"
+    }
+   ],
+   "expected_benefit": "Removes a factor of two to three between the answers for P-side and G-side fields, the double counting of C for signal-via antipads (about -5 % of C on the test board) and the position-blind inductance of return-plane openings.",
+   "cost_and_risk": "Needs the facing sheet's apertures inside the power-sheet assembly and a rule for partial overlap; not prototyped; interacts with the GND network model.",
+   "decisive_experiment": "3-D cell of a double hole and a board-level 3-D run of the band board with the field in G only.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "C",
+   "name": "Mesh every opening with graded rings",
+   "description": "Raise the explicit budget to all openings (shipped 16-gon and rings).",
+   "references": [
+    {
+     "citation": "pi_analyzer/apertures.py:12-73; pi_analyzer/solver.py:380-383",
+     "where_opened": "pi_analyzer/apertures.py",
+     "level": "source code read",
+     "supports": "shape and grading of explicit openings; about 90 vertices per opening"
+    }
+   ],
+   "difference_from_current": "No homogenisation at all.",
+   "evidence": [
+    {
+     "measured": "Triangles per hole and accuracy on the band board (418 antipads)",
+     "numbers": "uniform 100 per hole, R -2.24 %; adaptive 281, -0.15 %; fine 380 (reference); CPU 33 s at 160,000 triangles. 150,000 holes: 15 / 42 / 57 million triangles",
+     "reference_used": "the program itself, finest explicit mesh (same model)",
+     "script": "research/holes/e2_boards.py",
+     "output": "research/holes/out/e2_band.txt"
+    }
+   ],
+   "expected_benefit": "Exact answer of the cut-out model.",
+   "cost_and_risk": "Tens of millions of triangles for 150,000 holes (time and memory extrapolated, not measured); and the cut-out model is s = 1, which the 3-D cells contradict for inductance.",
+   "decisive_experiment": "Not worth one: cost alone rules it out for large fields.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "D",
+   "name": "Cheap explicit holes: area-preserving hexagons or octagons without rings",
+   "description": "Cut every circular opening as a regular n-gon of equal area and let the adaptive passes refine where needed.",
+   "references": [
+    {
+     "citation": "NVIDIA/warp, warp/examples/fem/example_periodic_homogenization.py",
+     "where_opened": "research/holes/refs/warp/example_periodic_homogenization.py",
+     "level": "source code read",
+     "supports": "only first-order convergence of the effective conductivity when the mesh does not fit the inclusion"
+    }
+   ],
+   "difference_from_current": "n-gon without graded rings instead of 16-gon with rings; all holes instead of at most 400.",
+   "evidence": [
+    {
+     "measured": "Error of the shape alone and P1 error against triangles per hole (square lattice cell)",
+     "numbers": "Shape alone: hexagon -1.0 % (phi 0.196) / -1.8..-2.2 % (0.349), octagon -0.4 / -0.8 %, 16-gon -0.05 / -0.10 %. P1 at 16-30 / 40-50 / 150-200 triangles per hole: +5..+8 / +3..+5 / +0.2..+1.4 % in G",
+     "reference_used": "lattice formula for round holes (agrees with the two-sided bounds to 0.000 % up to phi 0.35) and two-sided bounds for the polygon",
+     "script": "research/holes/e4_cost.py",
+     "output": "research/holes/out/e4_cost.txt"
+    },
+    {
+     "measured": "Whole boards, all antipads as n-gons",
+     "numbers": "band: hexagons uniform 7.3 triangles per hole, R -5.93 %; hexagons adaptive 41 per hole, -0.70 %, CPU 2.7 s; octagons adaptive -1.12 %; 12-gons adaptive -0.62 %. band06: -1.20 % / -6.20 %. 150,000 holes: 1.1 million (uniform) or 6.2 million (adaptive) triangles",
+     "reference_used": "the program itself with graded rings, mode fine (same model)",
+     "script": "research/holes/e2_boards.py",
+     "output": "research/holes/out/e2_band.txt"
+    }
+   ],
+   "expected_benefit": "For the explicit subset near terminals: 41 instead of 281 triangles per hole at about 1 % within the model.",
+   "cost_and_risk": "As a replacement for homogenisation it needs 6 million triangles for 150,000 holes; at 7 triangles per hole it is as wrong as the area rule; inherits s = 1.",
+   "decisive_experiment": "Same as candidate B; if the cut-out model were confirmed, a sweep of accuracy against triangles per hole near terminals on a many-terminal board.",
+   "verdict": "marginal",
+   "confidence": "high"
+  },
+  {
+   "id": "E",
+   "name": "Copper fraction as a function of position only",
+   "description": "Replace the deposit on the 32 nearest faces by a fixed-radius kernel (biweight, radius max(3 r, 1.5 x nearest-neighbour distance)) sampled per face, so that refinement does not change the model.",
+   "references": [
+    {
+     "citation": "docs/adaptive-mesh.md section 09 (deposit depends on the mesh)",
+     "where_opened": "docs/adaptive-mesh.md:196-197",
+     "level": "full text read",
+     "supports": "known mesh dependence of the 32-face deposit"
+    }
+   ],
+   "difference_from_current": "Deposit radius fixed in space instead of tied to the local face size.",
+   "evidence": [
+    {
+     "measured": "R(1 kHz) against every hole cut, rule MG without crowding, uniform / adaptive / fine",
+     "numbers": "bga none cut: deposit -0.97 / +3.58 / +3.09 %, kernel -1.81 / +3.97 / +4.01 %; band none cut: -0.65 / +0.50 / +0.54 against -0.86 / +0.39 / +0.42; bga with 32 nearest cut: +0.14 / +0.25 against +0.18 / +0.27 (adaptive / fine)",
+     "reference_used": "the program itself with all holes cut (same model)",
+     "script": "research/holes/e6_deposit.py",
+     "output": "research/holes/out/e6_bga.txt"
+    }
+   ],
+   "expected_benefit": "Removes up to 0.5 % of mesh dependence.",
+   "cost_and_risk": "About 15 lines; no accuracy gain; the remaining 4 % on bga is the contact-in-field error, not the deposit.",
+   "decisive_experiment": "None needed.",
+   "verdict": "marginal",
+   "confidence": "high"
+  },
+  {
+   "id": "F",
+   "name": "Explicit nearest antipads for every terminal (budget per terminal)",
+   "description": "Keep cutting the antipads next to terminals, but guarantee the nearest ring of every terminal instead of a global cap of 400.",
+   "references": [
+    {
+     "citation": "pi_analyzer/apertures.py:18-23; pi_analyzer/mesh.py:394-397",
+     "where_opened": "pi_analyzer/apertures.py",
+     "level": "source code read",
+     "supports": "priority distance/radius, cap max(32, min(400, 8 x terminals)); pin wells scaled by the homogenised star factor"
+    }
+   ],
+   "difference_from_current": "Budget rule only.",
+   "evidence": [
+    {
+     "measured": "Port via in a web of a 15 x 15 antipad field, rule MG without crowding",
+     "numbers": "none cut +3.58 % (adaptive) in R, +2.62 % in L(30 MHz); 32 nearest cut +0.14 % / +0.10 %; with the shipped area rule: none cut -5.31 %, 32 cut -2.77 %. Crude solid core around the pin instead of cutting: +1.1..+1.7 % or -0.9 % depending on radius and mesh",
+     "reference_used": "the program itself with all holes cut (same model); the near field of a pin in a sheet is a 2-D conduction problem, so the model is adequate for R here",
+     "script": "research/holes/e6_deposit.py",
+     "output": "research/holes/out/e6_bga.txt"
+    }
+   ],
+   "expected_benefit": "Avoids a +4 % (with a correct far-field rule) spreading error per contact that stands inside a field.",
+   "cost_and_risk": "Vertices grow with the number of terminals (about 4 antipads x 41-281 triangles each); explicit holes near the port carry s = 1 exactly where the current is densest.",
+   "decisive_experiment": "A board with some hundred terminals inside fields: error and vertex count against the number of antipads cut per terminal.",
+   "verdict": "unknown",
+   "confidence": "low"
+  },
+  {
+   "id": "I",
+   "name": "Ignore small openings in the AC model",
+   "description": "Fill openings below an area threshold for the AC solution, as the SIwave settings dictionary in PyEDB does by default and KiPI does away from the analysed rail.",
+   "references": [
+    {
+     "citation": "PyEDB 0.90.0, pyedb/dotnet/database/sim_setup_data/io/siwave.py:95-115, 636-638; data/simulation_settings.py:193-200",
+     "where_opened": "<scratch>/literature/dl/x_pyedb",
+     "level": "source code read",
+     "supports": "defaults min_void_area 2mm2 (AC), dc_min_void_area_to_mesh 0.001mm2 (DC); docstring: voids smaller than the value are ignored. The solver's internal treatment is not in this code"
+    },
+    {
+     "citation": "KiPI (GPL-3.0), kipi/core/mesh/mesher.py trim_far_holes, far_fill_mm = 2.0 @ 67374309",
+     "where_opened": "research/ref25d/lit/gh/drewsum_KiPI",
+     "level": "source code read",
+     "supports": "holes no wider than 2 mm are filled in the AC mesh away from the rail; comparison only"
+    }
+   ],
+   "difference_from_current": "No stiffness change for small openings.",
+   "evidence": [
+    {
+     "measured": "Board result with the openings ignored in the stiffness",
+     "numbers": "band: R -16.85 %, L(30 MHz) -11.83 %, first resonance +24.76 %, |Z| P90 20.7 %",
+     "reference_used": "the program itself with all holes cut (same model)",
+     "script": "research/holes/e2_boards.py",
+     "output": "research/holes/out/e2_band.txt"
+    },
+    {
+     "measured": "Inductance error of 'no effect' against the 3-D lattice cell, phi 0.196",
+     "numbers": "r/g 16/8/4/2/1/0.5: -27.3/-23.9/-18.9/-12.8/-7.5/-4.0 %; area rule: -9.4/-5.1/+1.1/+8.6/+15.2/+19.7 %",
+     "reference_used": "periodic finite-volume 3-D cell (independent code, idealised)",
+     "script": "research/holes/fv3d.py",
+     "output": "research/holes/out/e3_fv3d.txt"
+    }
+   ],
+   "expected_benefit": "None for thin dielectrics; for r/g <= 1 the inductance would be closer than with the area rule.",
+   "cost_and_risk": "DC resistance of a field 20-50 % low; worse than the shipped rule for r/g >= 2.",
+   "decisive_experiment": "Covered by the experiment of candidate B.",
+   "verdict": "worse",
+   "confidence": "medium"
+  }
+ ],
+ "negative_results": [
+  "Maxwell Garnett as the single factor: closer to the 3-D lattice cell than the area rule for inductance in only 2 of 24 cases (r/g 16 at phi 0.088 and 0.196); errors +3.6..+172 % against -16..+81 %.",
+  "Position-only copper fraction: no accuracy gain (bga +3.97/+4.01 % against +3.58/+3.09 % for the shipped deposit); with the nearest antipads cut both are within 0.05 % of each other.",
+  "Hexagons on a uniform mesh (7.3 triangles per hole): R -5.9 % (band), -6.2 % (band06), as wrong as the area rule they would replace.",
+  "Uniform mesh with graded rings around every hole is not accurate either: -2.2 % (band), +4.05 % (bga).",
+  "Solid core around a pin instead of explicit antipads: +1.1..+1.7 % or -0.9 % depending on core radius and mesh; not usable as written.",
+  "Kernel width 1.0 / 1.5 / 2.5 on band: +0.60 / +0.39 / -0.06 %; the best value came from a one-pass mesh of 1,001 triangles and is not read as an improvement.",
+  "C/C0 = 1 - s phi is not better than the shipped electric_fill on the 3-D lattice cell (-0.1..+4.7 % against -0.2..-4.2 %).",
+  "Dropping the crowding factor alone: ReZ(100 MHz) -7.8 % against the explicit mesh (band).",
+  "Meshing every hole in the return plane changes neither R (x1.002) nor L (1.059 against 1.061) in the program.",
+  "Maxwell Garnett fails for row patterns (pitch 1 x 3): -12 % along, +56 % across at r/pitch 0.45; no isotropic rule works there."
+ ],
+ "open_questions": [
+  "Which picture is right at board level: cut-out (1.54 GHz), shipped (1.675 GHz) or 3-D cell values (1.77-1.78 GHz) for the first open resonance of boards/e2_band_open.spd? Needs a full-wave 3-D solution or a measurement; PowerSI would only show which picture PowerSI uses.",
+  "Which stack cases dominate on the user's boards (one-sided pair, power plane between two return planes, barrel in most holes)? s ranges from 0.02 to 0.87 over them.",
+  "What happens below about 10 MHz, where the current pattern is set by resistance and the field diffuses through the copper? Not computed.",
+  "How should the explicit budget scale on boards with hundreds of terminals inside antipad fields?",
+  "Is the 1 kHz resistance finding (2 P + G, dependence on the sweep's top frequency, return-plane holes without effect) intended behaviour of the plane-pair/GND model? Cause not traced.",
+  "How does PowerSI treat antipad fields (ignored, homogenised, meshed)? Not known from any source opened."
+ ],
+ "artifacts": [
+  "research/holes/REPORT.md",
+  "research/holes/cell2d.py",
+  "research/holes/e1_unitcell.py",
+  "research/holes/out/e1_lattice.txt",
+  "research/holes/out/e1_random1.txt",
+  "research/holes/hb.py",
+  "research/holes/e2_boards.py",
+  "research/holes/out/e2_band.txt",
+  "research/holes/out/e2_band06.txt",
+  "research/holes/out/e2_bga.txt",
+  "research/holes/out/e2_bgafine.txt",
+  "research/holes/fv3d.py",
+  "research/holes/out/e3_fv3d.txt",
+  "research/holes/e4_cost.py",
+  "research/holes/out/e4_cost.txt",
+  "research/holes/axi.py",
+  "research/holes/out/e5_axi.txt",
+  "research/holes/axi2.py",
+  "research/holes/out/e5b_axi2.txt",
+  "research/holes/e5c_cross.py",
+  "research/holes/out/e5c_cross.txt",
+  "research/holes/e6_deposit.py",
+  "research/holes/out/e6_bga.txt",
+  "research/holes/out/e6_band.txt",
+  "research/holes/e7_side.py",
+  "research/holes/out/e7_side.txt",
+  "research/holes/e8_split.py",
+  "research/holes/out/e8_band.txt",
+  "research/holes/out/e8_bga.txt",
+  "research/holes/dc_check.py",
+  "research/holes/dc_check2.py",
+  "research/holes/dc_check3.py",
+  "research/holes/out/dc_check.txt",
+  "research/holes/out/dc_check2.txt",
+  "research/holes/out/dc_check3.txt",
+  "research/holes/same_check.py",
+  "research/holes/out/same_check.txt",
+  "research/holes/variant/pi_analyzer/apertures.py",
+  "research/holes/variant/pi_analyzer/mesh.py",
+  "research/holes/boards/e2_band_open.spd",
+  "research/holes/refs/thermoelectric/effective_medium.py",
+  "research/holes/refs/openphysics/homogenization.py",
+  "research/holes/refs/warp/example_periodic_homogenization.py"
+ ],
+ "not_done": [
+  "No comparison with real boards, PowerSI, measurement or a board-level 3-D field solution: none was available.",
+  "No paper read in full: the fetch tool could not reach ar5iv.arxiv.org, scholarsmine.mst.edu, par.nsf.gov, epsilon.ece.gatech.edu. Formulas were verified by reading open-source code that cites the papers and by own computation; the papers are bibliographic records only, Bethe's is from memory.",
+  "3-D cells are quasi-static with perfect conductors: the regime below about 10 MHz, finite conductivity at the hole edge, pads or traces above a hole, non-round openings and unequal holes in the two plates were not computed.",
+  "Double holes (same place in both plates): values from a symmetry argument plus the one-sided table, no dedicated run. Barrel together with a driven upper pair: not computed.",
+  "Candidate G (both plates alike, local) was not prototyped; candidate B was prototyped for the triangle edges only (pins, wells, refinement indicator and bridge still use the polygon's key).",
+  "The hexagonal-lattice board (bandhex) of E2 was not run; hexagonal lattices are covered by the unit cells only.",
+  "No board with many terminals inside a field; the explicit budget rule is untested at scale.",
+  "Time and memory for millions of triangles were extrapolated linearly from 160,000 triangles (33 s CPU on a shared machine), not measured.",
+  "The cause of the DC findings (2 P + G, dependence on the sweep top frequency, return-plane holes) was not traced in ground.py; it is outside this track.",
+  "E1, E2 and E5 were run by the first, interrupted attempt of this task and were re-read but not re-run afterwards; only the self-check of cell2d.py was repeated.",
+  "The sibling tracks' 3-D tools (research/ref3d) were not used: not validated when this track ran."
+ ]
+}

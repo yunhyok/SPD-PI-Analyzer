@@ -1,0 +1,8 @@
+big8      ref2      cells {'V': 77610}   18.5s
+big8      cur       passes  5 cells 7734->35360 changes% - 0.40 0.31 0.48 0.16 0.18   15.2s
+big8      u_scale   cells [7734, 10982, 15478, 21800, 30612]    8.3s
+big8      g_071     passes  4 cells 15478->43991 (program start 7734) changes% - 0.19 0.12 0.14 0.21   17.0s
+big8      i_local   passes  5 cells 7734->41306 changes% - 0.38 0.65 0.14 0.30 0.18   19.1s
+big8      i_bet     passes  6 cells 7734->47680 changes% - 0.41 0.28 0.46 0.18 0.24 0.16   20.5s
+big8      p_peaks   passes  6 cells 7734->44802 changes% - 0.43 0.41 0.28 0.34 0.21 0.45   21.0s
+big8      ref4      cells {'V': 286048}   88.5s

@@ -1,0 +1,50 @@
+case                                           | current                                    | gc4 (8 points, 4 rings)                    | gc6n16 (16 points, 6 rings)               
+webs 300 um                                    | ok V   1697 ang   2.3-138.7 rec 0      20ms | ok V   1697 ang   2.3-138.7 rec 0      20ms | ok V   1697 ang   2.3-138.7 rec 0      24ms
+webs 140 um                                    | ok V   1545 ang  11.4-137.2 rec 0      18ms | ok V   1545 ang  11.4-137.2 rec 0      24ms | ok V   1545 ang  11.4-137.2 rec 0      19ms
+webs 80 um                                     | ok V   1541 ang  12.2-134.9 rec 0      44ms | ok V   1541 ang  12.2-134.9 rec 0      23ms | ok V   1541 ang  12.2-134.9 rec 0      19ms
+webs 30 um                                     | ok V   1545 ang   4.6-157.5 rec 0      22ms | ok V   1545 ang   4.6-157.5 rec 0      19ms | ok V   1545 ang   4.6-157.5 rec 0      19ms
+webs 10 um                                     | ok V   1545 ang   0.2-142.1 rec 0      18ms | ok V   1545 ang   0.2-142.1 rec 0      19ms | ok V   1545 ang   0.2-142.1 rec 0      19ms
+webs 3 um                                      | ok V   1501 ang   4.0-155.3 rec 0      18ms | ok V   1501 ang   4.0-155.3 rec 0      19ms | ok V   1501 ang   4.0-155.3 rec 0      18ms
+webs 1 um                                      | ok V   1501 ang   1.4-157.9 rec 0      17ms | ok V   1501 ang   1.4-157.9 rec 0      19ms | ok V   1501 ang   1.4-157.9 rec 0      19ms
+hole tangent to the rim (touches at one point) | ok V    481 ang   0.1-178.4 rec 0       9ms | ok V    481 ang   0.1-178.4 rec 0       9ms | ok V    481 ang   0.1-178.4 rec 0       9ms
+hole 1 um inside the rim                       | ok V    482 ang   0.2-177.2 rec 0       9ms | ok V    482 ang   0.2-177.2 rec 0       9ms | ok V    482 ang   0.2-177.2 rec 0       9ms
+hole 1 nm inside the rim                       | ok V    482 ang   0.0-178.4 rec 0       9ms | ok V    482 ang   0.0-178.4 rec 0       9ms | ok V    482 ang   0.0-178.4 rec 0       9ms
+hole cutting 1 um through the rim              | ok V    433 ang   0.1-177.1 rec 0       8ms | ok V    433 ang   0.1-177.1 rec 0       8ms | ok V    433 ang   0.1-177.1 rec 0       8ms
+two holes 1 um apart                           | ok V    593 ang   1.2-134.9 rec 0      22ms | ok V    593 ang   1.2-134.9 rec 0      25ms | ok V    593 ang   1.2-134.9 rec 0      21ms
+two holes touching                             | ok V    591 ang   4.6-134.9 rec 0      14ms | ok V    591 ang   4.6-134.9 rec 0      14ms | ok V    591 ang   4.6-134.9 rec 0      14ms
+ring vertices 1e-06 m apart                    | ok V    371 ang   0.1-134.9 rec 0      12ms | ok V    387 ang   0.9-153.9 rec 3      22ms | ok V    470 ang   0.9-176.5 rec 6      43ms
+ring vertices 1e-08 m apart                    | ok V    371 ang   0.0-134.9 rec 0      12ms | ok V    387 ang   0.0-154.3 rec 3      23ms | ok V    470 ang   0.0-156.7 rec 6      26ms
+ring vertices 1e-10 m apart                    | ok V    371 ang  14.1-134.9 rec 0       8ms | ok V    387 ang   3.2-154.3 rec 3      16ms | ok V    470 ang   0.7-156.8 rec 6      25ms
+ring vertices 1e-12 m apart                    | ok V    371 ang  14.1-134.9 rec 0       8ms | ok V    371 ang  14.1-134.9 rec 0       7ms | ok V    371 ang  14.1-134.9 rec 0       7ms
+two contacts 1e-05 m apart                     | ok V    371 ang   0.6-128.2 rec 0       7ms | ok V    371 ang   0.6-128.2 rec 0       7ms | ok V    371 ang   0.6-128.2 rec 0       7ms
+contact 1e-05 m inside an edge                 | ok V    370 ang   0.7-178.2 rec 0       7ms | ok V    370 ang   0.7-178.2 rec 0       7ms | ok V    370 ang   0.7-178.2 rec 0       8ms
+contact 1e-05 m from a corner                  | ok V    370 ang   0.4-134.6 rec 0       7ms | ok V    370 ang   0.4-134.6 rec 0       7ms | ok V    370 ang   0.4-134.6 rec 0       7ms
+two contacts 1e-07 m apart                     | ok V    371 ang   0.0-134.9 rec 0       7ms | ok V    371 ang   0.0-134.9 rec 0       7ms | ok V    371 ang   0.0-134.9 rec 0      10ms
+contact 1e-07 m inside an edge                 | ok V    370 ang   0.0-180.0 rec 0      10ms | ok V    370 ang   0.0-180.0 rec 0      10ms | ok V    370 ang   0.0-180.0 rec 0      10ms
+contact 1e-07 m from a corner                  | ok V    370 ang   0.0-135.0 rec 0      10ms | ok V    370 ang   0.0-135.0 rec 0      10ms | ok V    370 ang   0.0-135.0 rec 0      10ms
+two contacts 1e-09 m apart                     | ok V    371 ang   0.0-134.9 rec 0      10ms | ok V    371 ang   0.0-134.9 rec 0      10ms | ok V    371 ang   0.0-134.9 rec 0      10ms
+contact 1e-09 m inside an edge                 | ok V    370 ang   0.0-180.0 rec 0      10ms | ok V    370 ang   0.0-180.0 rec 0      10ms | ok V    370 ang   0.0-180.0 rec 0      10ms
+contact 1e-09 m from a corner                  | ok V    370 ang   0.0-135.0 rec 0      10ms | ok V    370 ang   0.0-135.0 rec 0       9ms | ok V    370 ang   0.0-135.0 rec 0      10ms
+two contacts 1e-11 m apart                     | ok V    371 ang  14.1-134.9 rec 0      10ms | ok V    371 ang  14.1-134.9 rec 0      10ms | ok V    371 ang  14.1-134.9 rec 0      15ms
+contact 1e-11 m inside an edge                 | ok V    370 ang  16.5-128.2 rec 0      11ms | ok V    370 ang  16.5-128.2 rec 0      11ms | ok V    370 ang  16.5-128.2 rec 0      11ms
+contact 1e-11 m from a corner                  | ok V    369 ang  16.5-128.2 rec 0       9ms | ok V    369 ang  16.5-128.2 rec 0      14ms | ok V    369 ang  16.5-128.2 rec 0      12ms
+contact on an edge                             | ok V    370 ang  16.5-128.2 rec 1      10ms | ok V    370 ang  16.5-128.2 rec 1      11ms | ok V    370 ang  16.5-128.2 rec 1      10ms
+contact on a ring vertex                       | ok V    369 ang  16.5-128.2 rec 0       8ms | ok V    369 ang  16.5-128.2 rec 0       8ms | ok V    369 ang  16.5-128.2 rec 0       8ms
+notch of 10 degrees                            | ok V    376 ang  14.1-134.9 rec 0       8ms | ok V    501 ang  14.1-134.9 rec 4      20ms | ok V    517 ang  14.1-134.9 rec 6      29ms
+spike of 10 degrees                            | ok V    386 ang   9.7-134.9 rec 0       8ms | ok V    441 ang   9.7-135.0 rec 3      22ms | ok V    560 ang   9.7-134.9 rec 6      50ms
+notch of 1 degrees                             | ok V    382 ang  14.1-134.9 rec 2      17ms | ok V    505 ang  14.1-134.9 rec 4      24ms | ok V    521 ang  14.1-140.5 rec 6      31ms
+spike of 1 degrees                             | ok V    387 ang   1.0-134.9 rec 0       7ms | ok V    418 ang   1.0-137.9 rec 2      13ms | ok V    537 ang   1.0-134.9 rec 5      26ms
+notch of 0.1 degrees                           | ok V    394 ang  14.1-134.9 rec 2      12ms | ok V    511 ang  14.1-134.9 rec 4      19ms | ok V    527 ang  14.1-140.5 rec 6      27ms
+spike of 0.1 degrees                           | ok V    387 ang   0.1-134.9 rec 0       7ms | ok V    403 ang   0.1-149.4 rec 1      11ms | ok V    519 ang   0.1-134.9 rec 5      23ms
+strip 30 mm x 100 um                           | ok V    853 ang  21.9-108.5 rec 0      12ms | ok V    853 ang  21.9-108.5 rec 0      13ms | ok V    853 ang  21.9-108.5 rec 0      12ms
+plates joined by a neck of 100 um x 2 mm       | ok V    378 ang   4.0-134.9 rec 0       7ms | ok V    535 ang  11.3-134.9 rec 4      19ms | ok V    596 ang  11.3-134.9 rec 6      33ms
+strip 30 mm x 10 um                            | ok V   1804 ang   8.5- 90.0 rec 0      55ms | ok V   1804 ang   8.5- 90.0 rec 0      55ms | ok V   1804 ang   8.5- 90.0 rec 0      55ms
+plates joined by a neck of 10 um x 2 mm        | ok V    378 ang   0.4-134.9 rec 0       8ms | ok V    413 ang   0.6-137.9 rec 2      13ms | ok V    426 ang   0.6-162.9 rec 2      16ms
+strip 30 mm x 1 um                             | ok V   5698 ang   3.0-151.6 rec 0     590ms | ok V   5698 ang   3.0-151.6 rec 0     597ms | ok V   5698 ang   3.0-151.6 rec 0     613ms
+plates joined by a neck of 1 um x 2 mm         | ok V    378 ang   0.0-134.9 rec 0      17ms | ok V    413 ang   0.1-137.9 rec 2      14ms | ok V    423 ang   0.1-156.0 rec 2      18ms
+disc with 720 segments                         | ok V    977 ang   3.2-148.4 rec 0      12ms | ok V    977 ang   3.2-148.4 rec 0      13ms | ok V    977 ang   3.2-148.4 rec 0      12ms
+annulus 50 um wide, 256 segments               | ok V   1047 ang  18.4-119.8 rec 0      15ms | ok V   1047 ang  18.4-119.8 rec 0      15ms | ok V   1047 ang  18.4-119.8 rec 0      14ms
+plate at an offset of 300 mm                   | ok V   1545 ang  11.4-137.2 rec 0      18ms | ok V   1545 ang  11.4-137.2 rec 0      19ms | ok V   1545 ang  11.4-137.2 rec 0      20ms
+plate at an offset of 10 m                     | ok V   1545 ang  11.4-137.2 rec 0      19ms | ok V   1545 ang  11.4-137.2 rec 0      19ms | ok V   1545 ang  11.4-137.2 rec 0      19ms
+3000 collinear ring vertices 10 um apart       | ok V   3348 ang   0.3-140.0 rec 0     315ms | ok V   3348 ang   0.3-140.0 rec 0     295ms | ok V   3348 ang   0.3-140.0 rec 0     293ms
+comb of 40 fingers of 100 um                   | ok V   1109 ang   2.9-134.1 rec 0      15ms | ok V   2504 ang   5.7-152.9 rec 4     120ms | ok V   3601 ang   5.7-134.6 rec 7     928ms

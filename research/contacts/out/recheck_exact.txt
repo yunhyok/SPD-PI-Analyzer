@@ -1,0 +1,38 @@
+eccentric a 100 um offset 0.00 mm order  4: 0.84325340 exact 0.84325340 error +2.2e-16 residual 8.9e-16
+eccentric a 100 um offset 0.00 mm order 12: 0.84325340 exact 0.84325340 error +4.4e-16 residual 7.8e-16
+eccentric a 100 um offset 0.00 mm order 24: 0.84325340 exact 0.84325340 error +0.0e+00 residual 1.2e-15
+eccentric a 100 um offset 6.00 mm order  4: 0.82824296 exact 0.82824296 error -1.1e-16 residual 1.1e-15
+eccentric a 100 um offset 6.00 mm order 12: 0.82824296 exact 0.82824296 error +0.0e+00 residual 8.9e-16
+eccentric a 100 um offset 6.00 mm order 24: 0.82824296 exact 0.82824296 error +6.7e-16 residual 6.6e-15
+eccentric a 250 um offset 17.00 mm order  4: 0.49316104 exact 0.49316104 error -3.9e-16 residual 2.7e-09
+eccentric a 250 um offset 17.00 mm order 12: 0.49316104 exact 0.49316104 error +0.0e+00 residual 1.3e-15
+eccentric a 250 um offset 17.00 mm order 24: 0.49316104 exact 0.49316104 error +1.7e-16 residual 1.4e-15
+eccentric a 100 um offset 19.50 mm order  4: 0.36289030 exact 0.36289030 error +3.2e-12 residual 3.3e-07
+eccentric a 100 um offset 19.50 mm order 12: 0.36289030 exact 0.36289030 error +3.9e-16 residual 3.2e-15
+eccentric a 100 um offset 19.50 mm order 24: 0.36289030 exact 0.36289030 error -1.7e-16 residual 2.1e-15
+eccentric a 100 um offset 19.85 mm order  4: 0.15273150 exact 0.15272879 error +2.7e-06 residual 3.6e-04
+eccentric a 100 um offset 19.85 mm order 12: 0.15272879 exact 0.15272879 error +2.1e-13 residual 6.5e-08
+eccentric a 100 um offset 19.85 mm order 24: 0.15272879 exact 0.15272879 error +7.2e-16 residual 3.1e-13
+pair d  2.05: exact 0.071029  point sources +0.15747 | order 8: +1.9e-03 (res 3e-03)  order 24: +1.1e-06 (res 4e-05)  order 48: +1.5e-11 (res 1e-07)  order 80: +7.8e-16 (res 6e-11)
+pair d  2.20: exact 0.141192  point sources +0.10978 | order 8: +2.9e-05 (res 4e-04)  order 24: +8.3e-12 (res 1e-07)  order 48: +1.2e-15 (res 1e-12)  order 80: +1.4e-16 (res 7e-16)
+pair d  2.50: exact 0.220636  point sources +0.07103 | order 8: +2.3e-07 (res 3e-05)  order 24: +2.2e-16 (res 2e-10)  order 48: -1.7e-16 (res 7e-16)  order 80: -3.6e-16 (res 6e-16)
+pair d  3.00: exact 0.306349  point sources +0.04335 | order 8: +1.4e-09 (res 3e-06)  order 24: +5.6e-17 (res 2e-13)  order 48: -3.3e-16 (res 1e-15)  order 80: +2.2e-16 (res 8e-16)
+pair d  4.00: exact 0.419201  point sources +0.02207 | order 8: +2.1e-12 (res 9e-08)  order 24: +2.2e-16 (res 5e-16)  order 48: +2.8e-16 (res 9e-16)  order 80: +0.0e+00 (res 6e-16)
+pair d  5.00: exact 0.498728  point sources +0.01357 | order 8: +2.1e-14 (res 1e-08)  order 24: -1.7e-16 (res 4e-16)  order 48: +2.8e-16 (res 8e-16)  order 80: +5.6e-17 (res 8e-16)
+pair d  7.00: exact 0.612698  point sources +0.00670 | order 8: -1.1e-16 (res 5e-10)  order 24: -1.1e-16 (res 6e-16)  order 48: +4.4e-16 (res 1e-15)  order 80: +3.3e-16 (res 8e-16)
+pair d 10.00: exact 0.729704  point sources +0.00323 | order 8: +4.4e-16 (res 2e-11)  order 24: +4.4e-16 (res 9e-16)  order 48: +0.0e+00 (res 6e-16)  order 80: +6.7e-16 (res 1e-15)
+half plane gap  1.0005: exp(-2 pi V) 2.46822 (touching limit pi^2/4 = 2.46740) point image 2.0010 -> point error +0.03340 sq, repository fit 2.4503 error +0.00116 sq, residual 1.4e-11
+half plane gap  1.0200: exp(-2 pi V) 2.50037 (touching limit pi^2/4 = 2.46740) point image 2.0400 -> point error +0.03239 sq, repository fit 2.4823 error +0.00116 sq, residual 1.6e-13
+half plane gap  1.1000: exp(-2 pi V) 2.63353 (touching limit pi^2/4 = 2.46740) point image 2.2000 -> point error +0.02863 sq, repository fit 2.6153 error +0.00110 sq, residual 4.9e-16
+half plane gap  1.2500: exp(-2 pi V) 2.88874 (touching limit pi^2/4 = 2.46740) point image 2.5000 -> point error +0.02300 sq, repository fit 2.8723 error +0.00091 sq, residual 1.0e-15
+half plane gap  1.5000: exp(-2 pi V) 3.32886 (touching limit pi^2/4 = 2.46740) point image 3.0000 -> point error +0.01655 sq, repository fit 3.3166 error +0.00059 sq, residual 7.5e-16
+half plane gap  2.0000: exp(-2 pi V) 4.24897 (touching limit pi^2/4 = 2.46740) point image 4.0000 -> point error +0.00961 sq, repository fit 4.2426 error +0.00024 sq, residual 6.1e-16
+half plane gap  3.0000: exp(-2 pi V) 6.16653 (touching limit pi^2/4 = 2.46740) point image 6.0000 -> point error +0.00436 sq, repository fit 6.1644 error +0.00005 sq, residual 7.2e-16
+half plane gap  5.0000: exp(-2 pi V) 10.09999 (touching limit pi^2/4 = 2.46740) point image 10.0000 -> point error +0.00158 sq, repository fit 10.0995 error +0.00001 sq, residual 1.2e-15
+half plane gap 10.0000: exp(-2 pi V) 20.05000 (touching limit pi^2/4 = 2.46740) point image 20.0000 -> point error +0.00040 sq, repository fit 20.0499 error +0.00000 sq, residual 1.4e-15
+half plane gap 0.00 (land crosses the edge): capacity^2 1.0000 repository fit 1.0000 error +0.00000 sq
+half plane gap 0.25 (land crosses the edge): capacity^2 1.3314 repository fit 1.3229 error +0.00102 sq
+half plane gap 0.50 (land crosses the edge): capacity^2 1.6875 repository fit 1.7321 error -0.00415 sq
+half plane gap 0.75 (land crosses the edge): capacity^2 2.0666 repository fit 2.0616 error +0.00039 sq
+half plane gap 0.90 (land crosses the edge): capacity^2 2.3046 repository fit 2.2891 error +0.00107 sq
+half plane gap 1.00 (land crosses the edge): capacity^2 2.4674 repository fit 2.4495 error +0.00116 sq

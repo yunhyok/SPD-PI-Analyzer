@@ -1,0 +1,180 @@
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/apertures.py b/pi_analyzer/apertures.py
+--- a/pi_analyzer/apertures.py	2026-12-31 16:53:51.567045276 +0000
++++ b/pi_analyzer/apertures.py	2027-01-01 14:11:20.164717191 +0000
+@@ -1,6 +1,7 @@
+ """Resolve nearby void boundaries and account for smaller cut-outs per finite element."""
+ 
+-from math import pi
++import os
++from math import pi, sin, sqrt
+ 
+ import numpy as np
+ import shapely as sh
+@@ -9,6 +10,19 @@
+ from .layout import _shape, record
+ 
+ 
++def switch(name, default):
++    """Research switches of this private copy, read from the environment at call time.
++
++    HOLES_LIMIT  number of openings cut explicitly (default: the shipped rule)
++    HOLES_SHAPE  "ring16" (shipped: inscribed 16-gon and graded rings), or "N" / "N+rings" for an
++                 area-preserving regular N-gon without / with the graded rings
++    HOLES_RULE   "area" (shipped: conductance x f), "mg" (x f / (2 - f)), "none" (holes ignored)
++    HOLES_MASS   "area" (shipped), "solid" (no local reduction of the capacitance)
++    HOLES_DEPOSIT number of faces an opening is spread over (shipped 32)
++    """
++    return os.environ.get(name, default)
++
++
+ def perforate(sheet, terminals, data):
+     small = sheet.apertures
+     if not len(small):
+@@ -21,12 +35,20 @@
+     else:
+         priority = 1 / np.maximum(radius, 1e-12)
+     limit = min(len(small), max(32, min(400, 8 * len(terminals))))
++    if switch("HOLES_LIMIT", ""):
++        limit = min(len(small), int(switch("HOLES_LIMIT", "")))
++    shape = switch("HOLES_SHAPE", "ring16")
+     order = np.argsort(priority, kind="stable")
+     chosen = order[:limit]
+     voids = []
+     for i in chosen:
+         line = record(data, int(small[i, 3]))
+-        if line[:6].lower() == "circle":
++        if line[:6].lower() == "circle" and shape != "ring16":
++            n = int(shape.split("+")[0])
++            rp = radius[i] * sqrt(2 * pi / (n * sin(2 * pi / n)))
++            t = (np.arange(n) + 0.5) * (2 * pi / n)
++            hole = sh.Polygon(np.column_stack((small[i, 0] + rp * np.cos(t), small[i, 1] + rp * np.sin(t))))
++        elif line[:6].lower() == "circle":
+             hole = sh.Point(*small[i, :2]).buffer(radius[i], quad_segs=4)
+         else:
+             hole = _shape(line).simplify(radius[i] * 0.03)
+@@ -37,6 +59,9 @@
+ 
+ def rings(polygon, pitch, fixed):
+     """Grade the P1 mesh away from small holes so the transverse field can turn."""
++    shape = switch("HOLES_SHAPE", "ring16")
++    if shape != "ring16" and not shape.endswith("+rings"):
++        return np.empty((0, 2))
+     voids = sh.polygons(sh.get_rings(polygon)[1:])
+     area = sh.area(voids)
+     use = (area < pi * pitch**2) & (4 * pi * area > 0.55 * sh.length(voids) ** 2)
+@@ -77,9 +102,25 @@
+     """Deposit each unresolved opening over its local patch, conserving removed area."""
+     if not len(holes):
+         return np.ones(len(faces))
++    mode = switch("HOLES_DEPOSIT", "32")
++    if mode.startswith("kde"):
++        # Research: a copper fraction that is a function of position only, so that refining the mesh does
++        # not change the model. Every opening is spread by a biweight kernel of radius h = max(3 r, k x
++        # distance to its nearest neighbour); a face takes the mean over its edge midpoints and centroid.
++        k = float(mode[3:] or 1.5)
++        radius = np.sqrt(holes[:, 2] / pi)
++        nearest = cKDTree(holes[:, :2]).query(holes[:, :2], k=2)[0][:, 1] if len(holes) > 1 else np.zeros(1)
++        h = np.maximum(3 * radius, k * nearest)
++        corners = points[faces]
++        samples = np.concatenate([(corners + np.roll(corners, -1, axis=1)) / 2, corners.mean(axis=1, keepdims=True)], axis=1)
++        near = cKDTree(samples.reshape(-1, 2)).sparse_distance_matrix(cKDTree(holes[:, :2]), h.max(), output_type="coo_matrix")
++        u = 1 - (near.data / h[near.col]) ** 2
++        density = np.where(u > 0, 3 / (pi * h[near.col] ** 2) * u * u * holes[near.col, 2], 0.0)
++        phi = np.bincount(near.row // 4, density, minlength=len(faces)) / 4
++        return np.clip(1 - phi, 0.02, 1.0)
+     centers = points[faces].mean(axis=1)
+     tree = cKDTree(centers)
+-    d, ids = tree.query(holes[:, :2], k=np.arange(1, 1 + min(32, len(faces))))
++    d, ids = tree.query(holes[:, :2], k=np.arange(1, 1 + min(int(switch("HOLES_DEPOSIT", "32")), len(faces))))
+     # A disk with insulating walls disturbs the field over a distance of order its radius.
+     scale = np.maximum(4 * holes[:, 2, None] / pi, areas[ids] / pi)
+     kernel = areas[ids] / (d * d + scale) ** 2
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/mesh.py b/pi_analyzer/mesh.py
+--- a/pi_analyzer/mesh.py	2027-01-01 07:55:42.787595080 +0000
++++ b/pi_analyzer/mesh.py	2027-01-01 14:30:42.761925213 +0000
+@@ -11,7 +11,7 @@
+ from scipy import sparse
+ from scipy.spatial import Delaunay, cKDTree
+ 
+-from .apertures import local_fill, perforate, rings
++from .apertures import local_fill, perforate, rings, switch
+ from .fields import _modes, attach
+ 
+ MU = 4e-7 * pi
+@@ -342,7 +342,20 @@
+         ids = np.arange(first, first + len(points))
+         local = holes[sh.intersects_xy(poly, *holes[:, :2].T)] if len(holes) else holes
+         fraction = local_fill(points, faces, areas, local)
+-        mass = np.bincount(faces.ravel(), np.repeat(areas * fraction / 3, 3), minlength=len(points))
++        core = switch("HOLES_CORE", "")
++        if core and len(local) and len(pins):
++            # Research: a contact stands in solid copper up to the rim of its nearest opening.
++            gap, j = cKDTree(local[:, :2]).query(points[pins])
++            reach = np.maximum(gap - float(core) * np.sqrt(local[j, 2] / pi), 0.0)
++            away, pin = cKDTree(points[pins]).query(points[faces].mean(axis=1))
++            fraction = np.where(away < reach[pin], 1.0, fraction)
++        rule = switch("HOLES_RULE", "area")
++        # Research: the factor of the conductance. "mg" is (1 - phi) / (1 + phi) with phi = 1 - fraction.
++        weight = {"area": fraction, "mg": fraction / (2 - fraction), "none": np.ones(len(fraction))}[rule]
++        heavy = switch("HOLES_MASS", "area")
++        # Research: "area" (shipped), "solid" (no local reduction), or a number m: capacitance x (1 - m phi).
++        heavy = fraction if heavy == "area" else np.ones(len(fraction)) if heavy == "solid" else 1 - float(heavy) * (1 - fraction)
++        mass = np.bincount(faces.ravel(), np.repeat(areas * heavy / 3, 3), minlength=len(points))
+         mass *= poly.area / mass.sum()
+         # P1 cotangent stiffness. A negative boundary weight is valid within its triangle.
+         corners = points[faces]
+@@ -351,20 +364,42 @@
+         ia = np.roll(faces, -1, axis=1).ravel()
+         ib = np.roll(faces, 1, axis=1).ravel()
+         solid = cot.ravel().copy()
+-        cot *= fraction[:, None]
++        cot *= weight[:, None]
+         # Local plane-pair voltage is relative to the facing sheet. GND carries the residual current.
+         share = 1.0 if graph.is_ground else 0.0
+         faces_dc = 1 + (1 - share) * sheet.split
+         r = faces_dc / (layer.t * layer.sigma)
+         ell = MU * sheet.gap * (1 - 0.5 * share)
+         crowding = 2.0 - np.average(fraction, weights=areas)
++        if switch("HOLES_CROWD", "on") == "off":
++            crowding = 1.0
+         skin = MU * layer.sigma * (layer.t * (2 - share) * sheet.split * crowding / faces_dc) ** 2
+         key = ("metal", round(ell / r, 16), round(skin, 16))
++        split = switch("HOLES_SPLIT", "")
++        if split and len(local):
++            # Research: separate factors for the DC resistance (Maxwell Garnett), the inductance
++            # ((1 - s phi) / (1 + s phi)) and the skin-effect resistance ((1 - h phi) / (1 + h phi)), with the
++            # faces grouped by their opening fraction; every group is one frequency function of the reduction.
++            s_l, h_r = (float(v) for v in split.split(",")[:2])
++            step = 0.02
++            level = np.rint((1 - fraction) / step).astype(int)
++            lumps = []
++            for c in np.unique(level):
++                phi = c * step
++                k_r, k_l, k_h = (1 - phi) / (1 + phi), (1 - s_l * phi) / (1 + s_l * phi), (1 - h_r * phi) / (1 + h_r * phi)
++                pick = np.repeat(level == c, 3)
++                lump = ("metal", round(ell / r * k_r / k_l, 16), round(skin * (k_r / k_h) ** 2, 16)) if c else key
++                lumps.append((lump, ids[ia[pick]], ids[ib[pick]], solid[pick] * k_r / r))
++            weight = (1 - level * step) / (1 + level * step)
++            cot = solid.reshape(-1, 3) * weight[:, None]
++        else:
++            lumps = [(key, ids[ia], ids[ib], cot.ravel() / r)]
+         if graph.is_ground:
+             graph.surfaces[sheet.layer].append((points, ids))
+-            graph.tri_edges.append((key, ids[ia], ids[ib], cot.ravel() / r))
++            graph.tri_edges.extend(lumps)
+         else:
+-            graph.edges[key].extend(zip(ids[ia], ids[ib], cot.ravel() / r))
++            for lump, a, b, w in lumps:
++                graph.edges[lump].extend(zip(a, b, w))
+         tied = cKDTree(points).query_ball_point(points[pins], lands) if len(pins) else []
+         for node, p, land, row in zip(all_pins[inside], pins, lands, tied):
+             if node in graph.drills or graph.seeds is not None:
+@@ -399,7 +434,7 @@
+                 graph.tri_edges.append((key, ids[extra[0]], ids[extra[1]], extra[2] / r))
+             else:
+                 graph.edges[key].extend(zip(ids[extra[0]], ids[extra[1]], extra[2] / r))
+-            graph.meshes.append((points, faces, cot, fraction, ids, key, r, covered[faces].any(axis=1)))
++            graph.meshes.append((points, faces, cot, weight, ids, key, r, covered[faces].any(axis=1)))
+         for node, p, count in zip(nodes, pins, squares):
+             graph.copper(node, int(ids[p]), r * count, ell * count, skin)
+         if graph.is_ground:

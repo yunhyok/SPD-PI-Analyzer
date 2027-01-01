@@ -1,0 +1,20 @@
+lattice prediction, squares (port 1 self, port 2 self, transfer):
+  K^+ (all modes but the constant)      1.0492 0.9798 -0.1589
+  kept  2 modes: kept part 0.2294 0.1593 -0.1903   Gres 0.8198 0.8205 +0.0314
+  kept  4 modes: kept part 0.2798 0.1874 -0.1606   Gres 0.7694 0.7924 +0.0016
+  kept  6 modes: kept part 0.2865 0.1931 -0.1547   Gres 0.7626 0.7867 -0.0043
+  kept 20 modes: kept part 0.3714 0.3070 -0.1512   Gres 0.6777 0.6728 -0.0078
+  kept 64 modes: kept part 0.4705 0.4046 -0.1581   Gres 0.5786 0.5752 -0.0009
+
+measured (Z - Z_exact) / Z_G, 6 MHz - 760 MHz: median, and largest deviation from the median
+  gap 0.10 mm v0.4.0 adaptive: 11 0.7732-0.0000j (+-0.0009)  22 0.7963-0.0000j (+-0.0009)  12 0.0015-0.0000j (+-0.0009)
+  gap 0.10 mm v0.4.0 uniform : 11 0.7277-0.0000j (+-0.0009)  22 0.6548-0.0000j (+-0.0009)  12 0.0016+0.0000j (+-0.0009)
+  gap 0.05 mm v0.4.0 adaptive: 11 0.7727-0.0000j (+-0.0028)  22 0.7961-0.0000j (+-0.0028)  12 0.0014-0.0000j (+-0.0028)
+  gap 0.05 mm v0.4.0 uniform : 11 0.7277-0.0000j (+-0.0028)  22 0.6548-0.0000j (+-0.0028)  12 0.0016+0.0000j (+-0.0028)
+  gap 0.40 mm v0.4.0 adaptive: 11 0.7732-0.0000j (+-0.0070)  22 0.7961-0.0000j (+-0.0070)  12 0.0015-0.0000j (+-0.0070)
+  gap 0.40 mm v0.4.0 uniform : 11 0.7277-0.0000j (+-0.0070)  22 0.6548-0.0000j (+-0.0070)  12 0.0016+0.0000j (+-0.0070)
+  gap 0.10 mm prototype tree, modal rule   : 11 0.7703-0.0000j  22 0.7953-0.0000j  12 0.0016-0.0000j
+  gap 0.10 mm prototype tree, contact form : 11 0.0005-0.0000j  22 0.0018-0.0000j  12 0.0000-0.0000j
+
+prediction with the constant and 4 modes kept: 11 0.7694  22 0.7924  12 +0.0016
+in inductance at gap 0.1 mm: exact spreading term mu0 d K^+(p,p) = 131.8 pH, extra term of the modal rule mu0 d / 2 * Gres = 48.3 pH (37 %)

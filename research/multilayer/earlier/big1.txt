@@ -1,0 +1,4 @@
+    few2.spd stop 1 GHz waves [3, 5] median  0.00 P90   0.50 max     4 | below 100 MHz P90  0.02 | 1.2 s / 1.5 s
+    few2.spd stop 2 GHz waves [4, 5] median  0.00 P90   0.79 max     6 | below 100 MHz P90  0.03 | 1.4 s / 1.4 s
+   one30.spd stop 1 GHz waves [5] median  2.66 P90   4.35 max     6 | below 100 MHz P90  4.07 | 4.7 s / 4.1 s
+   one30.spd stop 2 GHz waves [5] median  2.64 P90   4.13 max     6 | below 100 MHz P90  3.92 | 4.3 s / 3.8 s

@@ -1,0 +1,6 @@
+web14: E2 ref_tri Vp 37663 R 5.84130 mOhm
+  scale 0.3 fine 60 um within 0.25 mm of a hole boundary, slope 0.25: Vp  13881 Vg   5526 R 5.84479 mOhm (+0.060 %) L1M +0.041 % L100M +0.043 % | 2.0 s
+  scale 0.3 fine 40 um within 0.25 mm of a hole boundary, slope 0.25: Vp  23214 Vg   5526 R 5.84633 mOhm (+0.086 %) L1M +0.059 % L100M +0.061 % | 4.7 s
+  scale 0.3 fine 28 um within 0.25 mm of a hole boundary, slope 0.25: Vp  38938 Vg   5526 R 5.84697 mOhm (+0.097 %) L1M +0.067 % L100M +0.069 % | 7.4 s
+  scale 0.3 fine 28 um within 0.50 mm of a hole boundary, slope 0.25: Vp  59091 Vg   5526 R 5.84698 mOhm (+0.097 %) L1M +0.067 % L100M +0.069 % | 10.4 s
+  scale 0.16 fine 28 um within 0.25 mm of a hole boundary, slope 0.25: Vp  49227 Vg  19377 R 5.84597 mOhm (+0.080 %) L1M +0.054 % L100M +0.056 % | 10.3 s

@@ -1,0 +1,5 @@
+d refc_0_46: h 1.0 mm, ring 16, mixed, coupled: {'nodes': 6896, 'triangles': 13530, 'unknowns': 13600, 'columns': [[0, 1, 2]], 'deflated': 2}, 9.7 s
+d refc_46_92: h 1.0 mm, ring 16, mixed, coupled: {'nodes': 6896, 'triangles': 13530, 'unknowns': 13600, 'columns': [[0, 1, 2]], 'deflated': 2}, 10.5 s
+d refc_92_138: h 1.0 mm, ring 16, mixed, coupled: {'nodes': 6896, 'triangles': 13530, 'unknowns': 13600, 'columns': [[0, 1, 2]], 'deflated': 2}, 11.3 s
+d refc_138_181: h 1.0 mm, ring 16, mixed, coupled: {'nodes': 6896, 'triangles': 13530, 'unknowns': 13600, 'columns': [[0, 1, 2]], 'deflated': 2}, 10.3 s
+merged refc_d: 4 blocks, 42 s, {'nodes': '6896', 'triangles': '13530', 'unknowns': '13600', 'columns': '[[0, 1, 2]]', 'deflated': '2'}

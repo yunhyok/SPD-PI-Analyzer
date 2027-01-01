@@ -1,0 +1,7 @@
+holes: E2 ref_tri Vp 35723 R 5.22934 mOhm
+  scale 0.3 fine 100 um within 1.0 mm of a contact, slope 0.25: Vp   6501 Vg   7188 R 5.24090 mOhm (+0.221 %) L1M +0.141 % L100M +0.144 % | 1.3 s
+  scale 0.3 fine 60 um within 1.0 mm of a contact, slope 0.25: Vp   8502 Vg   9782 R 5.26157 mOhm (+0.616 %) L1M +0.400 % L100M +0.409 % | 1.7 s
+  scale 0.3 fine 40 um within 1.0 mm of a contact, slope 0.25: Vp  12058 Vg  14293 R 5.26723 mOhm (+0.725 %) L1M +0.471 % L100M +0.482 % | 2.6 s
+  scale 0.3 fine 40 um within 2.0 mm of a contact, slope 0.15: Vp  31930 Vg  37004 R 5.28097 mOhm (+0.987 %) L1M +0.644 % L100M +0.658 % | 7.3 s
+  scale 0.16 fine 40 um within 2.0 mm of a contact, slope 0.15: Vp  41741 Vg  48403 R 5.28067 mOhm (+0.982 %) L1M +0.641 % L100M +0.654 % | 12.7 s
+  scale 0.3 fine 28 um within 1.2 mm of a contact, slope 0.2: Vp  24158 Vg  29651 R 5.27581 mOhm (+0.889 %) L1M +0.579 % L100M +0.592 % | 5.5 s

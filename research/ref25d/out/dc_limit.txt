@@ -1,0 +1,7 @@
+board part of the loop resistance at a port with P3 closed, mohm (the 1 mohm load removed)
+case port | 2.5D model at 100 kHz | sheets conducting independently (power + GND) | model / independent | program adaptive / independent | program with GND sheet Z = 0 / independent
+a    P1   |  4.2387 |  4.2387 (2.1193 + 2.1193) | 1.0000 | 1.4147 | 0.9995
+b    P1   |  3.9230 |  3.8106 (1.9615 + 1.8491) | 1.0295 | 1.4202 | 1.0287
+c    P1   |  3.7757 |  3.7745 (1.8867 + 1.8878) | 1.0003 | 1.4599 | 0.9993
+f    P1   |  4.2718 |  4.2552 (2.1193 + 2.1359) | 1.0039 | 1.4399 | 0.9958
+f    P2   |  5.8028 |  5.1955 (2.2941 + 2.9014) | 1.1169 | 1.2338 | 0.8829

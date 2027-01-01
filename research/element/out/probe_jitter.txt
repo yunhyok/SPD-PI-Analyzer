@@ -1,0 +1,16 @@
+N 36: points 3700, used by triangles 3700, outside the plate 0, total area / plate 1.000000, smallest area / median 2.12e-01
+     ElementTriP1: max 0.6088 % at mode 38 (exact 9.7561 GHz, next exact 9.9931, found 9.8155)
+     ElementTriP2: max 0.0014 % at mode 38 (exact 9.7561 GHz, next exact 9.9931, found 9.7562)
+     exact spectrum: smallest gap between neighbours 0.0000 % (modes 5, 6); 40th mode 9.9931 GHz
+N 20: points 1206, used by triangles 1206, outside the plate 8, total area / plate 1.002837, smallest area / median 1.06e-02
+     ElementTriP1: max 7.3091 % at mode 17 (exact 6.2457 GHz, next exact 6.5207, found 6.7022)
+     ElementTriP2: max 3.9536 % at mode 29 (exact 8.4027 GHz, next exact 8.7439, found 8.7349)
+     exact spectrum: smallest gap between neighbours 0.0000 % (modes 5, 6); 40th mode 9.9931 GHz
+N 12: points 468, used by triangles 468, outside the plate 0, total area / plate 1.000000, smallest area / median 2.19e-01
+     ElementTriP1: max 5.2574 % at mode 38 (exact 9.7561 GHz, next exact 9.9931, found 10.2690)
+     ElementTriP2: max 0.0936 % at mode 38 (exact 9.7561 GHz, next exact 9.9931, found 9.7652)
+     exact spectrum: smallest gap between neighbours 0.0000 % (modes 5, 6); 40th mode 9.9931 GHz
+N 8: points 228, used by triangles 228, outside the plate 2, total area / plate 1.003693, smallest area / median 3.87e-02
+     ElementTriP1: max 15.5198 % at mode 35 (exact 9.4514 GHz, next exact 9.5131, found 10.9183)
+     ElementTriP2: max 5.1123 % at mode 17 (exact 6.2457 GHz, next exact 6.5207, found 6.5650)
+     exact spectrum: smallest gap between neighbours 0.0000 % (modes 5, 6); 40th mode 9.9931 GHz

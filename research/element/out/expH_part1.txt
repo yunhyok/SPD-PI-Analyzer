@@ -1,0 +1,94 @@
+Experiment H: a blended mass that keeps the sparsity pattern of the stiffness and stays positive definite.
+
+The plain blend puts -(1 - alpha) * area / 12 on all three edges of a triangle. On the repository lattice
+the long edge of a right triangle carries no stiffness, so the blend adds matrix entries there (5 -> 7 per
+row) and that is its whole cost. Here the same total, 3 * (1 - alpha) * area / 12, is shared between the
+edges of a triangle in proportion to their cotangent weights (negative ones count as zero):
+
+    M_T = area * I / 3 - (1 - alpha) * (area / 12) * sum_e w_e G_e,   w_e = 3 max(cot_e, 0) / sum max(cot, 0)
+
+Equilateral triangle: w = 1, 1, 1, the plain blend. Right isosceles triangle: w = 0, 1.5, 1.5, nothing on
+the long edge. sum_e w_e G_e has eigenvalues of at most 2 * 3 = 6, so M_T is positive semidefinite for
+every triangle when alpha >= 1/3, and the assembled matrix is positive definite.
+On the right-triangle lattice its correction of the frequency is +(1 - alpha) (kh)^2 / 16, isotropic.
+
+Part 1 (expH.py 1 [N ...]): the meshes of expD.py; largest and mean error of 40 resonances [%], the smallest
+        eigenvalue of D^-1/2 M D^-1/2, entries of K + g^2 M, time of one factorisation and solve (best of 5).
+Part 2 (expH.py 2 N LOSS ALPHA): |Z| error against the analytic series on the 60 x 40 mm plate with the
+        repository contact rule, as expA.py.
+
+  N mesh                         mass            max err % mean err % min eig of M/D  entries factor+solve ms
+ 36 square (repository)          lumped             0.1392    -0.0548         1.0000    72012            58.6
+ 36 square (repository)          blend 0.55         0.0342    +0.0008         0.6658    99182           100.8
+ 36 square (repository)          pattern 0.5        0.0450    -0.0087         0.4549    72012            60.0
+ 36 square (repository)          pattern 0.45       0.0355    -0.0041         0.4004    72012            58.2
+ 36 square (repository)          pattern 0.433      0.0323    -0.0025         0.3819    72012            59.5
+ 36 square (repository)          pattern 0.4        0.0337    +0.0005         0.3459    72012            59.9
+ 36 square (repository)          pattern 0.35       0.0427    +0.0051         0.2914    72012            59.5
+ 36 hex, same node density       lumped             0.1102    -0.0539         1.0000    98858            97.6
+ 36 hex, same node density       blend 0.55         0.0115    -0.0056         0.6625    98858            95.6
+ 36 hex, same node density       pattern 0.5        0.0016    -0.0007         0.5170    98858           100.0
+ 36 hex, same node density       pattern 0.45       0.0097    +0.0046         0.4687    98858            72.7
+ 36 hex, same node density       pattern 0.433      0.0134    +0.0064         0.4523    98858            71.2
+ 36 hex, same node density       pattern 0.4        0.0206    +0.0100         0.4204    98858            72.5
+ 36 hex, same node density       pattern 0.35       0.0316    +0.0153         0.3721    98858            74.1
+ 36 jitter +-0.3 pitch           lumped             0.1363    -0.0617         1.0000    99182            96.9
+ 36 jitter +-0.3 pitch           blend 0.55         0.0136    -0.0018         0.6673    99182            99.7
+ 36 jitter +-0.3 pitch           pattern 0.5        0.0275    -0.0087         0.4954    99182           101.7
+ 36 jitter +-0.3 pitch           pattern 0.45       0.0166    -0.0033         0.4450    99182           103.5
+ 36 jitter +-0.3 pitch           pattern 0.433      0.0129    -0.0015         0.4278    99182           100.2
+ 36 jitter +-0.3 pitch           pattern 0.4        0.0160    +0.0020         0.3945    99182            99.6
+ 36 jitter +-0.3 pitch           pattern 0.35       0.0263    +0.0073         0.3441    99182            76.1
+ 36 graded rings at 3 contacts   lumped             0.1391    -0.0547         1.0000    72198            50.2
+ 36 graded rings at 3 contacts   blend 0.55         0.0342    +0.0008         0.6658    99336            98.3
+ 36 graded rings at 3 contacts   pattern 0.5        0.0449    -0.0087         0.4549    72198            69.2
+ 36 graded rings at 3 contacts   pattern 0.45       0.0354    -0.0041         0.4004    72198            68.1
+ 36 graded rings at 3 contacts   pattern 0.433      0.0322    -0.0025         0.3819    72198            79.4
+ 36 graded rings at 3 contacts   pattern 0.4        0.0337    +0.0005         0.3459    72198            66.6
+ 36 graded rings at 3 contacts   pattern 0.35       0.0427    +0.0051         0.2914    72198            65.9
+ 36 patches of halved pitch      lumped             0.1365    -0.0539         1.0000    77490            71.8
+ 36 patches of halved pitch      blend 0.55         0.0325    +0.0007         0.6663   106364           104.9
+ 36 patches of halved pitch      pattern 0.5        0.0440    -0.0087         0.4549    77490            70.8
+ 36 patches of halved pitch      pattern 0.45       0.0348    -0.0042         0.4004    77490            69.8
+ 36 patches of halved pitch      pattern 0.433      0.0316    -0.0026         0.3819    77490            68.3
+ 36 patches of halved pitch      pattern 0.4        0.0319    +0.0004         0.3459    77490            67.9
+ 36 patches of halved pitch      pattern 0.35       0.0407    +0.0049         0.2914    77490            67.3
+ 12 square (repository)          lumped             1.2653    -0.4970         1.0000     8652             3.5
+ 12 square (repository)          blend 0.55         0.2833    -0.0046         0.6662    11566             5.2
+ 12 square (repository)          pattern 0.5        0.4458    -0.0939         0.4573     8652             3.5
+ 12 square (repository)          pattern 0.45       0.3627    -0.0532         0.4030     8652             3.5
+ 12 square (repository)          pattern 0.433      0.3344    -0.0393         0.3846     8652             3.6
+ 12 square (repository)          pattern 0.4        0.2794    -0.0124         0.3488     8652             3.5
+ 12 square (repository)          pattern 0.35       0.3552    +0.0284         0.2945     8652             3.6
+ 12 hex, same node density       lumped             0.9979    -0.4881         1.0000    11335             4.7
+ 12 hex, same node density       blend 0.55         0.1208    -0.0571         0.6626    11335             4.8
+ 12 hex, same node density       pattern 0.5        0.0404    -0.0189         0.5239    11335             4.8
+ 12 hex, same node density       pattern 0.45       0.0595    +0.0285         0.4763    11335             4.7
+ 12 hex, same node density       pattern 0.433      0.0928    +0.0447         0.4601    11335             4.6
+ 12 hex, same node density       pattern 0.4        0.1573    +0.0760         0.4287    11335             4.7
+ 12 hex, same node density       pattern 0.35       0.2554    +0.1236         0.3810    11335             4.8
+ 12 jitter +-0.3 pitch           lumped             1.2760    -0.5535         1.0000    11566             5.2
+ 12 jitter +-0.3 pitch           blend 0.55         0.1848    -0.0245         0.6666    11566             5.3
+ 12 jitter +-0.3 pitch           pattern 0.5        0.3275    -0.0888         0.4993    11566             5.2
+ 12 jitter +-0.3 pitch           pattern 0.45       0.2313    -0.0419         0.4492    11566             5.2
+ 12 jitter +-0.3 pitch           pattern 0.433      0.1985    -0.0259         0.4322    11566             5.3
+ 12 jitter +-0.3 pitch           pattern 0.4        0.1347    +0.0051         0.3991    11566             5.2
+ 12 jitter +-0.3 pitch           pattern 0.35       0.2090    +0.0522         0.3490    11566             5.2
+ 12 graded rings at 3 contacts   lumped             1.2585    -0.4958         1.0000     9174             4.2
+ 12 graded rings at 3 contacts   blend 0.55         0.2730    -0.0048         0.6662    12056             5.4
+ 12 graded rings at 3 contacts   pattern 0.5        0.4423    -0.0940         0.4575     9174             4.3
+ 12 graded rings at 3 contacts   pattern 0.45       0.3596    -0.0534         0.4033     9174             4.2
+ 12 graded rings at 3 contacts   pattern 0.433      0.3314    -0.0396         0.3848     9174             4.2
+ 12 graded rings at 3 contacts   pattern 0.4        0.2766    -0.0128         0.3490     9174             4.3
+ 12 graded rings at 3 contacts   pattern 0.35       0.3423    +0.0279         0.2948     9174             4.3
+ 12 patches of halved pitch      lumped             1.0481    -0.4233         1.0000    14122             7.4
+ 12 patches of halved pitch      blend 0.55         0.2394    -0.0106         0.6662    18734             9.2
+ 12 patches of halved pitch      pattern 0.5        0.3651    -0.0866         0.4577    14122             7.2
+ 12 patches of halved pitch      pattern 0.45       0.2963    -0.0528         0.4034    14122             7.2
+ 12 patches of halved pitch      pattern 0.433      0.2729    -0.0412         0.3850    14122             7.1
+ 12 patches of halved pitch      pattern 0.4        0.2310    -0.0188         0.3492    14122             7.1
+ 12 patches of halved pitch      pattern 0.35       0.2960    +0.0151         0.2949    14122             7.3
+
+real	0m39.980s
+user	0m38.697s
+sys	0m1.213s

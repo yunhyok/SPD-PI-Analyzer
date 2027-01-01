@@ -1,0 +1,4 @@
+FEM against the series, 20 x 12 mm plate, h = 0.4 mm, 16 nodes a ring: [7.03923230e-10 2.81448894e-06 6.00239041e-04]
+lumped branch inside the mesh against the same load applied to the 3-port: 2.010959420079483e-13
+three sheets, ports between sheets 0-1, 1-2, 0-2 and 2-1, against the stack series: [2.84979962e-10 2.13598574e-06 6.04682992e-04]
+ok

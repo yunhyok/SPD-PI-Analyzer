@@ -1,0 +1,13 @@
+mesh {'tets': 10873, 'vertices': 2290, 'mesh_seconds': 3.5, 'atoms': 4, 'solids': 12, 'h': {'air': 6.0, 'plane': 1.5, 'rim': 0.5, 'via': 0.06, 'port': 0.1, 'grading': 0.7}, 'stretch': 5.0} materials ['air', 'fr4', 'fr4_port0'] boundaries ['default', 'outer', 'pec']
+  sweep: 3 snapshots, basis 6, worst residual 1.40e+00 at 5.4579 GHz
+  sweep: 4 snapshots, basis 8, worst residual 2.99e+00 at 10.2000 GHz
+  sweep: 5 snapshots, basis 10, worst residual 1.26e+00 at 9.2000 GHz
+  sweep: 6 snapshots, basis 12, worst residual 1.73e-01 at 10.7500 GHz
+  sweep: 7 snapshots, basis 14, worst residual 5.34e-02 at 11.0750 GHz
+  sweep: 8 snapshots, basis 16, worst residual 1.76e-02 at 0.6307 GHz
+  sweep: 9 snapshots, basis 18, worst residual 1.24e-02 at 8.8000 GHz
+  sweep: 10 snapshots, basis 20, worst residual 2.98e-03 at 5.3250 GHz
+  sweep: 11 snapshots, basis 22, worst residual 1.80e-03 at 10.6250 GHz
+  sweep: 12 snapshots, basis 24, worst residual 3.06e-04 at 0.0959 GHz
+  sweep: 13 snapshots, basis 26, worst residual 1.65e-04 at 7.5250 GHz
+  sweep: 14 snapshots, basis 28, worst residual 1.27e-04 at 11.7000 GHz

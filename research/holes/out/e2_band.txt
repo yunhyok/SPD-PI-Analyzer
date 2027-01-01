@@ -1,0 +1,95 @@
+[band] reference: all cut, rings, fine: 418 antipads | short board: power + GND triangles (159564, 1110), passes 5+1 (limit warning), cpu 33.3 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 112 s
+[band] reference: R(1 kHz) 7.9277 mOhm, Re Z(100 MHz) 24.655 mOhm, L(30 MHz) 768.21 pH, L(300 MHz) 883.01 pH, C(1 MHz) 227.20 pF, first open peak 1.5350 GHz 18.06 Ohm
+[band] differences from the reference (same 2.5D model): R_dc, ReZ(100 MHz), L(30 MHz), L(300 MHz), C, peak f, peak |Z| in %; then |Z11| median / P90 / max over 100 kHz..3 GHz (181 points) for short, open, caps
+  reference: all cut, rings, fine          +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00 |  0.00   0.00     0.0 |  0.00   0.00     0.0 |  0.00   0.00     0.0
+[band] all cut, rings, adaptive: 418 antipads | short board: power + GND triangles (118575, 1110), passes 4+1 (limit warning), cpu 23.7 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 88 s
+[band] shipped, adaptive: 418 antipads | short board: power + GND triangles (5565, 1110), passes 1+1, cpu 0.5 s | 미세 홀 경계 32개 · 국부 전류 집중 근사 386개 | wall for three boards 3 s
+[band] shipped, uniform: 418 antipads | short board: power + GND triangles (4420, 902), passes -, cpu 0.2 s | 미세 홀 경계 32개 · 국부 전류 집중 근사 386개 | wall for three boards 1 s
+[band] shipped, fine: 418 antipads | short board: power + GND triangles (5565, 1110), passes 1+1, cpu 0.6 s | 미세 홀 경계 32개 · 국부 전류 집중 근사 386개 | wall for three boards 13 s
+[band] none cut, area rule, adaptive: 418 antipads | short board: power + GND triangles (987, 1110), passes 1+1, cpu 0.2 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 1 s
+[band] none cut, area rule, uniform: 418 antipads | short board: power + GND triangles (784, 902), passes -, cpu 0.1 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 0 s
+[band] reference: R(1 kHz) 7.9277 mOhm, Re Z(100 MHz) 24.655 mOhm, L(30 MHz) 768.21 pH, L(300 MHz) 883.01 pH, C(1 MHz) 227.20 pF, first open peak 1.5350 GHz 18.06 Ohm
+[band] differences from the reference (same 2.5D model): R_dc, ReZ(100 MHz), L(30 MHz), L(300 MHz), C, peak f, peak |Z| in %; then |Z11| median / P90 / max over 100 kHz..3 GHz (181 points) for short, open, caps
+  all cut, rings, adaptive                 -0.15   -0.14   -0.11   -0.14   -0.00   +0.33   +0.20 |  0.13   0.28     3.2 |  0.00   0.24     2.6 |  0.00   0.00     0.0
+  none cut, area rule, adaptive            -8.14   +0.42   -5.13   -7.32   -0.00   +9.77   -9.01 |  6.14  10.30   687.3 |  0.00  13.74   966.4 |  3.09   9.17  1156.3
+  none cut, area rule, uniform             -9.27   -0.67   -6.28   -8.80   -0.00   +9.77   -9.14 |  7.68  14.88   636.5 |  0.00  15.25   965.8 |  4.73  12.54  1163.1
+  reference: all cut, rings, fine          +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00 |  0.00   0.00     0.0 |  0.00   0.00     0.0 |  0.00   0.00     0.0
+  shipped, adaptive                        -7.43   +0.60   -4.66   -6.75   -0.00   +9.12   -7.02 |  5.59   9.61   775.6 |  0.00  12.85   852.1 |  2.88   8.21   977.4
+  shipped, fine                            -7.43   +0.60   -4.66   -6.75   -0.00   +8.79   -6.87 |  5.59   9.61   775.6 |  0.00  12.36   804.6 |  2.74   7.86   908.0
+  shipped, uniform                         -8.66   -0.59   -5.89   -8.32   -0.00   +9.12   -7.07 |  7.19  14.96   734.0 |  0.00  15.09   873.7 |  4.52  11.95  1017.6
+[band] none cut, MG, adaptive: 418 antipads | short board: power + GND triangles (1349, 1110), passes 2+1, cpu 0.3 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 2 s
+[band] none cut, MG, uniform: 418 antipads | short board: power + GND triangles (784, 902), passes -, cpu 0.1 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 1 s
+[band] shipped limit, MG, adaptive: 418 antipads | short board: power + GND triangles (5582, 1110), passes 1+1, cpu 0.6 s | 미세 홀 경계 32개 · 국부 전류 집중 근사 386개 | wall for three boards 5 s
+[band] none cut, MG, mass solid, adaptive: 418 antipads | short board: power + GND triangles (1350, 1110), passes 2+1, cpu 0.2 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 2 s
+[band] holes ignored (stiffness), adaptive: 418 antipads | short board: power + GND triangles (979, 1110), passes 1+1, cpu 0.2 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 1 s
+[band] reference: R(1 kHz) 7.9277 mOhm, Re Z(100 MHz) 24.655 mOhm, L(30 MHz) 768.21 pH, L(300 MHz) 883.01 pH, C(1 MHz) 227.20 pF, first open peak 1.5350 GHz 18.06 Ohm
+[band] differences from the reference (same 2.5D model): R_dc, ReZ(100 MHz), L(30 MHz), L(300 MHz), C, peak f, peak |Z| in %; then |Z11| median / P90 / max over 100 kHz..3 GHz (181 points) for short, open, caps
+  all cut, rings, adaptive                 -0.15   -0.14   -0.11   -0.14   -0.00   +0.33   +0.20 |  0.13   0.28     3.2 |  0.00   0.24     2.6 |  0.00   0.00     0.0
+  holes ignored (stiffness), adaptive     -16.85   -8.87  -11.83  -15.21   -0.00  +24.76  -13.54 | 13.22  20.71   751.5 |  0.01  29.15  1913.6 |  7.56  21.05  1128.1
+  none cut, MG, adaptive                   +0.51   +9.72   +1.50   +0.82   +0.00   -0.65   -4.60 |  0.99   1.94    23.1 |  0.00   1.53    22.5 |  0.58   2.24    26.5
+  none cut, MG, mass solid, adaptive       +0.65   +9.81   +1.63   +0.86   +0.00   +3.58   +0.18 |  1.35   4.94   278.2 |  0.00   2.45   173.7 |  0.74   3.80   189.6
+  none cut, MG, uniform                    -0.65   +8.58   +0.33   -0.74   +0.00   -0.65   -4.58 |  0.61   2.91    26.1 |  0.00   1.31    21.2 |  0.18   2.56    23.9
+  none cut, area rule, adaptive            -8.14   +0.42   -5.13   -7.32   -0.00   +9.77   -9.01 |  6.14  10.30   687.3 |  0.00  13.74   966.4 |  3.09   9.17  1156.3
+  none cut, area rule, uniform             -9.27   -0.67   -6.28   -8.80   -0.00   +9.77   -9.14 |  7.68  14.88   636.5 |  0.00  15.25   965.8 |  4.73  12.54  1163.1
+  reference: all cut, rings, fine          +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00 |  0.00   0.00     0.0 |  0.00   0.00     0.0 |  0.00   0.00     0.0
+  shipped limit, MG, adaptive              +0.54   +9.13   +1.46   +0.83   +0.00   -0.65   -4.36 |  0.98   1.86    22.9 |  0.00   1.64    22.7 |  0.55   2.16    26.4
+  shipped, adaptive                        -7.43   +0.60   -4.66   -6.75   -0.00   +9.12   -7.02 |  5.59   9.61   775.6 |  0.00  12.85   852.1 |  2.88   8.21   977.4
+  shipped, fine                            -7.43   +0.60   -4.66   -6.75   -0.00   +8.79   -6.87 |  5.59   9.61   775.6 |  0.00  12.36   804.6 |  2.74   7.86   908.0
+  shipped, uniform                         -8.66   -0.59   -5.89   -8.32   -0.00   +9.12   -7.07 |  7.19  14.96   734.0 |  0.00  15.09   873.7 |  4.52  11.95  1017.6
+[band] none cut, MG, no crowding, adaptive: 418 antipads | short board: power + GND triangles (1347, 1110), passes 2+1, cpu 0.2 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 2 s
+[band] none cut, MG, no crowding, uniform: 418 antipads | short board: power + GND triangles (784, 902), passes -, cpu 0.1 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 1 s
+[band] shipped limit, MG, no crowding, adaptive: 418 antipads | short board: power + GND triangles (5582, 1110), passes 1+1, cpu 0.6 s | 미세 홀 경계 32개 · 국부 전류 집중 근사 386개 | wall for three boards 4 s
+[band] shipped limit, MG, no crowding, fine: 418 antipads | short board: power + GND triangles (19940, 1110), passes 6+1 (limit warning), cpu 3.2 s | 미세 홀 경계 32개 · 국부 전류 집중 근사 386개 | wall for three boards 7 s
+[band] none cut, area rule, no crowding, adaptive: 418 antipads | short board: power + GND triangles (987, 1110), passes 1+1, cpu 0.2 s | 미세 홀 경계 0개 · 국부 전류 집중 근사 418개 | wall for three boards 1 s
+[band] reference: R(1 kHz) 7.9277 mOhm, Re Z(100 MHz) 24.655 mOhm, L(30 MHz) 768.21 pH, L(300 MHz) 883.01 pH, C(1 MHz) 227.20 pF, first open peak 1.5350 GHz 18.06 Ohm
+[band] differences from the reference (same 2.5D model): R_dc, ReZ(100 MHz), L(30 MHz), L(300 MHz), C, peak f, peak |Z| in %; then |Z11| median / P90 / max over 100 kHz..3 GHz (181 points) for short, open, caps
+  all cut, rings, adaptive                 -0.15   -0.14   -0.11   -0.14   -0.00   +0.33   +0.20 |  0.13   0.28     3.2 |  0.00   0.24     2.6 |  0.00   0.00     0.0
+  holes ignored (stiffness), adaptive     -16.85   -8.87  -11.83  -15.21   -0.00  +24.76  -13.54 | 13.22  20.71   751.5 |  0.01  29.15  1913.6 |  7.56  21.05  1128.1
+  none cut, MG, adaptive                   +0.51   +9.72   +1.50   +0.82   +0.00   -0.65   -4.60 |  0.99   1.94    23.1 |  0.00   1.53    22.5 |  0.58   2.24    26.5
+  none cut, MG, mass solid, adaptive       +0.65   +9.81   +1.63   +0.86   +0.00   +3.58   +0.18 |  1.35   4.94   278.2 |  0.00   2.45   173.7 |  0.74   3.80   189.6
+  none cut, MG, no crowding, adaptive      +0.50   +0.49   +0.37   +0.49   +0.00   -0.65   +0.57 |  0.41   0.73    21.6 |  0.00   1.05    20.6 |  0.18   0.87    23.9
+  none cut, MG, no crowding, uniform       -0.65   -0.65   -0.79   -1.06   -0.00   -0.65   +0.43 |  0.78   3.46    26.8 |  0.00   1.43    19.1 |  0.53   2.68    21.2
+  none cut, MG, uniform                    -0.65   +8.58   +0.33   -0.74   +0.00   -0.65   -4.58 |  0.61   2.91    26.1 |  0.00   1.31    21.2 |  0.18   2.56    23.9
+  none cut, area rule, adaptive            -8.14   +0.42   -5.13   -7.32   -0.00   +9.77   -9.01 |  6.14  10.30   687.3 |  0.00  13.74   966.4 |  3.09   9.17  1156.3
+  none cut, area rule, no crowding, adaptive   -8.14   -7.79   -6.14   -7.60   -0.00  +10.10   -4.27 |  6.69  10.62   696.2 |  0.00  13.97  1027.1 |  3.29  11.16  1229.3
+  none cut, area rule, uniform             -9.27   -0.67   -6.28   -8.80   -0.00   +9.77   -9.14 |  7.68  14.88   636.5 |  0.00  15.25   965.8 |  4.73  12.54  1163.1
+  reference: all cut, rings, fine          +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00 |  0.00   0.00     0.0 |  0.00   0.00     0.0 |  0.00   0.00     0.0
+  shipped limit, MG, adaptive              +0.54   +9.13   +1.46   +0.83   +0.00   -0.65   -4.36 |  0.98   1.86    22.9 |  0.00   1.64    22.7 |  0.55   2.16    26.4
+  shipped limit, MG, no crowding, adaptive   +0.54   +0.53   +0.41   +0.53   +0.00   -0.65   +0.51 |  0.45   0.77    21.6 |  0.00   1.19    20.9 |  0.20   0.93    24.3
+  shipped limit, MG, no crowding, fine     +0.61   +0.59   +0.46   +0.60   +0.00   -0.65   +0.49 |  0.51   0.81    22.1 |  0.00   1.08    21.0 |  0.20   0.93    24.3
+  shipped, adaptive                        -7.43   +0.60   -4.66   -6.75   -0.00   +9.12   -7.02 |  5.59   9.61   775.6 |  0.00  12.85   852.1 |  2.88   8.21   977.4
+  shipped, fine                            -7.43   +0.60   -4.66   -6.75   -0.00   +8.79   -6.87 |  5.59   9.61   775.6 |  0.00  12.36   804.6 |  2.74   7.86   908.0
+  shipped, uniform                         -8.66   -0.59   -5.89   -8.32   -0.00   +9.12   -7.07 |  7.19  14.96   734.0 |  0.00  15.09   873.7 |  4.52  11.95  1017.6
+[band] all cut, hexagons, adaptive: 418 antipads | short board: power + GND triangles (18372, 1110), passes 4+1 (limit warning), cpu 2.7 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 11 s
+[band] all cut, octagons, adaptive: 418 antipads | short board: power + GND triangles (18469, 1110), passes 3+1 (limit warning), cpu 2.4 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 9 s
+[band] all cut, 12-gons, adaptive: 418 antipads | short board: power + GND triangles (21506, 1110), passes 3+1 (limit warning), cpu 3.0 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 12 s
+[band] all cut, hexagons, uniform: 418 antipads | short board: power + GND triangles (3842, 902), passes -, cpu 0.3 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 1 s
+[band] all cut, octagons, uniform: 418 antipads | short board: power + GND triangles (4678, 902), passes -, cpu 0.4 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 2 s
+[band] all cut, octagons + rings, adaptive: 418 antipads | short board: power + GND triangles (101325, 1110), passes 4+1 (limit warning), cpu 49.8 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 202 s
+[band] all cut, rings, uniform: 418 antipads | short board: power + GND triangles (42446, 902), passes -, cpu 3.2 s | 미세 홀 경계 418개 · 국부 전류 집중 근사 0개 | wall for three boards 13 s
+[band] reference: R(1 kHz) 7.9277 mOhm, Re Z(100 MHz) 24.655 mOhm, L(30 MHz) 768.21 pH, L(300 MHz) 883.01 pH, C(1 MHz) 227.20 pF, first open peak 1.5350 GHz 18.06 Ohm
+[band] differences from the reference (same 2.5D model): R_dc, ReZ(100 MHz), L(30 MHz), L(300 MHz), C, peak f, peak |Z| in %; then |Z11| median / P90 / max over 100 kHz..3 GHz (181 points) for short, open, caps
+  all cut, 12-gons, adaptive               -0.62   -0.60   -0.48   -0.61   -0.00   +0.65   -0.33 |  0.54   1.07    11.7 |  0.00   1.25    13.9 |  0.31   0.89    10.9
+  all cut, hexagons, adaptive              -0.70   -0.68   -0.54   -0.69   -0.00   +0.65   -0.65 |  0.61   1.16    13.4 |  0.00   1.45    16.1 |  0.23   0.95    11.4
+  all cut, hexagons, uniform               -5.93   -5.70   -4.77   -5.98   -0.00   +4.89   -2.13 |  5.35  12.85   361.8 |  0.00  10.36   233.8 |  3.52   9.66   235.4
+  all cut, octagons + rings, adaptive      +0.59   +0.57   +0.44   +0.56   +0.00   -0.65   +0.52 |  0.48   0.81    22.4 |  0.00   1.17    20.3 |  0.24   0.99    23.7
+  all cut, octagons, adaptive              -1.12   -1.07   -0.85   -1.08   -0.00   +0.98   -0.92 |  0.97   1.80    30.4 |  0.00   2.08    32.0 |  0.42   1.39    28.2
+  all cut, octagons, uniform               -5.39   -5.18   -4.37   -5.49   -0.00   +4.23   -1.82 |  4.88  12.23   277.1 |  0.00   9.45   182.4 |  3.21   9.31   182.8
+  all cut, rings, adaptive                 -0.15   -0.14   -0.11   -0.14   -0.00   +0.33   +0.20 |  0.13   0.28     3.2 |  0.00   0.24     2.6 |  0.00   0.00     0.0
+  all cut, rings, uniform                  -2.24   -2.16   -1.99   -2.54   -0.00   +0.65   +0.03 |  2.15   6.70    39.6 |  0.00   3.58    18.3 |  1.43   4.57    23.3
+  holes ignored (stiffness), adaptive     -16.85   -8.87  -11.83  -15.21   -0.00  +24.76  -13.54 | 13.22  20.71   751.5 |  0.01  29.15  1913.6 |  7.56  21.05  1128.1
+  none cut, MG, adaptive                   +0.51   +9.72   +1.50   +0.82   +0.00   -0.65   -4.60 |  0.99   1.94    23.1 |  0.00   1.53    22.5 |  0.58   2.24    26.5
+  none cut, MG, mass solid, adaptive       +0.65   +9.81   +1.63   +0.86   +0.00   +3.58   +0.18 |  1.35   4.94   278.2 |  0.00   2.45   173.7 |  0.74   3.80   189.6
+  none cut, MG, no crowding, adaptive      +0.50   +0.49   +0.37   +0.49   +0.00   -0.65   +0.57 |  0.41   0.73    21.6 |  0.00   1.05    20.6 |  0.18   0.87    23.9
+  none cut, MG, no crowding, uniform       -0.65   -0.65   -0.79   -1.06   -0.00   -0.65   +0.43 |  0.78   3.46    26.8 |  0.00   1.43    19.1 |  0.53   2.68    21.2
+  none cut, MG, uniform                    -0.65   +8.58   +0.33   -0.74   +0.00   -0.65   -4.58 |  0.61   2.91    26.1 |  0.00   1.31    21.2 |  0.18   2.56    23.9
+  none cut, area rule, adaptive            -8.14   +0.42   -5.13   -7.32   -0.00   +9.77   -9.01 |  6.14  10.30   687.3 |  0.00  13.74   966.4 |  3.09   9.17  1156.3
+  none cut, area rule, no crowding, adaptive   -8.14   -7.79   -6.14   -7.60   -0.00  +10.10   -4.27 |  6.69  10.62   696.2 |  0.00  13.97  1027.1 |  3.29  11.16  1229.3
+  none cut, area rule, uniform             -9.27   -0.67   -6.28   -8.80   -0.00   +9.77   -9.14 |  7.68  14.88   636.5 |  0.00  15.25   965.8 |  4.73  12.54  1163.1
+  reference: all cut, rings, fine          +0.00   +0.00   +0.00   +0.00   +0.00   +0.00   +0.00 |  0.00   0.00     0.0 |  0.00   0.00     0.0 |  0.00   0.00     0.0
+  shipped limit, MG, adaptive              +0.54   +9.13   +1.46   +0.83   +0.00   -0.65   -4.36 |  0.98   1.86    22.9 |  0.00   1.64    22.7 |  0.55   2.16    26.4
+  shipped limit, MG, no crowding, adaptive   +0.54   +0.53   +0.41   +0.53   +0.00   -0.65   +0.51 |  0.45   0.77    21.6 |  0.00   1.19    20.9 |  0.20   0.93    24.3
+  shipped limit, MG, no crowding, fine     +0.61   +0.59   +0.46   +0.60   +0.00   -0.65   +0.49 |  0.51   0.81    22.1 |  0.00   1.08    21.0 |  0.20   0.93    24.3
+  shipped, adaptive                        -7.43   +0.60   -4.66   -6.75   -0.00   +9.12   -7.02 |  5.59   9.61   775.6 |  0.00  12.85   852.1 |  2.88   8.21   977.4
+  shipped, fine                            -7.43   +0.60   -4.66   -6.75   -0.00   +8.79   -6.87 |  5.59   9.61   775.6 |  0.00  12.36   804.6 |  2.74   7.86   908.0
+  shipped, uniform                         -8.66   -0.59   -5.89   -8.32   -0.00   +9.12   -7.07 |  7.19  14.96   734.0 |  0.00  15.09   873.7 |  4.52  11.95  1017.6

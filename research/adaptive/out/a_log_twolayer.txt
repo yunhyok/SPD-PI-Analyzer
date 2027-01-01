@@ -1,0 +1,34 @@
+twolayer  adaptive cells (776, 840)   0.2s V:0.253%@1 GND:0.025%@1 []
+twolayer  fine     cells (1043, 840)   0.2s V:0.241%@2 GND:0.025%@1 []
+twolayer  both  p=0 cells     592+    666    0.1s last V:-@0 GND:-@0
+twolayer  both  p=1 cells     776+    840    0.2s last V:0.253%@1 GND:0.025%@1
+twolayer  both  p=2 cells   1,043+  1,135    0.2s last V:0.241%@2 GND:0.058%@2
+twolayer  both  p=3 cells   1,399+  1,558    0.3s last V:0.456%@3 GND:0.046%@3
+twolayer  both  p=4 cells   1,985+  2,150    0.4s last V:0.467%@4 GND:0.043%@4
+twolayer  both  p=5 cells   2,825+  2,909    0.6s last V:0.312%@5 GND:0.040%@5
+twolayer  both  p=6 cells   3,916+  3,941    0.8s last V:0.340%@6 GND:0.115%@6
+twolayer  both  p=7 cells   5,401+  5,281    1.0s last V:0.232%@7 GND:0.042%@7
+twolayer  both  p=8 cells   7,109+  7,060    1.4s last V:0.100%@8 GND:0.073%@8
+twolayer  rail  p=0 cells     592+  3,941    0.3s last V:-@0 GND:0.115%@6
+twolayer  rail  p=1 cells     776+  3,941    0.3s last V:0.253%@1 GND:0.115%@6
+twolayer  rail  p=2 cells   1,043+  3,941    0.4s last V:0.241%@2 GND:0.115%@6
+twolayer  rail  p=3 cells   1,399+  3,941    0.4s last V:0.456%@3 GND:0.115%@6
+twolayer  rail  p=4 cells   1,985+  3,941    0.5s last V:0.467%@4 GND:0.115%@6
+twolayer  rail  p=5 cells   2,825+  3,941    0.6s last V:0.312%@5 GND:0.115%@6
+twolayer  rail  p=6 cells   3,916+  3,941    0.8s last V:0.340%@6 GND:0.115%@6
+twolayer  rail  p=7 cells   5,401+  3,941    1.0s last V:0.232%@7 GND:0.115%@6
+twolayer  rail  p=8 cells   7,109+  3,941    1.3s last V:0.100%@8 GND:0.115%@6
+twolayer  gnd   p=0 cells   3,916+    666    0.6s last V:0.340%@6 GND:-@0
+twolayer  gnd   p=1 cells   3,916+    840    0.6s last V:0.340%@6 GND:0.025%@1
+twolayer  gnd   p=2 cells   3,916+  1,135    0.7s last V:0.340%@6 GND:0.058%@2
+twolayer  gnd   p=3 cells   3,916+  1,558    0.6s last V:0.340%@6 GND:0.046%@3
+twolayer  gnd   p=4 cells   3,916+  2,150    0.6s last V:0.340%@6 GND:0.043%@4
+twolayer  gnd   p=5 cells   3,916+  2,909    0.7s last V:0.340%@6 GND:0.040%@5
+twolayer  gnd   p=6 cells   3,916+  3,941    0.8s last V:0.340%@6 GND:0.115%@6
+twolayer  gnd   p=7 cells   3,916+  5,281    0.8s last V:0.340%@6 GND:0.042%@7
+twolayer  gnd   p=8 cells   3,916+  7,060    0.9s last V:0.340%@6 GND:0.073%@8
+twolayer  ref2 cells (6683, 7096) 1.1s []
+twolayer  ref4 cells (21734, 24010) 3.8s []
+twolayer  ref8 cells (80906, 91506) 19.8s []
+twolayer  ref4 against ref8: self |Z| med/P90/max %   0.007   0.039    0.50 | transfer   0.001   0.018    0.19
+max RSS 393 MiB

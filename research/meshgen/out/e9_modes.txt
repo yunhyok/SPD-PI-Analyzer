@@ -1,0 +1,25 @@
+plate  uniform  Vp    330 passes 0 (S) 0 (O) total 0.08 s / 0.10 s | vs ref_tri: R +0.005 % L1M -0.025 % L100M -0.036 % peak shift 0.106 % | vs ref_corner: R +0.035 % L1M -0.003 % L100M -0.013 % peak shift 0.106 %
+plate  adaptive Vp    535 passes 2 (S) 1 (O) total 0.18 s / 0.17 s | vs ref_tri: R +0.067 % L1M +0.055 % L100M +0.054 % peak shift 0.092 % | vs ref_corner: R +0.097 % L1M +0.077 % L100M +0.078 % peak shift 0.091 %
+plate  fine     Vp   2668 passes 7 (S) 2 (O) total 0.70 s / 0.21 s | vs ref_tri: R +0.289 % L1M +0.218 % L100M +0.224 % peak shift 0.087 % | vs ref_corner: R +0.319 % L1M +0.240 % L100M +0.248 % peak shift 0.086 %
+L      uniform  Vp    355 passes 0 (S) 0 (O) total 0.07 s / 0.11 s | vs ref_tri: R -2.254 % L1M -1.776 % L100M -1.847 % peak shift 0.361 % | vs ref_corner: R -2.272 % L1M -1.791 % L100M -1.862 % peak shift 0.374 %
+L      adaptive Vp    710 passes 3 (S) 2 (O) total 0.25 s / 0.23 s | vs ref_tri: R +0.040 % L1M +0.062 % L100M +0.066 % peak shift 0.096 % | vs ref_corner: R +0.021 % L1M +0.047 % L100M +0.050 % peak shift 0.109 %
+L      fine     Vp   1016 passes 4 (S) 4 (O) total 0.34 s / 0.35 s | vs ref_tri: R -0.025 % L1M -0.011 % L100M -0.012 % peak shift 0.025 % | vs ref_corner: R -0.044 % L1M -0.026 % L100M -0.027 % peak shift 0.038 %
+slot   uniform  Vp    448 passes 0 (S) 0 (O) total 0.12 s / 0.17 s | vs ref_tri: R -5.992 % L1M -4.602 % L100M -4.732 % peak shift 1.971 % | vs ref_corner: R -6.053 % L1M -4.648 % L100M -4.780 % peak shift 2.038 %
+slot   adaptive Vp    879 passes 4 (S) 4 (O) total 0.29 s / 0.32 s | vs ref_tri: R -0.557 % L1M -0.459 % L100M -0.474 % peak shift 0.216 % | vs ref_corner: R -0.621 % L1M -0.507 % L100M -0.523 % peak shift 0.283 %
+slot   fine     Vp   1842 passes 7 (S) 8 (O) total 0.48 s / 0.76 s | vs ref_tri: R -0.221 % L1M -0.196 % L100M -0.203 % peak shift 0.023 % | vs ref_corner: R -0.286 % L1M -0.245 % L100M -0.253 % peak shift 0.043 %
+neck   uniform  Vp    388 passes 0 (S) 0 (O) total 0.08 s / 0.11 s | vs ref_tri: R -6.035 % L1M -5.601 % L100M -5.965 % peak shift 3.048 % | vs ref_corner: R -6.770 % L1M -6.274 % L100M -6.687 % peak shift 3.524 %
+neck   adaptive Vp    940 passes 4 (S) 4 (O) total 0.28 s / 0.27 s | vs ref_tri: R -0.468 % L1M -0.431 % L100M -0.465 % peak shift 0.250 % | vs ref_corner: R -1.247 % L1M -1.140 % L100M -1.229 % peak shift 0.713 %
+neck   fine     Vp   2744 passes 8 (S) 8 (O) total 0.94 s / 0.89 s | vs ref_tri: R +0.670 % L1M +0.605 % L100M +0.653 % peak shift 0.407 % | vs ref_corner: R -0.118 % L1M -0.112 % L100M -0.120 % peak shift 0.054 %
+web14  uniform  Vp   2053 passes 0 (S) 0 (O) total 0.17 s / 0.21 s | vs ref_tri: R -5.125 % L1M -3.785 % L100M -3.864 % peak shift 0.603 % | vs ref_corner: R -5.130 % L1M -3.788 % L100M -3.867 % peak shift 0.595 %
+web14  adaptive Vp   5101 passes 4 (S) 2 (O) total 1.06 s / 0.55 s | vs ref_tri: R +0.043 % L1M +0.028 % L100M +0.030 % peak shift 0.123 % | vs ref_corner: R +0.037 % L1M +0.025 % L100M +0.026 % peak shift 0.115 %
+web14  fine     Vp   9366 passes 6 (S) 5 (O) total 2.12 s / 1.58 s | vs ref_tri: R +0.159 % L1M +0.112 % L100M +0.115 % peak shift 0.058 % | vs ref_corner: R +0.153 % L1M +0.109 % L100M +0.112 % peak shift 0.066 %
+web30  uniform  Vp   2293 passes 0 (S) 0 (O) total 0.18 s / 0.21 s | vs ref_tri: R -3.183 % L1M -2.410 % L100M -2.478 % peak shift 0.129 %
+web30  adaptive Vp   3786 passes 3 (S) 1 (O) total 0.87 s / 0.40 s | vs ref_tri: R -0.038 % L1M -0.030 % L100M -0.029 % peak shift 0.073 %
+web30  fine     Vp   8824 passes 6 (S) 2 (O) total 2.34 s / 0.56 s | vs ref_tri: R +0.121 % L1M +0.082 % L100M +0.085 % peak shift 0.052 %
+field  uniform  Vp    447 passes 0 (S) 0 (O) total 0.21 s / 0.34 s | vs ref_tri: R -5.502 % L1M -4.999 % L100M -5.376 % peak shift 3.403 % | vs ref_corner: R -6.095 % L1M -5.532 % L100M -5.942 % peak shift 3.801 %
+field  adaptive Vp    904 passes 4 (S) 4 (O) total 0.36 s / 0.49 s | vs ref_tri: R -0.725 % L1M -0.653 % L100M -0.694 % peak shift 0.388 % | vs ref_corner: R -1.348 % L1M -1.210 % L100M -1.288 % peak shift 0.775 %
+field  fine     Vp   1590 passes 7 (S) 8 (O) total 0.67 s / 0.95 s | vs ref_tri: R +0.320 % L1M +0.280 % L100M +0.300 % peak shift 0.290 % | vs ref_corner: R -0.309 % L1M -0.282 % L100M -0.301 % peak shift 0.094 %
+holes  uniform  Vp   2181 passes 0 (S) 0 (O) total 0.25 s / 0.23 s | vs ref_tri: R +11.843 % L1M +7.592 % L100M +7.747 % peak shift 0.128 % | vs ref_corner: R +12.062 % L1M +7.729 % L100M +7.887 % peak shift 0.141 %
+holes  adaptive Vp   5740 passes 4 (S) 2 (O) total 1.25 s / 0.76 s | vs ref_tri: R +1.038 % L1M +0.674 % L100M +0.687 % peak shift 0.067 % | vs ref_corner: R +1.236 % L1M +0.802 % L100M +0.818 % peak shift 0.080 %
+holes  fine     Vp  10276 passes 6 (S) 4 (O) total 2.52 s / 1.52 s | vs ref_tri: R +0.987 % L1M +0.641 % L100M +0.655 % peak shift 0.056 % | vs ref_corner: R +1.185 % L1M +0.769 % L100M +0.785 % peak shift 0.069 %
+complete

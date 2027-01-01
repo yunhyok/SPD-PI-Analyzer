@@ -1,0 +1,15 @@
+board      ports | self effectivity: median  P10  P90   min   max | transfer product/true: median  P10  P90 | est. rel. self error / true Frobenius error at probes: median P10 P90
+corner       3   |                     13.06  0.32  49.26   0.15   246.8 |                         25.64  0.22  79.11 |     39.83  1.19  81.03
+row3         4   |                     48.42  1.69 559.17   0.19  3657.4 |                         34.36  0.38  92.62 |     80.66  2.09 224.32
+lshape       2   |                     12.99  0.00  24.00   0.00    36.2 |                         11.90  0.00  18.93 |     18.21  0.00  40.45
+slotend      3   |                     20.09  0.56  62.30   0.15   294.7 |                         35.91  0.59 188.89 |     44.12  3.27 206.17
+neck2        3   |                     11.75  0.30  30.01   0.13   667.9 |                         11.87  0.33 125.34 |     16.93  1.30  31.35
+field2       7   |                     14.09  1.88  94.59   0.27  1468.8 |                         13.03  1.41  46.57 |     11.95  1.99  66.80
+staple       4   |                     13.72  2.50  35.08   0.78    87.2 |                          9.89  0.31  14.67 |     12.83  2.70  29.04
+twolayer     2   |                      9.73  0.15  39.61   0.09    67.1 |                          7.79  0.16  55.35 |     14.16  0.16  55.99
+gpair        3   |                     14.28  0.22 186.98   0.12  1705.4 |                         19.98  0.24 114.80 |     34.95  0.31 465.60
+lowz         3   |                     13.39  0.90  65.99   0.20   502.0 |                         18.01  0.61 153.82 |     22.53  2.72  56.56
+
+all boards, self effectivity     : n=1635 median 14.67 P10 0.73 P90 84.77 min 0.000 max 3657.4, P90/P10 = 116
+all boards, transfer product/true: n=4900 median 14.35 P10 0.66 P90 66.08 min 0.000 max 2088.1, P90/P10 = 99
+all boards, relative estimate / true Frobenius error at the probes: n=469 median 20.93 P10 1.30 P90 96.52 min 0.000 max 2456.1, P90/P10 = 74

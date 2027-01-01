@@ -1,0 +1,9 @@
+b_2rail_64port.spd ports 64 parts 120 models [('C100n', 40), ('C1u', 40), ('C10u', 40)]
+VDD1
+   Signal$L3: 619 locations, 619 positions, returns [('Signal$L2', 1295)], bridges 5
+   Signal$L4: 619 locations, 619 positions, returns [('Signal$L5', 1295)], bridges 5
+   bridges 24 taps 0 Counter({'tuple:part:pins': 12, 'tuple:cap:sheet': 10, 'tuple:cap': 2})
+VDD2
+   Signal$L3: 615 locations, 615 positions, returns [('Signal$L2', 1298)], bridges 5
+   Signal$L4: 615 locations, 615 positions, returns [('Signal$L5', 1298)], bridges 5
+   bridges 24 taps 0 Counter({'tuple:part:pins': 12, 'tuple:cap:sheet': 10, 'tuple:cap': 2})

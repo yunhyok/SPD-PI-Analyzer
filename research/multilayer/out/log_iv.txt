@@ -1,0 +1,20 @@
+iv: reference 91053 unknowns, 117 s
+    ['전원면 삼각형 4,150개 · 결합 평면 쌍 1개 · 회로 자유도 2,183 → 26', 'GND 삼각형 3,363개 · 자유도 1,819 → 22', '적응형 메시 · 목표 변화 2% · 전원면 세분화 2회 · 시작 삼각형 2,644개 · 마지막 변화 0.56% · GND 세분화 1회 · 시작 삼각형 2,684개 · 마지막 변화 0.02%']
+    ['공진 피크 1개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장']
+iv: v0.4.0 uniform                 |Zii| median   0.01 P90  11.19 max    70.7 % | Zij scaled median   0.00 P90   1.05 max    66.9 %
+      1e+05-1e+07 Hz                |Zii| median   0.00 P90   0.00 max     0.0 % | Zij scaled median   0.00 P90   0.00 max     0.0 %
+      1e+07-1e+08 Hz                |Zii| median   0.02 P90   0.12 max     0.2 % | Zij scaled median   0.00 P90   0.01 max     0.0 %
+      1e+08-1e+09 Hz                |Zii| median   2.83 P90  21.59 max    70.7 % | Zij scaled median   0.17 P90   1.05 max     4.4 %
+      1e+09-3e+09 Hz                |Zii| median   9.43 P90  21.26 max    34.4 % | Zij scaled median   3.00 P90  58.40 max    66.9 %
+iv: v0.4.0 adaptive                |Zii| median   0.00 P90   5.48 max    46.3 % | Zij scaled median   0.00 P90   0.95 max    70.9 %
+      1e+05-1e+07 Hz                |Zii| median   0.00 P90   0.00 max     0.0 % | Zij scaled median   0.00 P90   0.00 max     0.0 %
+      1e+07-1e+08 Hz                |Zii| median   0.01 P90   0.05 max     0.1 % | Zij scaled median   0.00 P90   0.01 max     0.0 %
+      1e+08-1e+09 Hz                |Zii| median   1.13 P90   8.53 max    22.2 % | Zij scaled median   0.24 P90   1.70 max     6.8 %
+      1e+09-3e+09 Hz                |Zii| median   6.01 P90  25.21 max    46.3 % | Zij scaled median   0.95 P90  55.32 max    70.9 %
+iv: v0.4.0 fine                    |Zii| median   0.00 P90   5.02 max    46.4 % | Zij scaled median   0.00 P90   1.06 max    68.3 %
+      1e+05-1e+07 Hz                |Zii| median   0.00 P90   0.00 max     0.0 % | Zij scaled median   0.00 P90   0.00 max     0.0 %
+      1e+07-1e+08 Hz                |Zii| median   0.01 P90   0.05 max     0.1 % | Zij scaled median   0.00 P90   0.01 max     0.0 %
+      1e+08-1e+09 Hz                |Zii| median   1.11 P90   8.37 max    22.1 % | Zij scaled median   0.27 P90   1.95 max     7.8 %
+      1e+09-3e+09 Hz                |Zii| median   4.88 P90  25.92 max    46.4 % | Zij scaled median   0.63 P90  50.73 max    68.3 %
+   Z11 at 2.900e+07 Hz: reference 0.17219-8.45115j | v0.4.0 adaptive 0.17238-8.45217j
+   Z11 at 3.214e+08 Hz: reference 0.02494-0.49665j | v0.4.0 adaptive 0.02465-0.50321j

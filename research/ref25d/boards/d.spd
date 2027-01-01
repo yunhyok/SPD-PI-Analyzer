@@ -1,0 +1,60 @@
+.Package $Board
+.Shape S0
+Box0a0::G+ 0mm 0mm 80mm 50mm
+.EndShape
+.Shape S1
+Box1a0::P+ 0mm 0mm 80mm 50mm
+.EndShape
+.Shape S2
+Box2a0::G+ 0mm 0mm 80mm 50mm
+.EndShape
+Signal$L0 Thickness = 18.0u Conductivity = 58000000.0 Shape = S0
+Medium$D1 Thickness = 0.1mm Permittivity = 4.0 LossTangent = 0.02
+Signal$L1 Thickness = 18.0u Conductivity = 58000000.0 Shape = S1
+Medium$D2 Thickness = 0.1mm Permittivity = 4.0 LossTangent = 0.02
+Signal$L2 Thickness = 18.0u Conductivity = 58000000.0 Shape = S2
+Node1::P X = 8mm Y = 12mm Layer = Signal$L1
+Node2::G X = 8mm Y = 12mm Layer = Signal$L2
+Node3::P X = 60mm Y = 38mm Layer = Signal$L1
+Node4::G X = 60mm Y = 38mm Layer = Signal$L2
+Node5::P X = 30mm Y = 20mm Layer = Signal$L1
+Node6::G X = 30mm Y = 20mm Layer = Signal$L2
+Node7::P X = 40mm Y = 30mm Layer = Signal$L1
+Node8::G X = 40mm Y = 30mm Layer = Signal$L0
+Node9::P X = 20mm Y = 40mm Layer = Signal$L1
+Node10::G X = 20mm Y = 40mm Layer = Signal$L0
+Node11::G X = 20mm Y = 40mm Layer = Signal$L2
+Node12::P X = 50mm Y = 10mm Layer = Signal$L1
+Node13::G X = 50mm Y = 10mm Layer = Signal$L0
+Node14::G X = 50mm Y = 10mm Layer = Signal$L2
+Node15::P X = 70mm Y = 25mm Layer = Signal$L1
+Node16::G X = 70mm Y = 25mm Layer = Signal$L0
+Node17::G X = 70mm Y = 25mm Layer = Signal$L2
+Node18::P X = 10mm Y = 30mm Layer = Signal$L1
+Node19::G X = 10mm Y = 30mm Layer = Signal$L0
+Node20::G X = 10mm Y = 30mm Layer = Signal$L2
+Node21::P X = 45mm Y = 45mm Layer = Signal$L1
+Node22::G X = 45mm Y = 45mm Layer = Signal$L0
+Node23::G X = 45mm Y = 45mm Layer = Signal$L2
+Node24::P X = 25mm Y = 8mm Layer = Signal$L1
+Node25::G X = 25mm Y = 8mm Layer = Signal$L0
+Node26::G X = 25mm Y = 8mm Layer = Signal$L2
+.Port
+P1 PositiveTerminal Node1 NegativeTerminal Node2
+P2 PositiveTerminal Node3 NegativeTerminal Node4
+P3 PositiveTerminal Node5 NegativeTerminal Node6
+P4 PositiveTerminal Node7 NegativeTerminal Node8
+S0U PositiveTerminal Node9 NegativeTerminal Node10
+S0L PositiveTerminal Node9 NegativeTerminal Node11
+S1U PositiveTerminal Node12 NegativeTerminal Node13
+S1L PositiveTerminal Node12 NegativeTerminal Node14
+S2U PositiveTerminal Node15 NegativeTerminal Node16
+S2L PositiveTerminal Node15 NegativeTerminal Node17
+S3U PositiveTerminal Node18 NegativeTerminal Node19
+S3L PositiveTerminal Node18 NegativeTerminal Node20
+S4U PositiveTerminal Node21 NegativeTerminal Node22
+S4L PositiveTerminal Node21 NegativeTerminal Node23
+S5U PositiveTerminal Node24 NegativeTerminal Node25
+S5L PositiveTerminal Node24 NegativeTerminal Node26
+.EndPort
+.EndPackage

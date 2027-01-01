@@ -1,0 +1,40 @@
+plain run, mass 1.0: cpu 2.79 s, wall 2.82 s, stamps 0.22 s, branches metal 84411 cap 14311
+plain run, mass 0.5: cpu 3.98 s, wall 4.07 s, stamps 0.52 s, branches metal 84411 cap 98719
+plain run, mass 1.0: cpu 2.37 s, wall 2.42 s, stamps 0.21 s, branches metal 84411 cap 14311
+plain run, mass 0.5: cpu 4.14 s, wall 4.92 s, stamps 0.92 s, branches metal 84411 cap 98719
+
+== mass 1.0: functions by own time
+      1.28 s own    1.28 s cumulative      30 calls  ~:0 <built-in method scipy.sparse.linalg._dsolve._superlu.gstrf>
+      0.47 s own    0.61 s cumulative       2 calls  mesh.py:32 triangulate
+      0.33 s own    0.33 s cumulative      20 calls  _linalg.py:374 solve
+      0.33 s own    0.39 s cumulative      28 calls  reduce.py:278 product
+      0.20 s own    0.20 s cumulative      65 calls  ~:0 <method 'solve' of 'SuperLU' objects>
+      0.14 s own    3.47 s cumulative    3037 calls  ~:0 <method 'acquire' of '_thread.lock' objects>
+      0.11 s own    0.22 s cumulative       2 calls  reduce.py:92 _index
+      0.10 s own    0.10 s cumulative      33 calls  ~:0 <built-in method scipy.sparse._sparsetools.csr_matmat>
+      0.09 s own    0.11 s cumulative     314 calls  _linalg.py:976 qr
+      0.08 s own    0.08 s cumulative      42 calls  ~:0 <built-in method scipy.sparse._sparsetools.coo_tocsr>
+      0.08 s own    0.08 s cumulative    2482 calls  ~:0 <built-in method numpy.asarray>
+      0.08 s own    0.33 s cumulative       4 calls  reduce.py:356 solve
+      0.07 s own    0.02 s cumulative      73 calls  ~:0 <method 'get' of '_queue.SimpleQueue' objects>
+      0.06 s own    0.07 s cumulative       2 calls  reference.py:255 rows
+
+== mass 0.5: functions by own time
+      2.18 s own    2.18 s cumulative      30 calls  ~:0 <built-in method scipy.sparse.linalg._dsolve._superlu.gstrf>
+      0.68 s own    0.85 s cumulative      52 calls  reduce.py:278 product
+      0.35 s own    0.47 s cumulative       2 calls  mesh.py:32 triangulate
+      0.32 s own    0.32 s cumulative      65 calls  ~:0 <method 'solve' of 'SuperLU' objects>
+      0.30 s own    0.30 s cumulative      25 calls  _linalg.py:374 solve
+      0.23 s own    0.23 s cumulative      33 calls  ~:0 <built-in method scipy.sparse._sparsetools.csr_matmat>
+      0.16 s own    0.16 s cumulative    2660 calls  ~:0 <built-in method numpy.asarray>
+      0.13 s own    0.13 s cumulative      42 calls  ~:0 <built-in method scipy.sparse._sparsetools.coo_tocsr>
+      0.12 s own    5.74 s cumulative    3403 calls  ~:0 <method 'acquire' of '_thread.lock' objects>
+      0.12 s own    0.13 s cumulative     314 calls  _linalg.py:976 qr
+      0.11 s own    0.11 s cumulative      57 calls  ~:0 <built-in method scipy.sparse._sparsetools.csr_matvecs>
+      0.11 s own    0.32 s cumulative       2 calls  reduce.py:92 _index
+      0.10 s own    0.12 s cumulative      25 calls  _compressed.py:263 _multiply_2d_with_broadcasting
+      0.08 s own    0.08 s cumulative       5 calls  ground.py:41 indices
+
+real	0m25.404s
+user	0m20.312s
+sys	0m0.695s

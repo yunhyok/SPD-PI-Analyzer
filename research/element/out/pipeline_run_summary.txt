@@ -1,0 +1,5 @@
+saved pipeline runs: 181; with a blended mass: 135 (plain 109, pattern 26)
+smallest/largest eigenvalue of the reduced stamps: -6.7e-16 .. 9.5e-20
+smallest eigenvalue of Re Z [ohm]: 7.059e-03 .. 7.655e-03
+most negative cap branches in one run: 522024; most unknowns: 87607
+pattern: 26 runs, stamps -5.3e-16 .. -4.2e-20, Re Z 7.075e-03 .. 7.655e-03

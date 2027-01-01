@@ -1,0 +1,22 @@
+pair d=2.5             h= 20a lands  2 lambda_min(dZ) +0.050 v +0.000 rho -0.00 ok  lambda_min(P) +0.0499  Cholesky of K' -
+pair d=2.5             h=  5a lands  2 lambda_min(dZ) -0.085 v -0.086 rho  0.50 ok  lambda_min(P) +0.0010  Cholesky of K' yes
+pair d=2.5             h=  2a lands  2 lambda_min(dZ) -0.160 v -0.161 rho  0.76 ok  lambda_min(P) +0.0010  Cholesky of K' -
+pair d=5               h= 20a lands  2 lambda_min(dZ) +0.147 v +0.000 rho -0.00 ok  lambda_min(P) +0.1475  Cholesky of K' -
+pair d=5               h=  5a lands  2 lambda_min(dZ) -0.036 v -0.037 rho  0.18 ok  lambda_min(P) +0.0010  Cholesky of K' yes
+pair d=5               h=  2a lands  2 lambda_min(dZ) -0.175 v -0.176 rho  0.74 ok  lambda_min(P) +0.0010  Cholesky of K' -
+corner g=1.5           h= 20a lands  1 lambda_min(dZ) +0.290 v +0.000 rho -0.00 ok  lambda_min(P) +0.2899  Cholesky of K' -
+corner g=1.5           h=  5a lands  1 lambda_min(dZ) -0.093 v -0.094 rho  0.55 ok  lambda_min(P) +0.0010  Cholesky of K' yes
+corner g=1.5           h=  2a lands  1 lambda_min(dZ) -0.244 v -0.245 rho  0.90 ok  lambda_min(P) +0.0010  Cholesky of K' -
+array 5x5 p/a=3.2      h= 20a lands 25 lambda_min(dZ) -0.321 v -0.322 rho  4.68 NOT DEFINITE  lambda_min(P) +0.0010  Cholesky of K' -
+array 5x5 p/a=3.2      h=  5a lands 25 lambda_min(dZ) -0.628 v -0.629 rho  4.41 NOT DEFINITE  lambda_min(P) +0.0010  Cholesky of K' -
+array 5x5 p/a=3.2      h=  2a lands 25 lambda_min(dZ) -0.729 v -0.730 rho  4.19 NOT DEFINITE  lambda_min(P) +0.0010  Cholesky of K' -
+array 5x5 p/a=4        h= 20a lands 25 lambda_min(dZ) -0.205 v -0.206 rho  2.45 NOT DEFINITE  lambda_min(P) +0.0010  Cholesky of K' -
+array 5x5 p/a=4        h=  5a lands 25 lambda_min(dZ) -0.442 v -0.443 rho  3.30 NOT DEFINITE  lambda_min(P) +0.0010  Cholesky of K' -
+array 5x5 p/a=4        h=  2a lands 25 lambda_min(dZ) -0.542 v -0.543 rho  2.49 NOT DEFINITE  lambda_min(P) +0.0010  Cholesky of K' -
+array 5x5 p/a=10       h= 20a lands 25 lambda_min(dZ) +0.047 v +0.000 rho -0.00 ok  lambda_min(P) +0.0465  Cholesky of K' -
+array 5x5 p/a=10       h=  5a lands 25 lambda_min(dZ) -0.112 v -0.113 rho  0.54 ok  lambda_min(P) +0.0010  Cholesky of K' yes
+array 5x5 p/a=10       h=  2a lands 25 lambda_min(dZ) -0.210 v -0.211 rho  0.88 ok  lambda_min(P) +0.0010  Cholesky of K' -
+
+real	0m11.911s
+user	0m7.373s
+sys	0m0.530s

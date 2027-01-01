@@ -1,0 +1,17 @@
+default.spd ports 32 parts 120 models [('C100n', 40), ('C1u', 40), ('C10u', 40)]
+VDD4
+   Signal$L3: 318 locations, 318 positions, returns [('Signal$L2', 642)], bridges 5
+   Signal$L4: 318 locations, 318 positions, returns [('Signal$L5', 642)], bridges 5
+   bridges 24 taps 0 Counter({'tuple:part:pins': 12, 'tuple:cap:sheet': 10, 'tuple:cap': 2})
+VDD3
+   Signal$L3: 311 locations, 311 positions, returns [('Signal$L2', 642)], bridges 5
+   Signal$L4: 311 locations, 311 positions, returns [('Signal$L5', 642)], bridges 5
+   bridges 24 taps 0 Counter({'tuple:part:pins': 12, 'tuple:cap:sheet': 10, 'tuple:cap': 2})
+VDD1
+   Signal$L3: 310 locations, 310 positions, returns [('Signal$L2', 641)], bridges 5
+   Signal$L4: 310 locations, 310 positions, returns [('Signal$L5', 641)], bridges 5
+   bridges 24 taps 0 Counter({'tuple:part:pins': 12, 'tuple:cap:sheet': 10, 'tuple:cap': 2})
+VDD2
+   Signal$L3: 303 locations, 303 positions, returns [('Signal$L2', 641)], bridges 5
+   Signal$L4: 303 locations, 303 positions, returns [('Signal$L5', 641)], bridges 5
+   bridges 24 taps 0 Counter({'tuple:part:pins': 12, 'tuple:cap:sheet': 10, 'tuple:cap': 2})

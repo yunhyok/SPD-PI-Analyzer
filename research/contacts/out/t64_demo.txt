@@ -1,0 +1,13 @@
+examples/demo.spd: 3 ports; differences in % of 'b2 n=8 fine'
+  a adaptive             R: median  -0.00 max |.|  0.03   L: median  -0.00 max |.|  0.03   cells 1642+1450 passes 1+1 0.9 s
+      R % per port -0.03 +0.01 -0.00
+  a fine                 R: median  -0.00 max |.|  0.02   L: median  -0.00 max |.|  0.02   cells 1882+1450 passes 2+1 1.0 s
+      R % per port -0.01 +0.02 -0.00
+  b2 n=8 fine            R: median  +0.00 max |.|  0.00   L: median  +0.00 max |.|  0.00   cells 2052+1604 passes 2+1 1.0 s
+      R % per port +0.00 +0.00 +0.00
+  resolved lands 0.5     R: median  -0.05 max |.|  0.08   L: median  -0.07 max |.|  0.11   cells 23724+28738 passes 0+0 7.5 s
+      R % per port -0.08 -0.05 -0.05
+
+real	0m11.791s
+user	0m4.815s
+sys	0m0.244s

@@ -1,0 +1,6 @@
+2 sheets, 100 x 75 cells           unknowns    7676  nnz(A)    38026  nnz(L+U)    275552  fill/unknown   35.9  factor   0.03 s  factors       4 MiB  peak RSS     78 MiB
+4 sheets, 100 x 75 cells           unknowns   23028  nnz(A)   342234  nnz(L+U)   2434394  fill/unknown  105.7  factor   0.34 s  factors      37 MiB  peak RSS    171 MiB
+8 sheets, 100 x 75 cells           unknowns   53732  nnz(A)  1863274  nnz(L+U)  13182262  fill/unknown  245.3  factor   1.86 s  factors     201 MiB  peak RSS    628 MiB
+12 sheets, 100 x 75 cells          unknowns   84436  nnz(A)  4601146  nnz(L+U)  32499480  fill/unknown  384.9  factor   5.72 s  factors     496 MiB  peak RSS   1529 MiB
+12 sheets, 100 x 75 cells          unknowns   84436  nnz(A)  4601146  nnz(L+U)  32499480  fill/unknown  384.9  factor   6.94 s  factors     496 MiB  peak RSS   1369 MiB
+6 sheets, 200 x 150 cells          unknowns  151755  nnz(A)  3776275  nnz(L+U)  34937877  fill/unknown  230.2  factor   5.23 s  factors     533 MiB  peak RSS   1537 MiB

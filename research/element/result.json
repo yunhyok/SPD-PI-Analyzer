@@ -1,0 +1,579 @@
+{
+ "track": "element",
+ "summary": "Research only; nothing under <repo> was edited by this track (the working-tree changes there, .gitattributes, pyproject.toml, docs/method-research.md and research/, are the coordinator's; its research/element copy was taken at 15:00:58 UTC and is older than the final report, experiment H, the 0.55 gap runs and the timings).\n\nWhat was found, all numbers from runs of this session:\n1. The present discretisation (P1 cotangent stiffness, row-sum lumped mass, square grid cut by Delaunay) puts every plane resonance too low: worst of 40 modes -0.139 % at lambda/36, -0.45 % at lambda/20, -1.26 % at lambda/12, -2.86 % at lambda/8 against analytic frequencies (second order). In |Z| it shows as about Q times the shift on resonance flanks.\n2. lambda/36 is only used while bbox area [mm2] x f_top [GHz]^2 x er <= 2.08e6. Above that the 30,000-point cap coarsens the grid: 100x100 mm at 10 GHz runs at lambda/26, 200x150 mm at 10 GHz at lambda/15, 250x180 mm at 10 GHz at lambda/12.2 (meshed: 30,695 nodes, lambda/12.3), 420x300 mm at 6 GHz at lambda/12.2.\n3. Blending the lumped with the consistent P1 mass removes about three quarters of the error (0.139 -> 0.034 % at lambda/36, 1.26 -> 0.28 % at lambda/12; standalone |Z| P90 1.21 -> 0.30 % self and 3.50 -> 0.92 % transfer, against the analytic series). In its plain form it costs +24 to +111 % CPU in back-to-back pipeline runs, because the long edges of the right triangles get matrix entries.\n4. New in this track: the same blend laid on the stiffness pattern (coupling of each triangle shared between its edges by clipped cotangent weight). Same accuracy (0.032 to 0.034 % at lambda/36; |Z| P90 0.31 to 0.33 % and 0.95 to 0.99 %), no added matrix entries on the repository lattice, positive semidefinite element by element for a lumped share of at least 1/3 (proved, and checked on 200,000 random triangles), +4 to +11 % CPU. Suggested share 0.4 (equals plain 0.55 on the lattice). It is this track's own construction; whether it is already published could not be established (related papers seen at abstract level only).\n5. Both blends share the same null results: no gain on the L-shaped board with the fixed mesh (self P90 3.91 -> 3.98 to 4.05 %, transfer P90 6.08 -> 6.6 to 7.0 %), one more adaptive pass on the low-loss cavity, and no change of the model-limited difference between pipeline and plane-pair series (transfer P90 about 21 %, max about 45 %, same at lambda/36 and lambda/90).\n6. Consistent mass: worse than lumped. Equilateral lattice: no gain with lumped mass, best on a rectangle with 50/50 mass but worse on the L-board. Modified quadrature: the same matrix as the blend. Stiffness-proportional correction with a fixed factor: indefinite on a jittered mesh. P2: about 100 times more accurate per unknown for waves but needs its own contact rule and a rewrite of the mesh layer; mass-lumped seven-node P2 looked 3.3 to 8.1 times better than consistent P2 in an eigenvalue test only.\n7. Even blended, an electrically large plane at the cap keeps a transfer P90 of 23 to 33 % (FR4, lambda/12): the cap warning must stay.\n\n",
+ "report": "research/element/REPORT.md",
+ "current_method": [
+  {
+   "aspect": "Stiffness",
+   "code": "pi_analyzer/mesh.py:347-354",
+   "assessment": "P1 cotangent weights times hole fraction. Exact for P1, no quadrature can change it. On the square lattice the long edges carry zero stiffness, so K is the 5-point stencil (5 entries per row). Not the source of the wave error; no change proposed."
+  },
+  {
+   "aspect": "Mass (plane capacitance)",
+   "code": "pi_analyzer/mesh.py:345-346 (lumped mass), 407-411 (one ('cap', loss) branch per node to the reference node)",
+   "assessment": "Row-sum lumped mass. Natural for static and low-frequency solves (M-matrix, one branch per node), but it is the largest wave error of the P1 mesh and has a fixed sign: resonances too low by -(c^4+s^4)(kh)^2/24 on the ideal lattice, times 1.10 on the repository mesh because Delaunay picks the diagonals and the lumped masses differ from node to node. Measured worst of 40 modes: -0.139 % (lambda/36), -0.453 % (lambda/20), -1.263 % (lambda/12), -2.861 % (lambda/8). Standalone |Z| error against the analytic series at lambda/36, FR4: self median/P90/max 0.25/1.21/2.83 %, transfer 0.46/3.50/16.52 %; low loss (Q about 150): 0.74/8.51/32.75 % and 1.45/14.13/56.66 %."
+  },
+  {
+   "aspect": "Grid pitch asked",
+   "code": "pi_analyzer/mesh.py:291-293 (spacing), 319 (pitch per sheet)",
+   "assessment": "min(2 mm, lambda/36) at the top frequency, then max(10 um, min(size, sqrt(area/270))) with contacts. lambda/36 is adequate for FR4 loss on small boards (flank error about 5 % worst point at Q 35), not for low loss (about 21 % worst point at Q 150) unless the mass is corrected."
+  },
+  {
+   "aspect": "30,000-point cap and its warning",
+   "code": "pi_analyzer/mesh.py:28 (h = max(pitch, sqrt(bbox area/30000), longest side/30000)), 322-325 (warning)",
+   "assessment": "Binds when bbox area [mm2] x f [GHz]^2 x er > 2.08e6 (er 4: 72x72 mm at 10 GHz, 144x144 mm at 5 GHz) and always above 120,000 mm2. Examples (er 4): 60x40 mm 10 GHz lambda/36 (shift -0.140 %); 100x100 mm 10 GHz lambda/26.0 (-0.268 %); 165x104 mm 10 GHz lambda/19.8 (-0.461 %); 200x150 mm 10 GHz lambda/15.0 (-0.805 %); 250x180 mm 10 GHz lambda/12.2 (-1.21 %); 300x200 mm 10 GHz lambda/10.6 (-1.61 %); 420x300 mm 6 GHz lambda/12.2 (-1.22 %), 10 GHz lambda/7.3 (-3.38 %). At the cap the lumped mass gives, standalone against the analytic series over 0.5 to 1.0 f_top, self P90 3.4 to 4.6 % and transfer P90 58 to 72 % (FR4), 25.9 % and 156 % with low loss. The warning is justified and must stay."
+  },
+  {
+   "aspect": "Start lattice",
+   "code": "pi_analyzer/mesh.py:21 (triangulate), 32 (cell-centred square grid, then Delaunay)",
+   "assessment": "Diagonal direction is not controlled, which adds an extra -(kh)^2/240 to the lumped error (factor 1.10). An equilateral lattice with the lumped mass is no better in |Z| (self P90 1.22 against 1.21 %) and was worse on the L-shaped board. Keep the square lattice."
+  },
+  {
+   "aspect": "Standing waves and bridges for the GND coupling",
+   "code": "pi_analyzer/mesh.py:413 (_modes call), 414-425 (bridges); pi_analyzer/fields.py:40-67, count at fields.py:44 = min(n-1, 5, 1+int(5*extent/lambda))",
+   "assessment": "Computed with the lumped mass. Using the blended mass there too changed no reported figure in the third digit, so it can stay lumped. Outside this track's scope but larger than every discretisation effect studied: with 5 standing waves the pipeline's transfer impedance differs from the plane-pair series by P90 about 21 % and max about 45 % up to 10 GHz on the cavity board, the same at lambda/36 and lambda/90 and for every mass (10.2 % and 7.2 % P90 with 20 and 60 waves). docs/adaptive-mesh.md section 09 already documents this limitation."
+  },
+  {
+   "aspect": "Contact rule",
+   "code": "pi_analyzer/mesh.py:120 (wells)",
+   "assessment": "Works as intended for isolated lands (loop squares within 0.04 % from 2 mm to 0.25 mm pitch) and is the limit for lands five radii apart at coarse pitch (+16.6 % at 2 mm). The element order does not help there: P2 with an equivalent rule gives +11.9 %. No change proposed by this track."
+  },
+  {
+   "aspect": "Adaptive loop criterion",
+   "code": "pi_analyzer/adapt.py:9 (MODES), 90-99 (settled); pi_analyzer/reduce.py:58 (PROBES), 480-499; pi_analyzer/api.py:124 (default 'adaptive')",
+   "assessment": "Local refinement near contacts does not reduce the dispersion error of the rest of the plane, so the loop's 'last change' underestimates it: cavity x1 reports 0.42 % while the run is 0.75 % (self P90) and 2.83 % (transfer P90) from the fine run; on the low-loss cavity it settles at 0.51 % while the run is 4.77 % and 13.79 % off. With a blended mass the first-pass change there is 1.28 to 1.52 % and a second pass follows (cause not analysed)."
+  },
+  {
+   "aspect": "Checks that cannot see a mass change",
+   "code": "pi_analyzer/solver.py:281 (Z symmetrised); pi_analyzer/reduce.py:101-103 ('cap' groups left out of the connectivity check); tests/test_mesh.py:208; tests/test_real_boards.py:56",
+   "assessment": "Reciprocity of pipeline output is always exactly 0 and proves nothing. Node-to-node 'cap' branches are harmless for the connectivity check. If a blend is adopted, tests/test_mesh.py:208 must count reference branches only (they still sum to 4.000000e-11 F), and tests/test_real_boards.py:56 compares the code under test with the repository tree, so it reads 0.01 % / 0.04 to 0.05 % / 0.06 % until both sides use the same code."
+  }
+ ],
+ "candidates": [
+  {
+   "id": "pattern-blend",
+   "name": "P1 mass blend laid on the stiffness pattern (cotangent-weighted), lumped share 0.4",
+   "description": "Keep the lumped node capacitors and add, per triangle, the same total negative coupling as a mass blend, 3(1-a)A/12, but share it between the three edges in proportion to their cotangent weights with negative ones counted as zero: M_T = A I/3 - (1-a)(A/12) sum_e w_e G_e, w_e = 3 max(cot_e,0)/sum max(cot,0). A right isosceles triangle gets nothing on its long edge, so the matrix keeps the pattern of the stiffness; an equilateral triangle gets the plain blend. For a triangle without an obtuse angle it equals M_lumped - (1-a)(A/(2 sum cot)) K_T. Own derivation (REPORT.md section 4.8): positive semidefinite element by element for a >= 1/3; on the repository lattice the frequency correction is +(1-a)(kh)^2/16, so share 0.433 centres the error band and 0.4 equals plain share 0.55. In the network: negative 'cap' branches along mesh edges that already carry a 'metal' branch.",
+   "references": [
+    {
+     "citation": "A mass-redistributed finite element method (MR-FEM) for acoustic problems using triangular mesh, J. Comput. Phys. 323, 149-170, 2016, DOI 10.1016/j.jcp.2016.07.025 (authors as the search result lists them: E. Li, G.-R. Liu, A. G. Cheng, Z. He, G. Y. Li; order not checked)",
+     "where_opened": "WebSearch result summary in this session; publisher page not opened (hosts unreachable)",
+     "level": "abstract or bibliographic record only",
+     "supports": "Prior art of the general idea: redistributing the mass of linear triangles to balance stiffness and mass reduces dispersion. How it redistributes was not read, so it is not known whether it is the same construction."
+    },
+    {
+     "citation": "I. Harari, C. L. Nogueira, Reducing dispersion of linear triangular elements for the Helmholtz equation, 2002 (journal and pages not verified)",
+     "where_opened": "WebSearch result summary in this session; www.bohrium.com could not be reached",
+     "level": "abstract or bibliographic record only",
+     "supports": "Prior art: method parameters that remove dispersion of linear triangles on a hexagonal patch. Nothing quoted."
+    },
+    {
+     "citation": "J.-L. Guermond, R. Pasquetti, CMAME 2013 (title not verified)",
+     "where_opened": "WebSearch result summary in this session; people.tamu.edu could not be reached",
+     "level": "abstract or bibliographic record only",
+     "supports": "Prior art: an anti-dispersion correction built on the lumped mass matrix (first term of a series), for transport problems. Nothing quoted."
+    },
+    {
+     "citation": "K. J. Marfurt, Accuracy of finite-difference and finite-element modeling of the scalar and elastic wave equations, Geophysics 49(5), 533-549, 1984, DOI 10.1190/1.1441689",
+     "where_opened": "WebSearch result summary earlier in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "A weighted average of consistent and lumped mass is more accurate than either. The cotangent-weighted form itself is this track's derivation, not taken from any source."
+    }
+   ],
+   "difference_from_current": "pi_analyzer/mesh.py:407-411 adds one 'cap' branch per node to the reference node. The candidate adds, after it, negative 'cap' branches between the two nodes of every mesh edge with a positive cotangent weight (about four lines of numpy in the private copy, switch MODAL='pattern'). Capacitance to the reference node, unknowns, stiffness, contact rule, standing waves and bridges are unchanged.",
+   "evidence": [
+    {
+     "measured": "Largest resonance error of 40 modes of a 60x40 mm plane pair on five mesh types at lambda/36 and lambda/12",
+     "numbers": "lambda/36 repository lattice: lumped 0.1392 %, plain blend 0.55 0.0342 %, pattern 0.433 0.0323 %, pattern 0.4 0.0337 %. Jitter +-0.3 pitch: 0.1363 / 0.0136 / 0.0129 / 0.0160. Rings at contacts: 0.1391 / 0.0342 / 0.0322 / 0.0337. Halved-pitch patches: 0.1365 / 0.0325 / 0.0316 / 0.0319. lambda/12 lattice: 1.2653 / 0.2833 / 0.3344 / 0.2794; jitter 1.2760 / 0.1848 / 0.1985 / 0.1347. Matrix entries on the lattice 72,012 (lumped and pattern) against 99,182 (plain). Smallest eigenvalue of D^-1/2 M D^-1/2 at 0.433: 0.382 to 0.452. Factor plus solves, best of five: 58.6 ms lumped, 100.8 ms plain, 58.2 to 60.0 ms pattern.",
+     "reference_used": "Analytic resonance frequencies of the rectangular plane pair (independent of any mesh)",
+     "script": "research/element/expH.py 1 36 12",
+     "output": "research/element/out/expH_part1.txt"
+    },
+    {
+     "measured": "|Z| error of self and transfer impedance, three ring ports, repository triangulate and wells contact rule, linear 1-10 GHz (median / P90 / max)",
+     "numbers": "FR4 lambda/36: lumped 0.25/1.21/2.83 ; 0.46/3.50/16.52; pattern 0.4 0.05/0.31/1.20 ; 0.11/0.95/6.15; pattern 0.433 0.06/0.33/1.02 ; 0.10/0.99/5.43. FR4 lambda/20: lumped 0.95/3.85/8.00 ; 1.63/11.24/56.07; pattern 0.4 0.21/0.87/5.28 ; 0.37/3.69/18.50. FR4 lambda/12: lumped 2.50/10.22/21.87 ; 4.67/30.42/173.0; pattern 0.4 0.28/2.28/12.61 ; 1.10/9.02/51.33. Low loss lambda/36: lumped 0.74/8.51/32.75 ; 1.45/14.13/56.66; pattern 0.4 0.09/1.22/10.92 ; 0.26/3.28/23.92. Low loss lambda/12: lumped 7.12/55.39/178.0 ; 12.00/94.13/1254; pattern 0.4 0.73/10.12/149.4 ; 2.48/36.85/122.5. Reciprocity 1.5e-15 to 2.9e-14; smallest eigenvalue of Re Z 4.683e-3 to 4.686e-3 ohm.",
+     "reference_used": "Analytic ring-port series of the plane pair (analytic.py; self-check 3e-15 and 1e-9 to 1e-13)",
+     "script": "research/element/expH.py 2 N LOSS ALPHA",
+     "output": "research/element/out/expH_part2.txt"
+    },
+    {
+     "measured": "Large plates at the 30,000-point cap, |Z| error over 0.5 to 1.0 f_top (self ; transfer, median / P90 / max)",
+     "numbers": "250x180 mm 10 GHz FR4 (lambda/12.3): lumped 1.55/4.61/6.26 ; 11.10/71.61/1361; pattern 0.4 0.68/2.05/2.73 ; 4.26/27.69/254; pattern 0.433 0.73/2.02/2.87 ; 4.13/25.90/299. 420x300 mm 6 GHz: lumped 1.41/3.43/4.43 ; 9.29/58.40/385; pattern 0.4 0.66/1.48/2.00 ; 4.25/31.22/140. 200x150 mm 6 GHz (lambda/25.1): lumped 0.65/1.54/2.11 ; 2.21/13.51/52.2; pattern 0.4 0.15/0.40/0.73 ; 0.68/4.52/68.9 (transfer maximum not improved). 250x180 mm 10 GHz low loss: lumped 10.02/25.94/35.66 ; 35.74/156.1/2255; pattern 0.4 2.30/10.09/22.24 ; 12.15/55.90/1740.",
+     "reference_used": "Analytic ring-port series of the plane pair",
+     "script": "PATTERN=0.4,0.433 research/element/expE.py A_MM B_MM FTOP_GHZ [LOSS]",
+     "output": "research/element/out/expE_250x180_10GHz_pattern.txt, expE_420x300_6GHz_pattern.txt, expE_200x150_6GHz_pattern.txt, expE_250x180_10GHz_low_pattern.txt (lumped rows: expE_*.txt without suffix)"
+    },
+    {
+     "measured": "Pipeline (private copy of pi_analyzer with the switch), cavity board: shift of the |Z21| peaks above 2 GHz, and transfer error, against the analytic series",
+     "numbers": "Peak shift mean / worst: fixed x1 lumped -0.043 / -0.110 %, pattern 0.433 -0.001 / -0.047 %, pattern 0.4 +0.001 / -0.044 %; x1.8 lumped -0.149 / -0.318 %, pattern 0.433 -0.004 / -0.147 %; x3 (lambda/12) lumped -0.411 / -0.850 %, pattern 0.433 -0.020 / -0.350 %. Transfer error 1-10 GHz median/P90/max: lumped 0.83/21.47/44.02, pattern 0.433 0.67/20.89/44.95: only the median moves, P90 and maximum are set by the model (5 standing waves).",
+     "reference_used": "Analytic ring-port series of the plane pair (transfer term only; the pipeline's self term holds an extra series term of about 52 pH)",
+     "script": "research/element/expB.py run BOARD PITCH MASS pattern ...; expB.py table cavity; queue9.sh",
+     "output": "research/element/out/expB_runs_pattern.txt, out/expB_cavity_table.txt, out/tables_pipeline.md"
+    },
+    {
+     "measured": "Pipeline, four boards, |Z| error 1-10 GHz against a much finer run of the same pipeline (self ; transfer, median / P90 / max)",
+     "numbers": "cavity fixed x1: lumped 0.20/0.73/1.69 ; 0.50/3.56/11.87, pattern 0.4 0.10/0.21/0.67 ; 0.11/0.83/5.83. cavity adaptive x1 (default mode): 0.23/0.75/1.48 ; 0.40/2.83/10.16 -> 0.17/0.34/0.56 ; 0.09/0.65/3.47. cavity fixed x3: 1.54/5.04/14.79 ; 3.95/30.69/111.0 -> 0.19/1.29/6.95 ; 1.07/11.58/50.09. low-loss cavity fixed x1: 0.58/5.10/24.65 ; 1.37/15.89/39.45 -> 0.10/0.67/7.76 ; 0.21/3.11/8.05; adaptive x1: 0.60/4.77/23.21 ; 1.23/13.79/33.57 -> 0.28/0.46/2.65 ; 0.10/0.61/7.69. L-board adaptive x1: 0.11/0.51/2.76 ; 0.26/1.46/5.30 -> 0.07/0.24/1.08 ; 0.12/0.93/2.68. L-board with capacitors adaptive x1: 0.20/1.25/5.38 ; 0.51/2.43/6.03 -> 0.11/0.97/5.56 ; 0.32/1.91/3.79. NULL: L-board fixed x1 0.26/3.91/19.39 ; 1.13/6.08/13.44 -> 0.19/4.00/19.66 ; 0.98/6.59/13.65; with capacitors fixed x1 0.25/4.28/18.88 ; 0.98/5.64/12.63 -> 0.19/4.51/19.20 ; 0.93/6.33/12.96.",
+     "reference_used": "Same-model fine run (cavity x0.4, 87,607 unknowns; L-boards x0.2, 60,677 unknowns; 50/50 mass). It shares model and code with the runs, so it measures discretisation error only. Reference uncertainty (fine lumped against fine blended): cavity 0.02/0.11/0.38 ; 0.10/0.61/2.05, L-board 0.00/0.03/0.23 ; 0.02/0.13/0.37.",
+     "script": "research/element/expB.py, report_tables.py (env MODAL=pattern)",
+     "output": "research/element/out/tables_pipeline.md, out/expB_runs_pattern.txt"
+    },
+    {
+     "measured": "Cost: CPU seconds of the whole pipeline analysis, back to back, smallest of 2 or 3 repetitions",
+     "numbers": "cavity x1 fixed (14,314 unknowns): lumped 3.3 s, plain blend 0.55 4.5 s (+36 %), pattern 3.6 s (+9 %). cavity x0.4 (87,607 unknowns): 26.1 / 55.1 (+111 %) / 28.9 s (+11 %). L-board x0.2 (60,677): 14.5 / 21.3 (+47 %) / 15.1 s (+4 %). L-board adaptive x1 (6,600): 2.1 / 2.6 (+24 %) / 2.3 s (+10 %). 'cap' branches on cavity x1: 14,311 / 98,719 / 71,550. Repetitions scatter by up to 35 % on the shared machine.",
+     "reference_used": "The repository's lumped mass in the same private copy (which reproduces the repository to 2.1e-12 at default switches)",
+     "script": "research/element/queue10.sh",
+     "output": "research/element/out/timing_summary.txt, out/expB_runs_timing.txt"
+    },
+    {
+     "measured": "Safety: definiteness, passivity, repository tests",
+     "numbers": "200,000 random triangles (97 % obtuse, angles down to 0.006 deg): smallest element eigenvalue over A/3 is +0.1496 at share 0.433 (bound 0.1495), +0.1001 at 0.4, +0.0001 at 1/3, -0.0499 at 0.30; row sums equal to the lumped mass to 7e-17. 26 pipeline runs: reduced stamps smallest/largest eigenvalue -5.3e-16 to -4.2e-20, smallest eigenvalue of Re Z 7.075e-3 to 7.655e-3 ohm. Repository test files against the private copy with share 0.433: 189 passed, 21 skipped (GPU), 2 failed by construction (tests/test_mesh.py:208 sums all 'cap' branches; tests/test_real_boards.py:56 compares with the repository tree: 0.01 % / 0.04 % / 0.06 % on demo.spd).",
+     "reference_used": "Mathematical bound of REPORT.md section 4.8; the repository's own test suite",
+     "script": "research/element/check_pattern_psd.py; ELEMENT_MODAL=pattern run_tests_variant.py 0.433 TEST_FILE",
+     "output": "research/element/out/check_pattern_psd.txt, out/pipeline_run_summary.txt, out/tests_variant.txt"
+    }
+   ],
+   "expected_benefit": "Resonance positions about four times closer at every pitch; flank errors of |Z| cut about four times at lambda/36 (self P90 1.2 -> 0.3 %, transfer P90 3.5 -> 1.0 % with FR4 loss; 8.5 -> 1.2 % and 14 -> 3.3 % at Q about 150). It matters for planes above the cap condition (lambda/12 to lambda/25 in use today), low-loss dielectrics at any size, transfer impedance across several wavelengths and the upper half of the band. It does not matter below the first plane resonance (0.1-1 GHz figures identical), on the demo board below 1 GHz (0.01 / 0.04 / 0.06 %), or where another error dominates (fixed-mesh L-board, and the model-limited 21 % P90 difference to the plane-pair series).",
+   "cost_and_risk": "+4 to +11 % CPU measured (Galerkin-product time roughly doubles, 0.24 -> 0.45 s of 3.3 -> 3.6 s; summing the coupling per edge would halve the extra branches, not tested). Node-to-node negative capacitances are new to the graph: GPU solve path not exercised (21 GPU tests skipped), perforated planes only exercised by the repository tests, no real board. One more adaptive pass on the low-loss cavity (CPU 7.4 -> 13.3 s; the result is the more accurate one). Two repository tests must be adjusted. The best share moves with the mesh (0.433 lattice lambda/36, 0.4 lambda/12 and jitter, 0.5 equilateral). Not established as a published method.",
+   "decisive_experiment": "On the offline machine: sweep the share (lumped, 0.4, 0.433) on real boards with tests/real_boards.py (--set module.NAME=value works for a module-level float) against measurement or a 3D solver, including one low-loss and one board above the cap condition, and run the GPU path with the negative branches. On CPU before that: implement in pi_analyzer/mesh.py, run the full test suite and the 30,000-point board for time and memory.",
+   "verdict": "confirmed-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "mass-blend-plain",
+   "name": "Plain blend of lumped and consistent P1 mass, lumped share about 0.55",
+   "description": "M = a M_lumped + (1-a) M_consistent = M_lumped - (1-a)(A/12) G per triangle (G the triangle graph Laplacian): every triangle adds a capacitor -(1-a) C' A/12 along each of its three edges. Own derivation: every vertex-symmetric, mass-conserving P1 element mass is such a blend; positive definite for a in [0,1] (M >= (a + (1-a)/4) M_lumped); on the repository lattice the frequency error is (kh)^2 [(1-2a)/24 - 1/240 + c^2 s^2/12], centred at a = 0.575.",
+   "references": [
+    {
+     "citation": "K. J. Marfurt, Accuracy of finite-difference and finite-element modeling of the scalar and elastic wave equations, Geophysics 49(5), 533-549, 1984, DOI 10.1190/1.1441689",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "A weighted average of the consistent and the lumped mass gives better accuracy than either."
+    },
+    {
+     "citation": "M. A. Christon, The influence of the mass matrix on the dispersive nature of the semi-discrete, second-order wave equation, CMAME 173(1-2), 147-166, 1999, DOI 10.1016/S0045-7825(98)00266-7",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Row-sum lumping gives a lagging phase error; a higher-order mass is a linear combination of lumped and consistent. No number is taken from the paper."
+    },
+    {
+     "citation": "R. Mullen, T. Belytschko, Dispersion analysis of finite element semidiscretizations of the two-dimensional wave equation, IJNME 18(1), 11-29, 1982, DOI 10.1002/nme.1620180103",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Existence of the 2-D dispersion analysis for lumped and consistent mass; nothing quoted. The formulas used are this track's own and are checked numerically."
+    },
+    {
+     "citation": "M. Ainsworth, H. A. Wajid, SIAM J. Numer. Anal. 48(1), 346-371, 2010",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Existence of optimally blended schemes; nothing quoted."
+    }
+   ],
+   "difference_from_current": "Same as the pattern blend but with the coupling on all three edges of every triangle, so the long edges of the right triangles, which carry no stiffness, become matrix entries: 7 instead of 5 entries per row on the repository lattice.",
+   "evidence": [
+    {
+     "measured": "Largest resonance error of 40 modes and |Z| error, standalone, repository mesh and contact rule, 76 runs",
+     "numbers": "Resonance error lumped / consistent / 50-50 / 0.55 / 5-8: lambda/36 0.1392 / 0.1670 / 0.0463 / 0.0342 / 0.0445 %; lambda/20 0.4530 / 0.5393 / 0.1484 / 0.1095 / 0.1483; lambda/12 1.2627 / 1.4842 / 0.3904 / 0.2828 / 0.4282; lambda/8 2.8608 / 3.1700 / 0.7215 / not run / 1.0334. |Z| FR4 lambda/36, 1-10 GHz: lumped 0.25/1.21/2.83 ; 0.46/3.50/16.52, 0.55 0.04/0.30/1.21 ; 0.11/0.92/5.51. Low loss lambda/36: lumped 0.74/8.51/32.75 ; 1.45/14.13/56.66, 0.55 0.08/1.20/11.10 ; 0.26/3.31/24.17. Blend at lambda/20 (self P90 0.82 to 0.85 %, transfer 3.2 to 3.5 %) equals lumped at lambda/36 with 3.2 times fewer nodes. Predicted against measured (8,0) mode error at lambda/36: -0.0253 / -0.0256 % (0.55), -0.0127 / -0.0129 % (0.5), +0.1141 / +0.1139 % (consistent).",
+     "reference_used": "Analytic resonance frequencies and analytic ring-port series of the plane pair",
+     "script": "research/element/expA.py, tableA.py",
+     "output": "research/element/out/tableA.txt, out/expA_*.json"
+    },
+    {
+     "measured": "Irregular meshes: largest resonance error [%] and scan of the lumped share",
+     "numbers": "lambda/36 lumped / 5-8 / 50-50: jitter 0.1363 / 0.0341 / 0.0218; rings at contacts 0.1391 / 0.0445 / 0.0463; halved-pitch patches 0.1365 / 0.0436 / 0.0444. Best share: 0.575 on the lattice at lambda/36 (0.0319 %), 0.55 at lambda/12 (0.2833 %), 0.55 and 0.525 on jitter (0.0136 %, 0.1135 %), 0.5 on the equilateral lattice (0.0012 %). Smallest eigenvalue of D^-1/2 M D^-1/2: 0.629 (0.5), 0.666 (0.55), 0.722 (0.625).",
+     "reference_used": "Analytic resonance frequencies",
+     "script": "research/element/expD.py (env ALPHAS), expF.py",
+     "output": "research/element/out/expD.txt, out/expD_alpha_scan.txt, out/expF.txt"
+    },
+    {
+     "measured": "Large plates at the cap (0.5 to 1.0 f_top), standalone",
+     "numbers": "250x180 mm 10 GHz FR4: lumped 1.55/4.61/6.26 ; 11.10/71.61/1361 -> 0.55: 0.71/1.99/2.53 ; 4.40/27.86/227. 420x300 mm 6 GHz: 1.41/3.43/4.43 ; 9.29/58.40/385 -> 0.66/1.44/1.97 ; 4.52/29.46/126. 200x150 mm 6 GHz: 0.65/1.54/2.11 ; 2.21/13.51/52.2 -> 0.16/0.41/0.74 ; 0.63/4.46/68.4. 250x180 mm 10 GHz low loss: 10.02/25.94/35.66 ; 35.74/156.1/2255 -> 2.23/9.63/22.45 ; 12.44/55.82/1662.",
+     "reference_used": "Analytic ring-port series of the plane pair",
+     "script": "research/element/expE.py (env MASSES=0.55)",
+     "output": "research/element/out/expE_*.txt, out/expE_*_055.txt"
+    },
+    {
+     "measured": "Pipeline (private copy): accuracy on four boards, passivity, cost",
+     "numbers": "Against the same-model fine run, 1-10 GHz: cavity fixed x1 lumped 0.20/0.73/1.69 ; 0.50/3.56/11.87 -> 0.55: 0.10/0.20/0.69 ; 0.11/0.82/5.26; cavity fixed x3 1.54/5.04/14.79 ; 3.95/30.69/111.0 -> 0.18/1.21/6.99 ; 0.94/10.74/55.22; L-board adaptive x1 0.11/0.51/2.76 ; 0.26/1.46/5.30 -> 0.07/0.26/1.08 ; 0.12/0.94/2.67; NULL on L-board fixed x1: 0.26/3.91/19.39 ; 1.13/6.08/13.44 -> 0.19/4.01/19.67 ; 0.99/6.65/13.65. Peak shift against the analytic series, fixed x1: -0.043 / -0.110 % -> +0.001 / -0.044 %. 109 plain-blend runs: stamps -6.7e-16 to +9.5e-20 (up to 522,024 negative branches), smallest eigenvalue of Re Z 7.06e-3 to 7.66e-3 ohm. CPU +24 to +111 % (3.3 -> 4.5 s at 14,314 unknowns, 26.1 -> 55.1 s at 87,607); memory 249 -> 266 to 268 MiB and 679 -> 915 MiB. Tests with share 0.55: 189 passed, 21 skipped, 2 failed by construction.",
+     "reference_used": "Same-model fine run (shares model and code: discretisation only) and, for the peaks, the analytic series",
+     "script": "research/element/expB.py, pipe.py, report_tables.py, queue10.sh, run_tests_variant.py",
+     "output": "research/element/out/tables_pipeline.md, out/timing_summary.txt, out/pipeline_run_summary.txt, out/tests_variant.txt"
+    }
+   ],
+   "expected_benefit": "The same accuracy gain as the pattern blend (they agree almost digit for digit: pattern share 0.4 equals plain 0.55 on the lattice).",
+   "cost_and_risk": "+24 to +111 % CPU and +7 to +35 % memory, because of the extra matrix entries. Otherwise the same risks as the pattern blend. It is superseded by the pattern form unless a published method is required.",
+   "decisive_experiment": "None needed beyond the pattern-blend experiment: choose this form only if the pattern form fails on a real board or on the GPU path.",
+   "verdict": "confirmed-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "mass-consistent",
+   "name": "Full consistent P1 mass",
+   "description": "Replace the lumped mass by the consistent one (lumped share 0).",
+   "references": [
+    {
+     "citation": "R. Mullen, T. Belytschko, IJNME 18(1), 11-29, 1982, DOI 10.1002/nme.1620180103",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Existence of the dispersion analysis of both masses; nothing quoted."
+    },
+    {
+     "citation": "H. P. Langtangen, finite elements for time-dependent problems, file langtangen_femtime.do.txt lines 543-584 and 1269",
+     "where_opened": "research/element/refs/langtangen_femtime.do.txt",
+     "level": "full text read",
+     "supports": "For P1 both ways of lumping give the same diagonal matrix, and lumping recovers the finite-difference scheme (those passages only)."
+    }
+   ],
+   "difference_from_current": "The 'cap' branches would follow the consistent mass (positive off-diagonal mass entries on every edge).",
+   "evidence": [
+    {
+     "measured": "Resonance error and |Z| error, standalone",
+     "numbers": "Largest resonance error consistent against lumped: 0.1670 / 0.1392 % (lambda/36), 0.5393 / 0.4530 (lambda/20), 1.4842 / 1.2627 (lambda/12), 3.1700 / 2.8608 (lambda/8); the sign is opposite. |Z| FR4 lambda/36: 0.32/1.50/5.96 ; 0.59/4.55/22.69 against lumped 0.25/1.21/2.83 ; 0.46/3.50/16.52; lambda/12: 2.49/12.72/57.07 ; 5.29/39.74/476.4 against 2.50/10.22/21.87 ; 4.67/30.42/173.0.",
+     "reference_used": "Analytic frequencies and analytic ring-port series",
+     "script": "research/element/expA.py, tableA.py",
+     "output": "research/element/out/tableA.txt"
+    }
+   ],
+   "expected_benefit": "None.",
+   "cost_and_risk": "More matrix entries and a larger error than now.",
+   "decisive_experiment": "None; rejected by the runs above.",
+   "verdict": "worse",
+   "confidence": "high"
+  },
+  {
+   "id": "hex-lattice-lumped",
+   "name": "Equilateral start lattice with the lumped mass",
+   "description": "Lay the start grid as an equilateral (hexagonal) lattice of the same node density (side 1.0746 h) instead of the square one, keep the lumped mass.",
+   "references": [
+    {
+     "citation": "I. Harari, C. L. Nogueira, Reducing dispersion of linear triangular elements for the Helmholtz equation, 2002 (journal and pages not verified)",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Dispersion of linear triangles on a hexagonal patch is a studied case; nothing quoted. The lattice formulas used (-(ka)^2/32 lumped, +(ka)^2/32 consistent) are this track's own."
+    }
+   ],
+   "difference_from_current": "pi_analyzer/mesh.py:32 builds a cell-centred square grid; the candidate would build a staggered one (switch LATTICE='hex' in the private copy).",
+   "evidence": [
+    {
+     "measured": "Resonance and |Z| error, standalone; pipeline on cavity and L-board",
+     "numbers": "Largest resonance error 0.1090 % against 0.1392 % at equal node density; |Z| FR4: 0.24/1.22/3.47 ; 0.46/3.34/15.62 against 0.25/1.21/2.83 ; 0.46/3.50/16.52. Pipeline cavity (against same-model fine run): 0.16/0.71/2.06 ; 0.53/3.45/10.95 against 0.20/0.73/1.69 ; 0.50/3.56/11.87. L-board fixed: 0.27/4.62/24.53 ; 1.14/7.50/16.92 against 0.26/3.91/19.39 ; 1.13/6.08/13.44 (worse).",
+     "reference_used": "Analytic series (standalone); same-model fine run for the pipeline rows (discretisation only)",
+     "script": "research/element/expA.py hex ..., expB.py run BOARD 1.0746 1 lumped hex",
+     "output": "research/element/out/tableA.txt, out/tables_pipeline.md"
+    }
+   ],
+   "expected_benefit": "None in |Z|.",
+   "cost_and_risk": "Worse boundary triangles (quality 0.39 against 0.69) and worse on a board with corners and a slot.",
+   "decisive_experiment": "None; rejected.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "hex-lattice-blend",
+   "name": "Equilateral start lattice with a 50/50 mass",
+   "description": "On the equilateral lattice the lumped and consistent errors are equal and opposite and isotropic, so a 50/50 blend cancels the second-order term.",
+   "references": [
+    {
+     "citation": "I. Harari, C. L. Nogueira, Reducing dispersion of linear triangular elements for the Helmholtz equation, 2002 (journal and pages not verified)",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Per the search summary, parameters that remove dispersion on a hexagonal patch of linear triangles. Not read; the cancellation at 50/50 is this track's derivation and measurement."
+    }
+   ],
+   "difference_from_current": "Both the start lattice (mesh.py:32) and the mass (mesh.py:345-346, 407-411) change.",
+   "evidence": [
+    {
+     "measured": "Resonance and |Z| error, standalone; pipeline on cavity and L-board",
+     "numbers": "Largest resonance error 0.0014 % (lambda/33.5), 0.0079 (lambda/18.6), 0.0328 (lambda/11.2), 0.1659 (lambda/7.4): order 2.8 to 4.0, as good as P2 at equal unknowns. |Z| FR4: 0.01/0.05/0.07 ; 0.01/0.09/0.80. Pipeline cavity: 0.08/0.16/0.23 ; 0.03/0.23/1.43. But L-board fixed: 0.26/4.88/24.81 ; 0.96/8.19/17.13 against the square lattice with 50/50 0.19/4.05/19.70 ; 1.06/6.97/13.67.",
+     "reference_used": "Analytic series (standalone); same-model fine run for the pipeline rows",
+     "script": "research/element/expA.py hex ..., expB.py",
+     "output": "research/element/out/tableA.txt, out/tables_pipeline.md"
+    }
+   ],
+   "expected_benefit": "Best P1 accuracy on domains the lattice fits (large rectangles).",
+   "cost_and_risk": "Worse on the L-shaped board; not tried with the adaptive mesh; the gain is lost wherever refinement or boundaries break the lattice.",
+   "decisive_experiment": "Run it with the adaptive mesh on boards with corners and slots against a fine reference; only worth it if P2 is ruled out for large planes.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "modified-quadrature",
+   "name": "Modified (shifted-point) quadrature for the mass",
+   "description": "Integrate the mass with a three-point rule at barycentric (t, (1-t)/2, (1-t)/2) instead of the vertices.",
+   "references": [
+    {
+     "citation": "M. N. Guddati, B. Yue, Modified integration rules for reducing dispersion error in finite element methods, CMAME 193, 275-287, 2004, DOI 10.1016/j.cma.2003.09.010",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Shifted integration points give fourth-order dispersion for bilinear rectangles. The statement for P1 triangles below is this track's derivation, not the paper's."
+    }
+   ],
+   "difference_from_current": "None beyond the blend: for P1 triangles the rule gives exactly the blend with lumped share t(3t-2) (t = 1 lumped, 2/3 consistent, 0.8604 -> 0.5, 0.8760 -> 0.55, 0.8985 -> 5/8); gradients are constant, so K cannot change.",
+   "evidence": [
+    {
+     "measured": "Element mass matrices from quadrature rules against the blend",
+     "numbers": "Largest difference between rule and blend 5.6e-17; 200 random vertex-symmetric rules with 24 points each are all blends to 1.7e-16.",
+     "reference_used": "Algebraic identity, checked numerically",
+     "script": "research/element/check_quadrature.py",
+     "output": "research/element/out/check_quadrature.txt"
+    }
+   ],
+   "expected_benefit": "None as a separate change.",
+   "cost_and_risk": "None; it is the same matrix.",
+   "decisive_experiment": "None.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "k-proportional-fixed",
+   "name": "Stiffness-proportional mass correction with a fixed factor, M_lumped - sum_T (A_T/8) K_T",
+   "description": "Subtract a fixed multiple of each element stiffness from the lumped mass; on the right-triangle lattice it has the dispersion of the 5/8 blend and adds no matrix entries.",
+   "references": [
+    {
+     "citation": "J.-L. Guermond, R. Pasquetti, CMAME 2013 (title not verified)",
+     "where_opened": "WebSearch result summary in this session; people.tamu.edu could not be reached",
+     "level": "abstract or bibliographic record only",
+     "supports": "A correction built on the lumped mass matrix exists for transport problems. Not read; the form tested here is this track's own."
+    }
+   ],
+   "difference_from_current": "Negative 'cap' branches proportional to the 'metal' branch weights.",
+   "evidence": [
+    {
+     "measured": "Resonance error, matrix entries and definiteness of the mass on five meshes",
+     "numbers": "Square lambda/36: 0.0449 % (5/8 blend 0.0445 %), entries 72,012 as lumped, smallest eigenvalue of D^-1/2 M D^-1/2 0.405; hex 0.0157 %, 0.087; rings at contacts 0.0449 %, 0.350; jitter lambda/36: mass matrix NOT positive definite, smallest eigenvalue -0.0915; jitter lambda/12 0.3483 %, 0.172. The jittered meshes were checked (no point outside, area equal to the plate).",
+     "reference_used": "Analytic resonance frequencies; eigenvalues of the assembled mass",
+     "script": "research/element/expF.py",
+     "output": "research/element/out/expF.txt, out/probe_jitter_p1.txt"
+    }
+   ],
+   "expected_benefit": "None over the pattern blend, which is the safe form of the same idea.",
+   "cost_and_risk": "An indefinite capacitance matrix on an irregular mesh means a non-passive model.",
+   "decisive_experiment": "None; rejected.",
+   "verdict": "worse",
+   "confidence": "high"
+  },
+  {
+   "id": "p2-consistent",
+   "name": "Quadratic (P2) triangles with consistent mass and a P2 contact rule",
+   "description": "Six-node triangles at twice the pitch (about the same unknowns), consistent mass, and a contact rule built for P2 in the spirit of mesh.wells. Tested standalone with scikit-fem 13.1 (research only).",
+   "references": [
+    {
+     "citation": "M. Ainsworth, Discrete dispersion relation for hp-version finite element approximation at high wave number, SIAM J. Numer. Anal. 42(2), 553-575, 2004, DOI 10.1137/S0036142903423460",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Existence of the dispersion analysis for degree p. The order (kh)^2p is quoted from memory: not verified (memory). This track measured order 3.6 to 4.0 for p = 2."
+    },
+    {
+     "citation": "F. Ihlenburg, I. Babuska, Finite element solution of the Helmholtz equation with high wave number, Part I: Comput. Math. Appl. 30(9), 9-37, 1995; Part II: SIAM J. Numer. Anal. 34(1), 315-358, 1997",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "The pollution effect for Helmholtz. The k^3 h^2 form for linear elements is from memory: not verified (memory)."
+    },
+    {
+     "citation": "T. Koppl, B. Wohlmuth, SIAM J. Numer. Anal. 52(4), 1753-1769, 2014; T. Apel, O. Benedix, D. Sirch, B. Vexler, SIAM J. Numer. Anal. 49(3), 992-1005, 2011, DOI 10.1137/090778018",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Point sources limit the convergence of finite elements near them; existence only, nothing quoted. The contact case was measured here."
+    },
+    {
+     "citation": "PyAEDT 1.12.0, setup_templates.py lines 102-114",
+     "where_opened": "Package source read earlier in this session",
+     "level": "source code read",
+     "supports": "HFSS driven-setup defaults in that template: BasisOrder 1, DoLambdaRefine True, MaxDeltaS 0.02, MaximumPasses 6 (for scale only)."
+    }
+   ],
+   "difference_from_current": "A different element in the whole mesh layer: mid-edge unknowns, 11.4 instead of 5.0 matrix entries per row, new contact rule, new refinement, new bridges.",
+   "evidence": [
+    {
+     "measured": "Resonance error at equal unknowns, |Z| error, contact-dominated loop squares, factor time",
+     "numbers": "Largest resonance error P1 lumped / P1 50-50 / P2: 0.1392 / 0.0463 / 0.00144 % (about 14,300 unknowns), 0.4530 / 0.1484 / 0.01486 (4,500), 1.2627 / 0.3904 / 0.09521 (1,700), 2.8608 / 0.7215 / 0.42404 (800). |Z| FR4 with the P2 rule: 0.043/0.133/0.19 ; 0.024/0.090/0.24 (14,565 unknowns), 0.138/0.899/4.09 ; 0.107/1.95/14.23 (1,797). Without a rule the P2 self term is off by 4.97 to 14.6 % (median). Loop squares, lands 0.5 mm apart, pitch 2 -> 0.25 mm: P1 + wells +16.6, +7.1, +3.6, -1.1 %; P2 + rule +11.9, -0.6, +1.0, -1.6 %. One frequency at about 14,400 unknowns, best of five: P1 lumped 65.6 ms, P1 50/50 109.5 ms, P2 201.9 ms.",
+     "reference_used": "Analytic frequencies, analytic ring-port series, exact loop squares",
+     "script": "research/element/expC.py PART",
+     "output": "research/element/out/expC_part1.txt to expC_part4.txt, out/expC_part2_n36_p2.txt"
+    }
+   ],
+   "expected_benefit": "About 100 times smaller wave error per unknown than lumped P1 at the present pitch and about 30 times smaller than blended P1; the only tested route that could make an electrically large plane at the cap accurate (blended P1 still leaves transfer P90 23 to 33 %).",
+   "cost_and_risk": "3.1 times the factor time of lumped P1 at equal unknowns; a rewrite of mesh, contact rule, adaptive refinement and bridges; buys nothing next to contacts; not tried in the pipeline; no new runtime dependency would be acceptable, so the element would have to be written in numpy.",
+   "decisive_experiment": "Standalone P2 at half the unknowns on the 250x180 mm, 10 GHz plate against the analytic series (does it bring transfer P90 below a few percent at equal cost?), then a prototype in the private copy on the L-board with contacts.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "p2-mass-lumped",
+   "name": "Mass-lumped seven-node quadratic triangle",
+   "description": "P2 plus the cubic bubble with nodal quadrature (weights 1/40 at vertices, 1/15 at edge midpoints, 9/40 at the centroid); the bubble couples to one triangle only and can be eliminated at each frequency.",
+   "references": [
+    {
+     "citation": "NGSolve, comp/h1lumping.cpp, lines 42-57 and 300-306",
+     "where_opened": "research/element/refs/ngsolve_h1lumping.cpp",
+     "level": "source code read",
+     "supports": "The seven-node lumped P2 triangle with those nodes and weights; its header cites Cohen-Joly-Roberts-Tordjman 2001 and Geevers-Mulder-van der Vegt (arXiv 1803.10065)."
+    },
+    {
+     "citation": "G. Cohen, P. Joly, J. E. Roberts, N. Tordjman, Higher order triangular finite elements with mass lumping for the wave equation, SIAM J. Numer. Anal. 38(6), 2047-2078, 2001, DOI 10.1137/S0036142997329554",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "Mass-lumped P2 needs an enriched seven-node element."
+    },
+    {
+     "citation": "Firedrake demo higher_order_mass_lumping.py.rst; FIAT kmv.py",
+     "where_opened": "research/element/refs/firedrake_mass_lumping_demo.rst and refs/fiat_kmv.py",
+     "level": "full text read",
+     "supports": "Mass-lumped elements of degree 2 and higher have enriched interior spaces and are used with a collocated quadrature for explicit time stepping; none of it is a frequency-domain argument."
+    }
+   ],
+   "difference_from_current": "As P2, with a different mass quadrature.",
+   "evidence": [
+    {
+     "measured": "Largest resonance error of 40 modes on 20 meshes (square, hex, jitter; N = 36, 20, 12, 8)",
+     "numbers": "Seven-node lumped against consistent P2: N=36 0.00026 / 0.00145 % (square), 0.00019 / 0.00069 (hex), 0.00027 / 0.00136 (jitter); N=12 0.01819 / 0.09677, 0.01422 / 0.05448, 0.02228 / 0.09357; N=8 0.09471 / 0.42260. Ratio 3.3 to 8.1 on all 20 meshes. Eigenvalue test only: no |Z| run, no contact rule, no timing.",
+     "reference_used": "Analytic resonance frequencies",
+     "script": "research/element/expG.py",
+     "output": "research/element/out/expG.txt"
+    }
+   ],
+   "expected_benefit": "Possibly another factor 3 to 8 in wave accuracy over consistent P2.",
+   "cost_and_risk": "Everything that applies to P2, plus bubble elimination; evidence is one eigenvalue test.",
+   "decisive_experiment": "Only after P2 itself is judged worth a prototype: repeat experiment C with this element (|Z| with a contact rule, timing).",
+   "verdict": "promising",
+   "confidence": "low"
+  },
+  {
+   "id": "refine-or-raise-cap",
+   "name": "Finer pitch or a higher point cap with the present element",
+   "description": "Reduce the dispersion error by more grid points (second-order convergence) instead of changing the mass.",
+   "references": [
+    {
+     "citation": "SPECFEM2D manual, 03_mesh_generation.tex line 489",
+     "where_opened": "research/element/refs/specfem2d_03_mesh.tex",
+     "level": "full text read",
+     "supports": "Its mesh check prints a threshold of about 4.5 points per wavelength in elastic and 5.5 in acoustic media, for a high-order spectral-element code; quoted for scale only, it does not apply to P1."
+    },
+    {
+     "citation": "F. Ihlenburg, I. Babuska, Comput. Math. Appl. 30(9), 9-37, 1995",
+     "where_opened": "WebSearch result summary in this session",
+     "level": "abstract or bibliographic record only",
+     "supports": "A fixed number of elements per wavelength is not enough at high wave number (pollution); nothing quoted."
+    }
+   ],
+   "difference_from_current": "Only the constants at pi_analyzer/mesh.py:28 (30,000) and mesh.py:291-293 (36).",
+   "evidence": [
+    {
+     "measured": "Second-order convergence of the lumped error and the cost of unknowns",
+     "numbers": "Lumped resonance error 2.861 / 1.263 / 0.453 / 0.139 % at lambda/8, /12, /20, /36 (orders 1.9 to 2.2). Matching the blend at lambda/36 (0.034 %) with the lumped mass needs a pitch 2.0 times finer, about 4.1 times the unknowns; pipeline CPU grows with unknowns to the power 1.17 (cavity 14,314 -> 87,607 unknowns: 3.3 -> 26.1 s), so about 5 times the CPU, against +4 to +11 % for the pattern blend. Cavity pipeline against the same-model fine run: lumped x0.4 (87,607 unknowns, 26.1 s) 0.02/0.11/0.38 ; 0.10/0.61/2.05; pattern blend x1 (14,314 unknowns, 3.6 s) 0.10/0.23/0.58 ; 0.09/0.89/5.34.",
+     "reference_used": "Analytic frequencies; same-model fine run for the pipeline rows",
+     "script": "research/element/expA.py, expB.py, step1_pitch_table.py",
+     "output": "research/element/out/tableA.txt, out/tables_pipeline.md, out/step1_pitch_table.txt, out/timing_summary.txt"
+    }
+   ],
+   "expected_benefit": "Works for every error that is second order in the pitch, including those the blend does not touch.",
+   "cost_and_risk": "About five times the CPU and more memory (679 MiB at 87,607 unknowns) for what the blend gives at +4 to +11 %. Raising the cap was not run in the pipeline on a large board.",
+   "decisive_experiment": "Time and memory of a 250x180 mm board through the pipeline with the cap at 120,000 points, against the blended run at 30,000.",
+   "verdict": "marginal",
+   "confidence": "high"
+  }
+ ],
+ "negative_results": [
+  "Consistent P1 mass is worse than the lumped mass in every row (largest resonance error 0.167 against 0.139 % at lambda/36; |Z| transfer P90 4.55 against 3.50 %).",
+  "Equilateral lattice with the lumped mass: no gain in |Z| (self P90 1.22 against 1.21 %).",
+  "Equilateral lattice on the L-shaped board: worse than the square lattice with either mass (self P90 4.62 against 3.91 % lumped, 4.88 against 4.05 % with 50/50).",
+  "Both blends on the L-shaped boards with the fixed mesh: no gain; self P90 3.91 -> 3.95 to 4.05 %, transfer P90 6.08 -> 6.5 to 7.0 % (7 to 15 % worse). The |Z11| peaks of that mesh sit too high whatever the mass (worst +0.29 to +0.30 %); the corner and slot error dominates and the lumped dispersion partly hides it.",
+  "Both blends against the analytic series inside the pipeline: P90 (about 21 %) and maximum (about 45 %) of the transfer error do not move with the mass or the pitch; only the median and the peak positions improve. That difference is the documented 5-standing-wave coupling limit, not discretisation.",
+  "Blend, low loss, coarse pitch: the maximum of the self error is larger than with the lumped mass (250 % against 178 % at lambda/12 for 50/50) although P90 and median are 5 to 11 times smaller.",
+  "Blend at the cap on 200x150 mm at 6 GHz: transfer maximum not improved (52 -> 67 to 69 %).",
+  "Blend on the L-board with capacitors, adaptive mesh: self maximum 3 % worse (5.38 -> 5.54 to 5.58 %).",
+  "Both blends on the low-loss cavity trigger one more adaptive pass (first-pass change 1.28 to 1.52 % against 0.51 % with the lumped mass, threshold 0.59 to 0.64 %); CPU 7.4 -> 12.9 to 13.3 s. Cause not analysed.",
+  "Stiffness-proportional correction with a fixed factor A/8: mass matrix indefinite on a jittered mesh (smallest eigenvalue -0.0915).",
+  "Modified quadrature is not a separate method for P1 triangles: identical matrix to the blend (difference 5.6e-17).",
+  "Using the blended mass also for the standing waves and bridges changed no reported figure in the third digit.",
+  "P2 without a contact rule: self impedance wrong by 5 to 15 % (median) at every pitch.",
+  "Neither P1 nor P2 resolves two lands five radii apart at coarse pitch (+16.6 % and +11.9 % at 2 mm).",
+  "Pattern blend: one share for all meshes is a compromise (0.433 best on the lattice at lambda/36, 0.4 at lambda/12 and on jitter, 0.5 on the equilateral lattice); at lambda/12 with low loss the self P90 is 12.99 % at share 0.433 against 9.86 % for plain 0.55 (10.12 % at pattern 0.4).",
+  "Even blended, an electrically large plane at the cap keeps a transfer P90 of 23 to 33 % (FR4, lambda/12) and 53 to 68 % with low loss.",
+  "A first run of the seven-node element showed 4 to 5 % errors on two jittered meshes; the cause was the test mesh (jitter had moved points outside the plate), corrected and rerun. The jittered meshes of experiments D, F and H were checked and are sound."
+ ],
+ "open_questions": [
+  "Which form and share to carry into code: the pattern form (+4 to +11 % CPU, not established as a published method) at share 0.4, or the plain blend at 0.55 (+24 to +111 % CPU, textbook idea)? Both are positive definite; accuracy is the same.",
+  "Should the blend be always on, or only when the cap binds or the loss tangent is low? Below the first plane resonance it changes nothing.",
+  "Alternatively keep today's accuracy and relax the pitch: blended lambda/20 equals lumped lambda/36 on the cavity with 3.2 times fewer unknowns. Not tested on boards where geometry, not wavelength, sets the pitch.",
+  "The adaptive loop's 'last change' does not see dispersion error (0.51 % reported where the result is 4.8 % and 13.8 % from the fine run on the low-loss cavity). Should it also test a uniform refinement at a few representative frequencies, as the owner suggested? This track's data supports that.",
+  "Why does a blended mass change the first adaptive pass 2.5 to 3 times more on the low-loss cavity (and less on the FR4 cavity)?",
+  "For electrically large planes at the cap: raise the cap (about five times the CPU per factor four in accuracy) or go to P2? Neither was run in the pipeline.",
+  "Does the negative node-to-node capacitance pass the GPU solve path and perforated planes unchanged? Only CPU paths and the repository tests were exercised.",
+  "Is the cotangent-weighted form already published (MR-FEM 2016, Harari and Nogueira 2002, Guermond and Pasquetti 2013 could only be seen at abstract level)?"
+ ],
+ "artifacts": [
+  "research/element/REPORT.md",
+  "research/element/out/variant.diff",
+  "research/element/variant/pi_analyzer/mesh.py",
+  "research/element/variant/pi_analyzer/fields.py",
+  "research/element/analytic.py",
+  "research/element/elem.py",
+  "research/element/boards.py",
+  "research/element/pipe.py",
+  "research/element/step1_pitch_table.py",
+  "research/element/expA.py",
+  "research/element/tableA.py",
+  "research/element/expB.py",
+  "research/element/expB0.py",
+  "research/element/report_tables.py",
+  "research/element/expC.py",
+  "research/element/expD.py",
+  "research/element/expE.py",
+  "research/element/expF.py",
+  "research/element/expG.py",
+  "research/element/expH.py",
+  "research/element/check_pattern_psd.py",
+  "research/element/check_quadrature.py",
+  "research/element/check_fine.py",
+  "research/element/probe_adaptive.py",
+  "research/element/run_tests_variant.py",
+  "research/element/queue9.sh",
+  "research/element/queue10.sh",
+  "research/element/out/step1_pitch_table.txt",
+  "research/element/out/tableA.txt",
+  "research/element/out/expD.txt",
+  "research/element/out/expD_alpha_scan.txt",
+  "research/element/out/expF.txt",
+  "research/element/out/expG.txt",
+  "research/element/out/expH_part1.txt",
+  "research/element/out/expH_part2.txt",
+  "research/element/out/check_pattern_psd.txt",
+  "research/element/out/check_quadrature.txt",
+  "research/element/out/expE_250x180_10GHz.txt",
+  "research/element/out/expE_250x180_10GHz_055.txt",
+  "research/element/out/expE_250x180_10GHz_pattern.txt",
+  "research/element/out/expE_420x300_6GHz_pattern.txt",
+  "research/element/out/expE_200x150_6GHz_pattern.txt",
+  "research/element/out/expE_250x180_10GHz_low_pattern.txt",
+  "research/element/out/tables_pipeline.md",
+  "research/element/out/expB_runs_pattern.txt",
+  "research/element/out/expB_runs_055b.txt",
+  "research/element/out/expB_runs_timing.txt",
+  "research/element/out/timing_summary.txt",
+  "research/element/out/pipeline_run_summary.txt",
+  "research/element/out/probe_adaptive.txt",
+  "research/element/out/expB_cavity_table.txt",
+  "research/element/out/expB_ell_table.txt",
+  "research/element/out/expB0_compare2.txt",
+  "research/element/out/tests_variant.txt",
+  "research/element/out/expC_part1.txt",
+  "research/element/out/expC_part4.txt",
+  "research/element/refs/ngsolve_h1lumping.cpp"
+ ],
+ "not_done": [
+  "No journal paper was read in full: api.crossref.org, next.sciencegate.app, www.math.purdue.edu, people.tamu.edu and www.bohrium.com failed to resolve (outside the session's allowed network domains; they would have to be allowed in the session's network settings). All paper citations are at the level 'abstract or bibliographic record only'; the (kh)^2p dispersion order and the k^3 h^2 pollution term are 'not verified (memory)'; Scott 1973 was not found. No formula or number in the report is taken from a paper.",
+  "Whether the cotangent-weighted pattern blend is already published was not established.",
+  "No real board, no measurement, no commercial field solver.",
+  "GPU solve path not exercised with negative node-to-node 'cap' branches (21 GPU tests skipped for want of a GPU).",
+  "Perforated planes (hole fraction below 1) were not part of any accuracy test; the blend multiplies the same fraction into both mass parts, which only the repository tests exercised.",
+  "The pattern blend was not run at lambda/8, with the equilateral lattice in the pipeline, or on meshes with many needle triangles (only the element-wise bound was checked there, not accuracy). Plain share 0.55 was not run on the equilateral lattice or at lambda/8.",
+  "The summing of the coupling per edge (which should halve the extra branches) is an untested implementation remark.",
+  "The extra adaptive pass on the low-loss cavity was measured but not explained.",
+  "P2 was not tried inside the pipeline; the seven-node element has only an eigenvalue test (no |Z|, no contact rule, no timing). In experiment C part 3 the finest P1 row is capped at 0.283 mm (30,604 P1 against 39,605 P2 unknowns).",
+  "The equilateral lattice was not tried with the adaptive mesh.",
+  "Boards larger than 60 x 40 mm were run standalone only (experiment E), not through the pipeline; raising the point cap was not run on a large board.",
+  "Pipeline timings in the cost table are the smallest of 2 or 3 back-to-back runs on a machine shared with other agents (scatter up to 35 %); other pipeline CPU figures are single samples; peak memory was not read for the pattern blend.",
+  "The pipeline's self impedance on the cavity board equals the plane-pair series plus about 52 pH (cause not analysed), so the pipeline self term was never compared with the analytic series; pipeline reciprocity cannot be checked because solver.py:281 symmetrises Z (reciprocity of the blended system is shown by the standalone solver, at most 2.9e-14).",
+  "The coordinator's copy research/element (taken 15:00:58 UTC) is older than this result: REPORT.md, expH.py, check_pattern_psd.py, probe_adaptive.py, queue8.sh to queue10.sh, expE.py, report_tables.py, run_tests_variant.py, variant/pi_analyzer/mesh.py and about 60 files in out/ are newer in research/element. This track did not touch the repository, so that copy was not refreshed."
+ ]
+}

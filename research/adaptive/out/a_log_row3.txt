@@ -1,0 +1,34 @@
+row3      adaptive cells (1250, 832)   0.3s V:0.252%@3 GND:0.119%@1 []
+row3      fine     cells (2633, 832)   0.5s V:0.101%@6 GND:0.119%@1 []
+row3      both  p=0 cells     598+    670    0.1s last V:-@0 GND:-@0
+row3      both  p=1 cells     752+    832    0.2s last V:3.056%@1 GND:0.119%@1
+row3      both  p=2 cells     962+  1,054    0.2s last V:1.220%@2 GND:0.200%@2
+row3      both  p=3 cells   1,250+  1,342    0.3s last V:0.252%@3 GND:0.113%@3
+row3      both  p=4 cells   1,612+  1,710    0.4s last V:1.517%@4 GND:0.099%@4
+row3      both  p=5 cells   2,060+  2,292    0.5s last V:0.307%@5 GND:0.063%@5
+row3      both  p=6 cells   2,633+  3,101    0.6s last V:0.101%@6 GND:0.040%@6
+row3      both  p=7 cells   3,409+  4,254    0.8s last V:0.105%@7 GND:0.067%@7
+row3      both  p=8 cells   4,359+  5,844    1.1s last V:0.130%@8 GND:0.067%@8
+row3      rail  p=0 cells     598+  3,101    0.3s last V:-@0 GND:0.040%@6
+row3      rail  p=1 cells     752+  3,101    0.3s last V:3.056%@1 GND:0.040%@6
+row3      rail  p=2 cells     962+  3,101    0.3s last V:1.220%@2 GND:0.040%@6
+row3      rail  p=3 cells   1,250+  3,101    0.5s last V:0.252%@3 GND:0.040%@6
+row3      rail  p=4 cells   1,612+  3,101    0.6s last V:1.517%@4 GND:0.040%@6
+row3      rail  p=5 cells   2,060+  3,101    0.5s last V:0.307%@5 GND:0.040%@6
+row3      rail  p=6 cells   2,633+  3,101    0.6s last V:0.101%@6 GND:0.040%@6
+row3      rail  p=7 cells   3,409+  3,101    0.8s last V:0.105%@7 GND:0.040%@6
+row3      rail  p=8 cells   4,359+  3,101    1.0s last V:0.130%@8 GND:0.040%@6
+row3      gnd   p=0 cells   2,633+    670    0.5s last V:0.101%@6 GND:-@0
+row3      gnd   p=1 cells   2,633+    832    0.5s last V:0.101%@6 GND:0.119%@1
+row3      gnd   p=2 cells   2,633+  1,054    0.5s last V:0.101%@6 GND:0.200%@2
+row3      gnd   p=3 cells   2,633+  1,342    0.5s last V:0.101%@6 GND:0.113%@3
+row3      gnd   p=4 cells   2,633+  1,710    0.5s last V:0.101%@6 GND:0.099%@4
+row3      gnd   p=5 cells   2,633+  2,292    0.6s last V:0.101%@6 GND:0.063%@5
+row3      gnd   p=6 cells   2,633+  3,101    0.7s last V:0.101%@6 GND:0.040%@6
+row3      gnd   p=7 cells   2,633+  4,254    0.7s last V:0.101%@6 GND:0.067%@7
+row3      gnd   p=8 cells   2,633+  5,844    0.8s last V:0.101%@6 GND:0.067%@8
+row3      ref2 cells (5896, 6782) 1.0s []
+row3      ref4 cells (20898, 23992) 4.2s []
+row3      ref8 cells (79090, 91234) 22.3s []
+row3      ref4 against ref8: self |Z| med/P90/max %   0.002   0.041    0.38 | transfer   0.013   0.119    8.70
+max RSS 422 MiB

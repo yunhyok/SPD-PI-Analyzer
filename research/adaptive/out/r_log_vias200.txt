@@ -1,0 +1,11 @@
+vias200   ref2      cells {'V': 13125}    2.5s
+vias200   cur       passes 11 cells 1508->29044 changes% - 0.62 0.42 0.18 0.13 0.13 0.16 0.18 0.10 0.07 0.09 0.06   16.0s
+vias200   ref4      cells {'V': 42924}    9.0s
+vias200   u_scale   cells [1508, 1992, 2622, 3602, 4856, 6812, 9362, 13076, 18068]    6.6s
+vias200   i_uni     passes  4 cells 1508->27571 changes% - 0.85 0.37 0.22 0.10    7.4s
+vias200   g_071     passes  9 cells 2622->28103 (program start 1508) changes% - 0.28 0.10 0.14 0.09 0.05 0.07 0.10 0.06 0.08   16.2s
+vias200   i_local   passes 11 cells 1508->30214 changes% - 0.62 0.41 0.38 0.18 0.22 0.21 0.17 0.05 0.06 0.03 0.03   16.2s
+vias200   i_bet     passes 11 cells 1508->27750 changes% - 0.62 0.43 0.18 0.13 0.17 0.13 0.19 0.09 0.08 0.10 0.05   14.5s
+vias200   p_top     passes 11 cells 1508->29431 changes% - 0.63 0.43 0.17 0.10 0.13 0.15 0.14 0.11 0.08 0.07 0.06   12.9s
+vias200   p_peaks   passes 11 cells 1508->30219 changes% - 2.40 0.43 0.21 0.36 0.78 0.82 0.68 0.30 0.34 0.25 0.10   17.1s
+vias200   ref8      cells {'V': 179559}   46.2s

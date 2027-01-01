@@ -1,0 +1,31 @@
+plate 40 x 20 mm, first 12 modes, highest k = 351.2 rad/m (wavelength 17.9 mm)
+the number of vertices is the same in every row of the table (about 3,300); only the cell shape changes
+
+ hx/hy   nx   ny   kind      V | min angle max angle | rel. frequency error: mode (1,0)   mode (0,1)   worst of 12   rms | lambda_max a^2 (conditioning)
+   1.0   80   40  right   3321 |     45.00     90.00 | -6.430e-05   -2.573e-04   -1.028e-03   6.711e-04 | 5.311e+04
+   1.0   80   40    cap   3341 |     18.43    116.57 | -5.224e-05   -2.572e-04   -1.171e-03   7.278e-04 | 1.120e+05
+   2.0   57   56  right   3306 |     26.97     90.00 | -1.266e-04   -5.065e-04   -2.024e-03   9.129e-04 | 6.687e+04
+   2.0   57   56    cap   3334 |     18.53    134.49 | -3.659e-05   -1.464e-04   -1.096e-03   6.113e-04 | 9.446e+04
+   4.0   40   80  right   3321 |     14.04     90.00 | -2.570e-04   -1.028e-03   -4.107e-03   1.767e-03 | 1.196e+05
+   4.0   40   80    cap   3361 |     12.53    153.43 | +4.737e-04   -6.468e-05   +7.504e-03   2.975e-03 | 1.539e+05
+   8.1   28  114  right   3335 |      7.00     90.00 | -5.245e-04   -2.097e-03   -8.372e-03   3.583e-03 | 2.359e+05
+   8.1   28  114    cap   3392 |      6.80    166.20 | +5.016e-03   -3.229e-05   +5.906e-02   2.823e-02 | 2.949e+05
+  16.0   20  160  right   3381 |      3.58     90.00 | -1.028e-03   -4.108e-03   -1.637e-02   6.999e-03 | 4.618e+05
+  16.0   20  160    cap   3461 |      3.55    172.87 | +2.834e-02   -1.703e-05   +2.645e-01   1.346e-01 | 5.729e+05
+  32.9   14  230  right   3465 |      1.74     90.00 | -2.097e-03   -8.372e-03   -3.323e-02   1.421e-02 | 9.527e+05
+  32.9   14  230    cap   3580 |      1.74    176.52 | +7.582e-02   -9.113e-06   +4.999e-01   3.320e-01 | 1.180e+06
+  64.0   10  320  right   3531 |      0.90     90.00 | -4.107e-03   -1.637e-02   -6.451e-02   2.758e-02 | 1.843e+06
+  64.0   10  320    cap   3691 |      0.89    178.21 | +9.094e-02   -5.132e-06   +9.909e-01   6.239e-01 | 2.281e+06
+
+the same with hx / hy < 1 (cells elongated along y, base of the caps short): no large angle in either family
+ 0.250  160   20  right   3381 |     14.04     90.00 | -1.610e-05   -1.028e-03   -4.107e-03   1.940e-03 | 1.196e+05
+ 0.250  160   20    cap   3391 |      6.91     97.13 | -1.587e-05   -1.028e-03   -4.107e-03   1.959e-03 | 3.789e+05
+ 0.062  320   10  right   3531 |      3.58     90.00 | -4.051e-06   -4.107e-03   -1.637e-02   7.694e-03 | 4.618e+05
+ 0.062  320   10    cap   3536 |      1.79     91.79 | -4.012e-06   -4.107e-03   -1.637e-02   7.698e-03 | 1.500e+06
+
+a good mesh (hx = hy) in which a strip of rows is replaced by caps of hx / hy = 16 (largest angle 165.8 degrees):
+  all right triangles: V 3321, worst of 12 -1.028e-03, mode (1,0) -6.430e-05
+  2 thin rows, right: V 3483, faces above 150 degrees    0 (area share 0.0000), max angle  90.00, worst of 12 -1.028e-03, mode (1,0) -6.430e-05, mode (0,1) -2.573e-04
+  2 thin rows,   cap: V 3484, faces above 150 degrees  318 (area share 0.0031), max angle 172.87, worst of 12 -1.028e-03, mode (1,0) -5.496e-05, mode (0,1) -2.524e-04
+  8 thin rows, right: V 3969, faces above 150 degrees    0 (area share 0.0000), max angle  90.00, worst of 12 -1.028e-03, mode (1,0) -6.430e-05, mode (0,1) -2.573e-04
+  8 thin rows,   cap: V 3973, faces above 150 degrees 1272 (area share 0.0124), max angle 172.87, worst of 12 -1.027e-03, mode (1,0) -2.771e-05, mode (0,1) -2.386e-04

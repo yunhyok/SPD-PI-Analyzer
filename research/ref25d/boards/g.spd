@@ -1,0 +1,40 @@
+.Package $Board
+.Shape S0
+Box0a0::P+ 0mm 0mm 80mm 50mm
+.EndShape
+.Shape S1
+Box1a0::G+ 0mm 0mm 80mm 50mm
+.EndShape
+.Shape S2
+Box2a0::Q+ 0mm 0mm 80mm 50mm
+.EndShape
+Signal$L0 Thickness = 18.0u Conductivity = 58000000.0 Shape = S0
+Medium$D1 Thickness = 0.1mm Permittivity = 4.0 LossTangent = 0.02
+Signal$L1 Thickness = 18.0u Conductivity = 58000000.0 Shape = S1
+Medium$D2 Thickness = 0.1mm Permittivity = 4.0 LossTangent = 0.02
+Signal$L2 Thickness = 18.0u Conductivity = 58000000.0 Shape = S2
+Node1::P X = 8mm Y = 12mm Layer = Signal$L0
+Node2::G X = 8mm Y = 12mm Layer = Signal$L1
+Node3::Q X = 60mm Y = 38mm Layer = Signal$L2
+Node4::G X = 60mm Y = 38mm Layer = Signal$L1
+Node5::P X = 30mm Y = 20mm Layer = Signal$L0
+Node6::G X = 30mm Y = 20mm Layer = Signal$L1
+Node7::Q X = 20mm Y = 40mm Layer = Signal$L2
+Node8::G X = 20mm Y = 40mm Layer = Signal$L1
+Node9::P X = 40mm Y = 25mm Layer = Signal$L0
+Node10::G X = 40mm Y = 25mm Layer = Signal$L1
+Node11::Q X = 40mm Y = 25mm Layer = Signal$L2
+Node12::P X = 70mm Y = 10mm Layer = Signal$L0
+Node13::G X = 70mm Y = 10mm Layer = Signal$L1
+Node14::Q X = 70mm Y = 10mm Layer = Signal$L2
+.Port
+P1 PositiveTerminal Node1 NegativeTerminal Node2
+P2 PositiveTerminal Node3 NegativeTerminal Node4
+P3 PositiveTerminal Node5 NegativeTerminal Node6
+P4 PositiveTerminal Node7 NegativeTerminal Node8
+V1U PositiveTerminal Node9 NegativeTerminal Node10
+V1L PositiveTerminal Node11 NegativeTerminal Node10
+V2U PositiveTerminal Node12 NegativeTerminal Node13
+V2L PositiveTerminal Node14 NegativeTerminal Node13
+.EndPort
+.EndPackage

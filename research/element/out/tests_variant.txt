@@ -1,0 +1,197 @@
+=== MASS 1.0 test_mesh.py
+............                                                             [100%]
+12 passed in 4.26s
+
+real	0m4.844s
+user	0m4.437s
+sys	0m0.248s
+=== MASS 1.0 test_adapt.py
+...........................                                              [100%]
+27 passed in 6.94s
+
+real	0m7.676s
+user	0m7.026s
+sys	0m0.306s
+=== MASS 1.0 test_solver.py
+...................                                                      [100%]
+19 passed in 3.34s
+
+real	0m3.847s
+user	0m2.691s
+sys	0m0.207s
+=== MASS 1.0 test_circuits.py
+..........................                                               [100%]
+26 passed in 0.09s
+
+real	0m0.504s
+user	0m0.413s
+sys	0m0.031s
+=== MASS 0.55 test_mesh.py
+......F.....                                                             [100%]
+=================================== FAILURES ===================================
+E   assert np.float64(3....000000133e-11) == 4e-11 ± 1.0e-22
+      
+      comparison failed
+      Obtained: 3.550000000000133e-11
+      Expected: 4e-11 ± 1.0e-22
+tests/test_mesh.py:208: assert np.float64(3....000000133e-11) == 4e-11 ± 1.0e-22
+=========================== short test summary info ============================
+FAILED tests/test_mesh.py::test_linear_field_energy_and_charge - assert np.fl...
+1 failed, 11 passed in 8.40s
+
+real	0m8.844s
+user	0m5.902s
+sys	0m0.120s
+=== MASS 0.55 test_adapt.py
+...........................                                              [100%]
+27 passed in 9.36s
+
+real	0m9.876s
+user	0m7.799s
+sys	0m0.266s
+=== MASS 0.55 test_solver.py
+...................                                                      [100%]
+19 passed in 4.61s
+
+real	0m5.181s
+user	0m2.845s
+sys	0m0.139s
+=== MASS 0.55 test_circuits.py
+..........................                                               [100%]
+26 passed in 0.09s
+
+real	0m0.679s
+user	0m0.498s
+sys	0m0.047s
+=== MASS 1.0 test_ground.py
+....................                                                     [100%]
+20 passed in 4.19s
+
+real	0m4.925s
+user	0m4.176s
+sys	0m0.184s
+=== MASS 1.0 test_real_boards.py
+.............                                                            [100%]
+13 passed in 3.87s
+
+real	0m4.416s
+user	0m2.987s
+sys	0m0.307s
+=== MASS 1.0 test_resources.py
+................                                                         [100%]
+16 passed in 4.65s
+
+real	0m5.295s
+user	0m4.294s
+sys	0m0.301s
+=== MASS 0.55 test_ground.py
+....................                                                     [100%]
+20 passed in 4.92s
+
+real	0m5.520s
+user	0m4.214s
+sys	0m0.158s
+=== MASS 0.55 test_real_boards.py
+............F                                                            [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert ('0.01% / 0.05% / 0.06%' == '0.00% / 0.00% / 0.00%'
+      
+      - 0.00% / 0.00% / 0.00%
+      ?    ^       ^       ^
+      + 0.01% / 0.05% / 0.06%
+      ?    ^       ^       ^)
+----------------------------- Captured stdout call -----------------------------
+demo · 1초 · 0.1 GiB · 완료
+demo · 1초 · 0.1 GiB · 완료
+tests/test_real_boards.py:56: AssertionError: assert ('0.01% / 0.05% / 0.06%' == '0.00% / 0.00% / 0.00%'
+=========================== short test summary info ============================
+FAILED tests/test_real_boards.py::test_a_board_is_solved_and_compared_with_its_reference
+1 failed, 12 passed in 2.89s
+
+real	0m3.568s
+user	0m2.883s
+sys	0m0.237s
+=== MASS 0.55 test_resources.py
+................                                                         [100%]
+16 passed in 4.00s
+
+real	0m4.584s
+user	0m4.833s
+sys	0m0.371s
+=== MASS 1.0 test_cuda.py
+..sssssssssssssssssssss................................                  [100%]
+34 passed, 21 skipped in 5.42s
+
+real	0m5.922s
+user	0m3.990s
+sys	0m0.299s
+=== MASS 1.0 test_ui.py
+........................                                                 [100%]
+24 passed in 5.54s
+
+real	0m6.125s
+user	0m3.238s
+sys	0m0.234s
+=== MASS 0.55 test_cuda.py
+..sssssssssssssssssssss................................                  [100%]
+34 passed, 21 skipped in 5.92s
+
+real	0m6.497s
+user	0m4.069s
+sys	0m0.212s
+=== MASS 0.55 test_ui.py
+........................                                                 [100%]
+24 passed in 3.36s
+
+real	0m3.950s
+user	0m3.238s
+sys	0m0.188s
+=== MASS 0.433 pattern test_mesh.py
+......F.....                                                             [100%]
+=================================== FAILURES ===================================
+E   assert np.float64(3....999999185e-11) == 4e-11 ± 1.0e-22
+      
+      comparison failed
+      Obtained: 3.4329999999999185e-11
+      Expected: 4e-11 ± 1.0e-22
+tests/test_mesh.py:208: assert np.float64(3....999999185e-11) == 4e-11 ± 1.0e-22
+=========================== short test summary info ============================
+FAILED tests/test_mesh.py::test_linear_field_energy_and_charge - assert np.fl...
+1 failed, 11 passed in 5.97s
+=== MASS 0.433 pattern test_adapt.py
+...........................                                              [100%]
+27 passed in 8.09s
+=== MASS 0.433 pattern test_solver.py
+...................                                                      [100%]
+19 passed in 2.81s
+=== MASS 0.433 pattern test_circuits.py
+..........................                                               [100%]
+26 passed in 0.06s
+=== MASS 0.433 pattern test_ground.py
+....................                                                     [100%]
+20 passed in 4.63s
+=== MASS 0.433 pattern test_real_boards.py
+............F                                                            [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert ('0.01% / 0.04% / 0.06%' == '0.00% / 0.00% / 0.00%'
+      
+      - 0.00% / 0.00% / 0.00%
+      ?    ^       ^       ^
+      + 0.01% / 0.04% / 0.06%
+      ?    ^       ^       ^)
+----------------------------- Captured stdout call -----------------------------
+demo · 1초 · 0.1 GiB · 완료
+demo · 1초 · 0.1 GiB · 완료
+tests/test_real_boards.py:56: AssertionError: assert ('0.01% / 0.04% / 0.06%' == '0.00% / 0.00% / 0.00%'
+=========================== short test summary info ============================
+FAILED tests/test_real_boards.py::test_a_board_is_solved_and_compared_with_its_reference
+1 failed, 12 passed in 3.35s
+=== MASS 0.433 pattern test_resources.py
+................                                                         [100%]
+16 passed in 4.36s
+=== MASS 0.433 pattern test_cuda.py
+..sssssssssssssssssssss................................                  [100%]
+34 passed, 21 skipped in 6.34s
+=== MASS 0.433 pattern test_ui.py
+........................                                                 [100%]
+24 passed in 3.05s

@@ -1,0 +1,41 @@
+copy of perforate reproduces the shipped result: True
+16-gon inscribed (v0.4.0)  polygon/circle area 0.9745 scale 1.00 V   2175 R 5.22289 mOhm L1M 587.501 pH L100M 558.203 pH  0.23 s
+16-gon inscribed (v0.4.0)  polygon/circle area 0.9745 scale 0.90 V   2238 R 5.23051 mOhm L1M 588.110 pH L100M 558.799 pH  0.35 s
+16-gon inscribed (v0.4.0)  polygon/circle area 0.9745 scale 0.50 V   2981 R 5.23899 mOhm L1M 588.718 pH L100M 559.377 pH  0.50 s
+16-gon inscribed (v0.4.0)  polygon/circle area 0.9745 scale 0.45 V   3186 R 5.23426 mOhm L1M 588.337 pH L100M 559.007 pH  0.53 s
+16-gon inscribed (v0.4.0)  polygon/circle area 0.9745 scale 0.25 V   6045 R 5.23704 mOhm L1M 588.521 pH L100M 559.191 pH  1.30 s
+16-gon equal area          polygon/circle area 1.0000 scale 1.00 V   2175 R 5.26044 mOhm L1M 590.261 pH L100M 560.882 pH  0.28 s
+16-gon equal area          polygon/circle area 1.0000 scale 0.90 V   2238 R 5.26786 mOhm L1M 590.854 pH L100M 561.463 pH  0.52 s
+16-gon equal area          polygon/circle area 1.0000 scale 0.50 V   2979 R 5.27627 mOhm L1M 591.458 pH L100M 562.036 pH  0.50 s
+16-gon equal area          polygon/circle area 1.0000 scale 0.45 V   3184 R 5.27178 mOhm L1M 591.094 pH L100M 561.683 pH  0.44 s
+16-gon equal area          polygon/circle area 1.0000 scale 0.25 V   5597 R 5.29496 mOhm L1M 592.776 pH L100M 563.326 pH  0.95 s
+32-gon inscribed           polygon/circle area 0.9936 scale 1.00 V   2655 R 5.25911 mOhm L1M 590.162 pH L100M 560.786 pH  0.39 s
+32-gon inscribed           polygon/circle area 0.9936 scale 0.90 V   2718 R 5.26656 mOhm L1M 590.758 pH L100M 561.370 pH  0.36 s
+32-gon inscribed           polygon/circle area 0.9936 scale 0.50 V   3463 R 5.27525 mOhm L1M 591.383 pH L100M 561.963 pH  0.53 s
+32-gon inscribed           polygon/circle area 0.9936 scale 0.45 V   3664 R 5.27049 mOhm L1M 590.999 pH L100M 561.591 pH  0.67 s
+32-gon inscribed           polygon/circle area 0.9936 scale 0.25 V   6079 R 5.29438 mOhm L1M 592.732 pH L100M 563.284 pH  0.91 s
+32-gon equal area          polygon/circle area 1.0000 scale 1.00 V   2655 R 5.26877 mOhm L1M 590.873 pH L100M 561.476 pH  0.50 s
+32-gon equal area          polygon/circle area 1.0000 scale 0.90 V   2718 R 5.27621 mOhm L1M 591.467 pH L100M 562.059 pH  0.40 s
+32-gon equal area          polygon/circle area 1.0000 scale 0.50 V   3459 R 5.28463 mOhm L1M 592.072 pH L100M 562.632 pH  0.57 s
+32-gon equal area          polygon/circle area 1.0000 scale 0.45 V   3664 R 5.28016 mOhm L1M 591.710 pH L100M 562.281 pH  0.60 s
+32-gon equal area          polygon/circle area 1.0000 scale 0.25 V   6077 R 5.30350 mOhm L1M 593.403 pH L100M 563.934 pH  1.10 s
+64-gon inscribed           polygon/circle area 0.9984 scale 1.00 V   3615 R 5.26801 mOhm L1M 590.816 pH L100M 561.421 pH  0.51 s
+64-gon inscribed           polygon/circle area 0.9984 scale 0.90 V   3678 R 5.27556 mOhm L1M 591.420 pH L100M 562.013 pH  0.47 s
+64-gon inscribed           polygon/circle area 0.9984 scale 0.50 V   4423 R 5.28421 mOhm L1M 592.042 pH L100M 562.602 pH  0.53 s
+64-gon inscribed           polygon/circle area 0.9984 scale 0.45 V   4624 R 5.27944 mOhm L1M 591.657 pH L100M 562.230 pH  0.72 s
+64-gon inscribed           polygon/circle area 0.9984 scale 0.25 V   7039 R 5.30305 mOhm L1M 593.370 pH L100M 563.902 pH  1.27 s
+64-gon equal area          polygon/circle area 1.0000 scale 1.00 V   3615 R 5.27048 mOhm L1M 590.998 pH L100M 561.598 pH  0.44 s
+64-gon equal area          polygon/circle area 1.0000 scale 0.90 V   3678 R 5.27792 mOhm L1M 591.593 pH L100M 562.181 pH  0.50 s
+64-gon equal area          polygon/circle area 1.0000 scale 0.50 V   4419 R 5.28635 mOhm L1M 592.199 pH L100M 562.755 pH  0.61 s
+64-gon equal area          polygon/circle area 1.0000 scale 0.45 V   4624 R 5.28188 mOhm L1M 591.836 pH L100M 562.403 pH  0.60 s
+64-gon equal area          polygon/circle area 1.0000 scale 0.25 V   7037 R 5.30366 mOhm L1M 593.414 pH L100M 563.943 pH  0.85 s
+
+mean over the scales 0.5, 0.45, 0.25 against the 64-gon of equal area (same model, finer polygon):
+  16-gon inscribed (v0.4.0)  R -1.018 %  L1M -0.668 %  L100M -0.682 %
+  16-gon equal area          R -0.182 %  L1M -0.119 %  L100M -0.122 %
+  32-gon inscribed           R -0.200 %  L1M -0.131 %  L100M -0.134 %
+  32-gon equal area          R -0.023 %  L1M -0.015 %  L100M -0.015 %
+  64-gon inscribed           R -0.033 %  L1M -0.021 %  L100M -0.022 %
+  64-gon equal area          R +0.000 %  L1M +0.000 %  L100M +0.000 %
+
+hole fraction f = 0.307; first-order estimate for a lattice, sigma_eff/sigma = (1-f)/(1+f): an area deficit of 2.55 % of the holes changes the sheet resistance of the lattice by -1.73 %

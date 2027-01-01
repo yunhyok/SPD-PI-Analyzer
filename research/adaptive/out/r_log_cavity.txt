@@ -1,0 +1,14 @@
+cavity    ref2      cells {'P': 33661}    6.2s
+cavity    cur       passes  7 cells 3482->26322 changes% - 0.20 0.18 0.43 0.42 0.42 0.31 0.54    7.3s
+cavity    ref4      cells {'P': 131440}   32.3s
+cavity    u_scale   cells [3482, 4834, 6728, 9606, 13460, 19046]    2.4s
+cavity    i_uni     passes  3 cells 3482->29086 changes% - 0.79 0.76 0.22    3.8s
+cavity    g_071     passes  6 cells 6728->29646 (program start 3482) changes% - 0.16 0.14 0.17 0.16 0.23 0.19    7.8s
+cavity    i_local   passes  7 cells 3482->31048 changes% - 0.22 0.23 0.51 0.42 0.47 0.26 0.35    7.3s
+cavity    i_bet     passes  7 cells 3482->26895 changes% - 0.29 0.14 0.57 0.35 0.42 0.25 0.50    6.2s
+cavity    p_top     passes  7 cells 3482->27895 changes% - 0.09 0.15 0.25 0.18 0.13 0.07 0.40    5.2s
+cavity    p_peaks   passes  8 cells 3482->27133 changes% - 0.42 0.12 0.35 0.62 0.09 0.18 0.47 0.12    7.5s
+cavity    m_l40     passes  5 cells 3482->25151 changes% - 0.17 0.53 0.58 0.61 0.08    4.8s
+cavity    m_s90     passes  4 cells 3482->36482 changes% - 0.37 0.84 0.56 0.21    5.6s
+cavity    m_l00     passes  7 cells 3482->26177 changes% - 0.25 0.15 0.35 0.43 0.42 0.35 0.56    6.4s
+cavity    p_three   passes  7 cells 3482->24980 changes% - 0.10 0.11 0.16 0.15 0.14 0.07 0.44    5.4s

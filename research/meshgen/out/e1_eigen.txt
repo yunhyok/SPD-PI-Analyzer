@@ -1,0 +1,35 @@
+analytic modes (m,n): [(np.int64(1), np.int64(0)), (np.int64(0), np.int64(1)), (np.int64(2), np.int64(0)), (np.int64(1), np.int64(1)), (np.int64(2), np.int64(1)), (np.int64(3), np.int64(0)), (np.int64(3), np.int64(1)), (np.int64(0), np.int64(2)), (np.int64(4), np.int64(0)), (np.int64(1), np.int64(2)), (np.int64(2), np.int64(2)), (np.int64(4), np.int64(1)), (np.int64(3), np.int64(2)), (np.int64(5), np.int64(0)), (np.int64(5), np.int64(1)), (np.int64(4), np.int64(2)), (np.int64(6), np.int64(0)), (np.int64(0), np.int64(3)), (np.int64(1), np.int64(3)), (np.int64(6), np.int64(1)), (np.int64(2), np.int64(3)), (np.int64(5), np.int64(2)), (np.int64(3), np.int64(3)), (np.int64(7), np.int64(0))]
+
+pitch 1 mm, target 920 vertices; highest of the 24 modes has 11.4 grid steps per wavelength, the first 80
+generator                               V      F  scale | rel. frequency error: mode1 (1,0)   mean of 24   worst of 24   rms | min angle  max angle  neg.cot(int/bnd) | gen ms
+a current (square grid)               920   1718  1.001 | -2.789e-04  -5.438e-03  -1.371e-02  6.539e-03 |  40.54   96.21    0/ 60 |     7.7
+b hex lattice                         938   1750  0.983 | -2.044e-04  -5.060e-03  -1.010e-02  5.914e-03 |  15.92  117.03    0/ 41 |     6.7
+c square + 5 ODT                      920   1718  1.001 | -2.564e-04  -5.236e-03  -1.134e-02  6.083e-03 |  32.90  102.63    0/  0 |    35.9
+c square + 20 ODT                     920   1718  1.001 | -2.481e-04  -5.080e-03  -1.102e-02  5.924e-03 |  32.25   99.50    0/  0 |   134.8
+c square + 5 Lloyd                    920   1718  1.001 | -2.754e-04  -5.069e-03  -1.265e-02  6.044e-03 |  39.87   90.64    0/  0 |   134.2
+c square + 20 Lloyd                   920   1718  1.001 | -2.568e-04  -4.688e-03  -1.158e-02  5.577e-03 |  42.09   94.88    0/  0 |   477.4
+c square + 5 CPT                      920   1718  1.001 | -2.600e-04  -5.384e-03  -1.156e-02  6.255e-03 |  32.83   99.88    0/  0 |    32.6
+c hex + 5 ODT                         938   1750  0.983 | -2.069e-04  -4.997e-03  -1.028e-02  5.812e-03 |  33.14  110.33    0/  0 |    34.6
+d Triangle pq30a (CDT+Ruppert)        917   1730  1.193 | -2.473e-04  -5.398e-03  -1.118e-02  6.282e-03 |  30.01  118.05    0/ 12 |     1.0
+d Triangle pq20a                      917   1730  1.182 | -2.299e-04  -5.702e-03  -1.204e-02  6.665e-03 |  24.69  120.05    0/ 22 |     1.0
+d Triangle pq33a, free boundary       922   1746  1.248 | -2.355e-04  -5.320e-03  -1.105e-02  6.217e-03 |  33.01  113.13    0/ 13 |     1.2
+e Gmsh 6 frontal-Delaunay             920   1720  0.975 | -2.154e-04  -4.966e-03  -1.036e-02  5.795e-03 |  39.32   87.49    0/  0 |     5.5
+e Gmsh 5 Delaunay                     923   1732  1.029 | -2.239e-04  -5.333e-03  -1.113e-02  6.235e-03 |  30.79  108.63    1/  4 |     4.7
+e Gmsh 1 MeshAdapt                    920   1720  0.979 | -2.082e-04  -5.225e-03  -1.086e-02  6.077e-03 |  32.37  101.73    0/  0 |    28.2
+
+pitch 0.5 mm, target 3440 vertices; highest of the 24 modes has 22.9 grid steps per wavelength, the first 160
+generator                               V      F  scale | rel. frequency error: mode1 (1,0)   mean of 24   worst of 24   rms | min angle  max angle  neg.cot(int/bnd) | gen ms
+a current (square grid)              3440   6638  1.001 | -7.015e-05  -1.367e-03  -3.439e-03  1.639e-03 |  35.82  103.08    0/120 |    33.3
+b hex lattice                        3447   6648  0.988 | -5.319e-05  -1.279e-03  -2.606e-03  1.494e-03 |  21.27  112.82    0/ 29 |    24.8
+c square + 5 ODT                     3440   6638  1.001 | -6.319e-05  -1.390e-03  -2.999e-03  1.624e-03 |  33.01  100.64    0/  0 |   135.1
+c square + 20 ODT                    3440   6638  1.001 | -6.236e-05  -1.343e-03  -2.874e-03  1.564e-03 |  33.03  100.46    0/  0 |   417.3
+c square + 5 Lloyd                   3440   6638  1.001 | -6.944e-05  -1.336e-03  -3.385e-03  1.604e-03 |  39.36   92.25    0/  0 |   506.8
+c square + 20 Lloyd                  3440   6638  1.001 | -6.545e-05  -1.241e-03  -3.109e-03  1.484e-03 |  41.27   91.56    0/  0 |  1895.9
+c square + 5 CPT                     3440   6638  1.001 | -6.325e-05  -1.411e-03  -3.025e-03  1.648e-03 |  32.85  100.13    0/  0 |   134.7
+c hex + 5 ODT                        3447   6648  0.988 | -5.362e-05  -1.287e-03  -2.636e-03  1.502e-03 |  32.85   97.53    0/  0 |   129.6
+d Triangle pq30a (CDT+Ruppert)       3439   6678  1.220 | -6.217e-05  -1.413e-03  -2.853e-03  1.650e-03 |  30.08  119.62    0/ 26 |     3.4
+d Triangle pq20a                     3442   6684  1.215 | -5.947e-05  -1.401e-03  -2.738e-03  1.631e-03 |  24.41  123.17    0/ 43 |     3.1
+d Triangle pq33a, free boundary      3430   6665  1.282 | -5.965e-05  -1.409e-03  -2.910e-03  1.643e-03 |  33.00  113.64    0/ 21 |     3.8
+e Gmsh 6 frontal-Delaunay            3452   6674  0.988 | -5.436e-05  -1.286e-03  -2.655e-03  1.501e-03 |  41.75   92.62    0/  0 |    18.7
+e Gmsh 5 Delaunay                    3431   6646  1.049 | -5.573e-05  -1.373e-03  -2.822e-03  1.606e-03 |  31.78  105.37    6/  0 |    14.6
+e Gmsh 1 MeshAdapt                   3433   6644  1.033 | -5.430e-05  -1.333e-03  -2.777e-03  1.557e-03 |  29.31  106.38    2/  0 |   126.5

@@ -1,0 +1,14 @@
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/mesh.py b/pi_analyzer/mesh.py
+--- a/pi_analyzer/mesh.py	2027-01-01 07:55:42.787595080 +0000
++++ b/pi_analyzer/mesh.py	2027-01-01 13:51:10.807580295 +0000
+@@ -355,8 +355,8 @@
+         # Local plane-pair voltage is relative to the facing sheet. GND carries the residual current.
+         share = 1.0 if graph.is_ground else 0.0
+         faces_dc = 1 + (1 - share) * sheet.split
+-        r = faces_dc / (layer.t * layer.sigma)
+-        ell = MU * sheet.gap * (1 - 0.5 * share)
++        r = faces_dc / (layer.t * layer.sigma) * (1e-6 if graph.is_ground else 1.0)
++        ell = MU * sheet.gap * (1 - 0.5 * share) * (1e-6 if graph.is_ground else 1.0)
+         crowding = 2.0 - np.average(fraction, weights=areas)
+         skin = MU * layer.sigma * (layer.t * (2 - share) * sheet.split * crowding / faces_dc) ** 2
+         key = ("metal", round(ell / r, 16), round(skin, 16))

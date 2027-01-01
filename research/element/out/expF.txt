@@ -1,0 +1,66 @@
+Experiment F: a mass correction that keeps the sparsity pattern of the stiffness.
+
+M_kp = M_lumped - sum over triangles (area_T / 8) * K_T   (K_T = cotangent element stiffness, dimensionless)
+On the right-triangle lattice this equals the 5/8 blend for plane waves (error +-(kh)^2/96) but adds no
+matrix entries, because the diagonal edges carry no stiffness. Question: is it safe on other meshes?
+Printed per mesh and mass: largest and mean relative error of the 40 resonance frequencies [%], the smallest
+eigenvalue of D^-1/2 M D^-1/2 (D = lumped mass; > 0 means the mass matrix is positive definite), the
+number of matrix entries of K + g^2 M, and the time of one complex factorisation plus solve (best of 3).
+
+usage: expF.py [N ...]
+
+  N mesh                         mass            max err % mean err % min eig of M/D  entries factor+solve ms
+ 36 square (repository)          lumped             0.1392    -0.0548         1.0000    72012            95.4
+ 36 square (repository)          blend 0.5          0.0463    +0.0070         0.6287    99182           154.2
+ 36 square (repository)          blend 0.55         0.0342    +0.0008         0.6658    99182           114.6
+ 36 square (repository)          blend 0.625        0.0445    -0.0085         0.7215    99182           146.5
+ 36 square (repository)          K-proportional     0.0449    -0.0087         0.4053    72012            62.5
+ 36 hex, same node density       lumped             0.1102    -0.0539         1.0000    98858           100.0
+ 36 hex, same node density       blend 0.5          0.0012    -0.0003         0.6250    98858            99.9
+ 36 hex, same node density       blend 0.55         0.0115    -0.0056         0.6625    98858           116.9
+ 36 hex, same node density       blend 0.625        0.0279    -0.0137         0.7188    98858           148.6
+ 36 hex, same node density       K-proportional     0.0157    -0.0078         0.0874    98858           149.7
+ 36 jitter +-0.3 pitch           lumped             0.1363    -0.0617         1.0000    99182           141.4
+ 36 jitter +-0.3 pitch           blend 0.5          0.0218    +0.0049         0.6303    99182           129.0
+ 36 jitter +-0.3 pitch           blend 0.55         0.0136    -0.0018         0.6673    99182           151.1
+ 36 jitter +-0.3 pitch           blend 0.625        0.0341    -0.0118         0.7227    99182            81.5
+ 36 jitter +-0.3 pitch           K-proportional  mass not positive definite        -0.0915    99182            79.0
+ 36 graded rings at 3 contacts   lumped             0.1391    -0.0547         1.0000    72198            56.5
+ 36 graded rings at 3 contacts   blend 0.5          0.0463    +0.0070         0.6287    99336           110.5
+ 36 graded rings at 3 contacts   blend 0.55         0.0342    +0.0008         0.6658    99336           153.8
+ 36 graded rings at 3 contacts   blend 0.625        0.0445    -0.0085         0.7215    99336           154.7
+ 36 graded rings at 3 contacts   K-proportional     0.0449    -0.0087         0.3501    72198           102.9
+ 36 patches of halved pitch      lumped             0.1365    -0.0539         1.0000    77490           112.7
+ 36 patches of halved pitch      blend 0.5          0.0444    +0.0067         0.6292   106364           219.0
+ 36 patches of halved pitch      blend 0.55         0.0325    +0.0007         0.6663   106364           129.8
+ 36 patches of halved pitch      blend 0.625        0.0436    -0.0084         0.7219   106364           176.8
+ 36 patches of halved pitch      K-proportional     0.0440    -0.0087         0.4053    77490           101.6
+ 12 square (repository)          lumped             1.2653    -0.4970         1.0000     8652             7.8
+ 12 square (repository)          blend 0.5          0.3910    +0.0507         0.6291    11566             9.4
+ 12 square (repository)          blend 0.55         0.2833    -0.0046         0.6662    11566             9.5
+ 12 square (repository)          blend 0.625        0.4299    -0.0873         0.7218    11566             9.4
+ 12 square (repository)          K-proportional     0.4449    -0.0933         0.3879     8652             3.9
+ 12 hex, same node density       lumped             0.9979    -0.4881         1.0000    11335             8.9
+ 12 hex, same node density       blend 0.5          0.0305    -0.0088         0.6251    11335             8.5
+ 12 hex, same node density       blend 0.55         0.1208    -0.0571         0.6626    11335             6.1
+ 12 hex, same node density       blend 0.625        0.2686    -0.1295         0.7188    11335             5.0
+ 12 hex, same node density       K-proportional     0.1658    -0.0807         0.0878    11335             5.3
+ 12 jitter +-0.3 pitch           lumped             1.2587    -0.5517         1.0000    11566             6.1
+ 12 jitter +-0.3 pitch           blend 0.5          0.1667    +0.0363         0.6296    11566             4.1
+ 12 jitter +-0.3 pitch           blend 0.55         0.1746    -0.0230         0.6666    11566             5.3
+ 12 jitter +-0.3 pitch           blend 0.625        0.3572    -0.1118         0.7222    11566             5.7
+ 12 jitter +-0.3 pitch           K-proportional     0.3483    -0.1063         0.1718    11566             5.5
+ 12 graded rings at 3 contacts   lumped             1.2585    -0.4958         1.0000     9174             4.4
+ 12 graded rings at 3 contacts   blend 0.5          0.3806    +0.0503         0.6291    12056             5.4
+ 12 graded rings at 3 contacts   blend 0.55         0.2730    -0.0048         0.6662    12056             5.5
+ 12 graded rings at 3 contacts   blend 0.625        0.4260    -0.0873         0.7218    12056             5.3
+ 12 graded rings at 3 contacts   K-proportional     0.4414    -0.0934         0.2386     9174             4.3
+ 12 patches of halved pitch      lumped             1.0481    -0.4233         1.0000    14122             7.3
+ 12 patches of halved pitch      blend 0.5          0.3275    +0.0356         0.6291    18734             9.3
+ 12 patches of halved pitch      blend 0.55         0.2394    -0.0106         0.6662    18734             9.4
+ 12 patches of halved pitch      blend 0.625        0.3489    -0.0797         0.7218    18734             9.4
+ 12 patches of halved pitch      K-proportional     0.3641    -0.0861         0.3398    14122            10.5
+
+real	0m40.688s
+user	0m27.219s
+sys	0m0.699s

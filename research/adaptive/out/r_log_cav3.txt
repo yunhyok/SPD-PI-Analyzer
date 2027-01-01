@@ -1,0 +1,9 @@
+cav3      ref2      cells {'P': 82371}   17.0s
+cav3      cur       passes  5 cells 8036->37279 changes% - 0.63 1.44 0.89 0.39 0.91   11.3s
+cav3      u_scale   cells [8036, 11186, 15864, 22450, 31616]    4.4s
+cav3      g_071     passes  4 cells 15864->48425 (program start 8036) changes% - 0.28 0.46 0.80 0.23   15.9s
+cav3      i_local   passes  5 cells 8036->42191 changes% - 0.58 1.60 0.44 0.70 0.53   11.0s
+cav3      i_bet     passes  5 cells 8036->41001 changes% - 0.61 1.42 0.61 0.48 0.69   10.9s
+cav3      p_peaks   passes  6 cells 8036->40588 changes% - 0.63 0.55 1.04 0.59 0.36 0.74   12.4s
+cav3      m_l40     passes  4 cells 8036->38598 changes% - 0.97 2.10 0.58 0.99    9.0s
+cav3      ref4      cells {'P': 314896}  105.1s

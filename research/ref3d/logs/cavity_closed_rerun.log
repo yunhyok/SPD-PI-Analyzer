@@ -1,0 +1,24 @@
+mesh {'tets': 1453, 'vertices': 493, 'mesh_seconds': 0.1, 'atoms': 2, 'solids': 2, 'materials': ['fr4', 'fr4_port0'], 'boundaries': ['default', 'pec'], 'grading_used': 0.3, 'h': {'air': 3.0, 'plane': 3.0, 'rim': 3.0, 'via': 0.06, 'port': 0.15, 'grading': 0.3, 'skin': 0.0, 'closeedge': 0.0, 'curv': 2.0}, 'stretch': 5.0} materials ['fr4', 'fr4_port0'] boundaries ['default', 'pec']
+  sweep: 3 snapshots, basis 6, worst residual 2.36e+00 at 3.8750 GHz
+  sweep: 4 snapshots, basis 8, worst residual 3.81e-01 at 5.3232 GHz
+  sweep: 5 snapshots, basis 10, worst residual 1.08e-03 at 4.5380 GHz
+  sweep: 6 snapshots, basis 12, worst residual 1.24e-06 at 5.7653 GHz
+solve {'order': 2, 'dofs': 11217, 'seconds_per_solve': 0.1, 'sweep_check_max_rel': 1.352543514241725e-13, 'seconds': 2.1, 'peak_rss_gb': 0.26}
+order 2 plane h 3.0: dofs 11217 tets 1453  |Z| err median 2.47e-04 max 9.00e-03  complex err median 3.03e-04 max 1.03e-02
+  peak(1,0): FEM 2.4950 GHz |Z|=16.594   series 2.4950 GHz |Z|=16.594;  low-f C: FEM 212.999 pF series 212.999 pF
+mesh {'tets': 2277, 'vertices': 785, 'mesh_seconds': 0.2, 'atoms': 2, 'solids': 2, 'materials': ['fr4', 'fr4_port0'], 'boundaries': ['default', 'pec'], 'grading_used': 0.3, 'h': {'air': 3.0, 'plane': 1.5, 'rim': 1.5, 'via': 0.06, 'port': 0.15, 'grading': 0.3, 'skin': 0.0, 'closeedge': 0.0, 'curv': 2.0}, 'stretch': 5.0} materials ['fr4', 'fr4_port0'] boundaries ['default', 'pec']
+  sweep: 3 snapshots, basis 6, worst residual 2.16e+00 at 3.8750 GHz
+  sweep: 4 snapshots, basis 8, worst residual 3.16e-01 at 5.3232 GHz
+  sweep: 5 snapshots, basis 10, worst residual 8.96e-04 at 4.5380 GHz
+  sweep: 6 snapshots, basis 12, worst residual 6.96e-07 at 5.7653 GHz
+solve {'order': 2, 'dofs': 17109, 'seconds_per_solve': 0.2, 'sweep_check_max_rel': 4.1591385226463416e-13, 'seconds': 3.0, 'peak_rss_gb': 0.33}
+order 2 plane h 1.5: dofs 17109 tets 2277  |Z| err median 1.95e-04 max 8.58e-03  complex err median 2.01e-04 max 9.81e-03
+  peak(1,0): FEM 2.4950 GHz |Z|=16.594   series 2.4950 GHz |Z|=16.594;  low-f C: FEM 212.999 pF series 212.999 pF
+mesh {'tets': 2277, 'vertices': 785, 'mesh_seconds': 0.2, 'atoms': 2, 'solids': 2, 'materials': ['fr4', 'fr4_port0'], 'boundaries': ['default', 'pec'], 'grading_used': 0.3, 'h': {'air': 3.0, 'plane': 1.5, 'rim': 1.5, 'via': 0.06, 'port': 0.15, 'grading': 0.3, 'skin': 0.0, 'closeedge': 0.0, 'curv': 2.0}, 'stretch': 5.0} materials ['fr4', 'fr4_port0'] boundaries ['default', 'pec']
+  sweep: 3 snapshots, basis 6, worst residual 2.09e+00 at 3.8750 GHz
+  sweep: 4 snapshots, basis 8, worst residual 3.06e-01 at 5.3232 GHz
+  sweep: 5 snapshots, basis 10, worst residual 8.45e-04 at 4.5380 GHz
+  sweep: 6 snapshots, basis 12, worst residual 8.27e-06 at 5.1150 GHz
+solve {'order': 3, 'dofs': 47776, 'seconds_per_solve': 1.1, 'sweep_check_max_rel': 3.2142094047893173e-13, 'seconds': 14.8, 'peak_rss_gb': 0.93}
+order 3 plane h 1.5: dofs 47776 tets 2277  |Z| err median 5.96e-06 max 2.84e-04  complex err median 6.60e-06 max 3.25e-04
+  peak(1,0): FEM 2.4950 GHz |Z|=16.594   series 2.4950 GHz |Z|=16.594;  low-f C: FEM 212.999 pF series 212.999 pF
