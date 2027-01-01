@@ -98,23 +98,23 @@ P1 PositiveTerminal Node1 NegativeTerminal Node2
     assert told == [True, False]
 
 
-def _large_plane(folder, hz, width=165, height=104, x=15, y=41):
+def _large_plane(folder, hz):
     """One port on a plane with more modes than its first snapshots span: warnings, graph and rail model."""
     path = folder / "plane.spd"
     path.write_text(
-        f"""
+        """
 .Package $Board
 .Shape Supply
-Box1::P+ 0mm 0mm {width}mm {height}mm
+Box1::P+ 0mm 0mm 165mm 104mm
 .EndShape
 .Shape Return
-Box2::G+ 0mm 0mm {width}mm {height}mm
+Box2::G+ 0mm 0mm 165mm 104mm
 .EndShape
 Signal$A Thickness = 18u Conductivity = 5.8e7 Shape = Supply
 Medium$Gap Thickness = 0.2mm Permittivity = 4 LossTangent = 0.002
 Signal$B Thickness = 18u Conductivity = 5.8e7 Shape = Return
-Node1::P X = {x}mm Y = {y}mm Layer = Signal$A
-Node2::G X = {x}mm Y = {y}mm Layer = Signal$B
+Node1::P X = 15mm Y = 41mm Layer = Signal$A
+Node2::G X = 15mm Y = 41mm Layer = Signal$B
 .Port
 P1 PositiveTerminal Node1 NegativeTerminal Node2
 .EndPort
@@ -178,10 +178,11 @@ def test_a_rail_model_settles_on_neither_held_snapshots_nor_part_of_the_points(t
 
 
 def test_a_rail_model_is_checked_although_half_of_its_snapshots_span_all_of_them(tmp_path):
-    # A long strip over a band that leaves out the low frequencies: the space misses a resonance.
-    _, graph, _ = _large_plane(tmp_path, np.geomspace(1e7, 3e9, 5), 227, 40, 6, 6)
-    hz = np.geomspace(5e7, 2.16e9, 330)
-    assert _off(graph, project(graph, hz, {}), hz[-20:]) < 1e-4
+    _, graph, _ = _large_plane(tmp_path, np.geomspace(1e7, 3e9, 5))
+    hz = np.geomspace(1e7, 3e9, 81)
+    # Snapshots up to the first resonances are smooth and hold little of the band above.
+    with patch.object(reduce, "samples", lambda _: list(range(0, 64, 4))):
+        assert _off(graph, project(graph, hz, {}), hz[-30:]) < 1e-4
 
 
 def test_linear_field_energy_and_charge():
