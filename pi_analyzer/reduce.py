@@ -184,9 +184,10 @@ def _index(graph):
     return groups, incidence, weights, types, drive
 
 
-def span(a, threads=1, check=halted):
-    """Orthonormal basis of the columns of a tall matrix, down to 1e-12 of its largest singular value.
+def span(a, threads=1, check=halted, scale=None):
+    """Orthonormal basis of the columns of a tall matrix, down to 1e-12 of `scale`.
 
+    That is the largest singular value unless the columns are remainders of larger ones.
     Row blocks of a fixed height are reduced by QR in threads, so the result does not depend on
     their number. The stacked triangles carry the singular values and turn each Q into its
     share of the left singular vectors.
@@ -207,7 +208,7 @@ def span(a, threads=1, check=halted):
     with ThreadPoolExecutor(threads) as pool:
         q, r = zip(*pool.map(triangle, parts))
         w, s, _ = np.linalg.svd(np.vstack(r), full_matrices=False)
-        w = w[:, s > 1e-12 * s[0]]
+        w = w[:, s > 1e-12 * (scale or s[0])]
         basis = np.empty((rows, w.shape[1]))
         at = np.cumsum([0, *map(len, r)])
 
@@ -288,9 +289,12 @@ def _galerkin(basis, incidence, weights, types, count, threads, check):
     return stamps
 
 
-# Change of the reduced response that still calls for a snapshot, and how many may be added.
-SETTLED = 1.0e-4
-ADDED = 64
+# Change of the reduced response that still calls for a snapshot, how many may be added, and the dense
+# work of one comparison in frequencies times unknowns cubed. What a last snapshot changes is not the
+# error that is left: 1.2e-5 was seen before 4.5e-3, and 1e-4 is wanted.
+SETTLED = 1.0e-6
+ADDED = 128
+PASS = 2**32
 
 
 def project(graph, hz, models, threads=1, check=halted):
@@ -340,14 +344,28 @@ def project(graph, hz, models, threads=1, check=halted):
             snapshots[:, start : start + half] = voltage.real
             snapshots[:, start + half : start + 2 * half] = voltage.imag
 
-        def response(drive, stamps):
-            """All drives of a reduced model at the watched frequencies."""
-            step = max(1, 2**25 // (16 * len(drive) ** 2))
+        def moved(watch):
+            """Largest scaled change per drive that the columns of the basis from `old` on make."""
+            drive, flat = basis.T @ rhs, stamps.reshape(len(stamps), -1)
+            order, many = drive.shape
+            step = max(1, 2**25 // (16 * order**2))
 
             def solve(part):
                 check()
-                nodal = (coeff[part] @ stamps.reshape(len(stamps), -1)).reshape(len(part), *drive.shape[:1] * 2)
-                return drive.T @ np.linalg.solve(nodal, drive)
+                nodal = (coeff[part] @ flat).reshape(len(part), order, order)
+                # The model before is the leading block: one elimination gives its response and the change.
+                load = np.broadcast_to(drive[:old], (len(part), old, many))
+                x = np.linalg.solve(nodal[:, :old, :old], np.concatenate((load, nodal[:, :old, old:]), axis=2))
+                left = nodal[:, old:, :old] @ x
+                rest = drive[old:] - left[:, :, :many]
+                gain = rest.transpose(0, 2, 1) @ np.linalg.solve(nodal[:, old:, old:] - left[:, :, many:], rest)
+                scale = np.sqrt(abs(np.einsum("fii->fi", drive[:old].T @ x[:, :, :many] + gain)))
+                bound = scale[:, :, None] * scale[:, None, :]
+                change = np.divide(abs(gain), bound, out=np.zeros(bound.shape), where=bound > 0)
+                # Return bridges act through the GND network, which is itself reduced to a percent.
+                change[:, primary:] *= SETTLED / 0.01
+                change[:, :primary, primary:] *= SETTLED / 0.01
+                return change.max(axis=2)
 
             return np.concatenate(list(pool.map(solve, [watch[i : i + step] for i in range(0, len(watch), step)])))
 
@@ -365,47 +383,51 @@ def project(graph, hz, models, threads=1, check=halted):
             snapshots /= norms
             basis = span(snapshots, threads, check)
             # A plane with more modes in the band than its few drives span is wrong between the
-            # snapshots, and nothing in the reduced model shows it. Snapshots of every drive are
-            # therefore added where the response still moves, starting from the change that half
-            # of the snapshots make.
+            # snapshots, and nothing in the reduced model shows it. Snapshots of the drives whose
+            # response still moves are therefore added where it moves most, starting from the
+            # change that half of the snapshots make.
             # shortcut: rails reduced to more than 320 unknowns are not checked and none grows past
             # 768, the dense solves of a check would rival the sweep; revisit when a rail with
             # over 20 ports and taps is wrong between its snapshots
             checked = basis.shape[1] <= 320
             if checked:
-                # Half of the snapshots, in the coordinates of the model that all of them span.
-                inner = span((basis.T @ snapshots)[:, half], threads, check)
+                # Half of the snapshots come first, so that their model is the leading block. They are cut
+                # at 1e-8: smooth snapshots depend on each other, and at 1e-12 half of them often span
+                # the space of all, which then agrees with itself whatever it misses.
+                inner = span((basis.T @ snapshots)[:, half], threads, check, 1.0e4)
+                basis, old = basis @ np.linalg.qr(inner, mode="complete")[0], inner.shape[1]
             del snapshots
             stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
-            if checked:
-                reach = min(len(hz), 1025, max(65, 2**32 // basis.shape[1] ** 3))
-                watch = np.unique(np.linspace(0, len(hz) - 1, reach).round().astype(int))
-                added = []
-                before = response(inner.T @ (basis.T @ rhs), inner.T @ stamps @ inner)
-                while True:
-                    after = response(basis.T @ rhs, stamps)
-                    scale = np.sqrt(abs(np.einsum("fii->fi", after)))
-                    bound = scale[:, :, None] * scale[:, None, :]
-                    change = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
-                    # Return bridges act through the GND network, which is itself reduced to a percent.
-                    change[:, primary:] *= 0.01
-                    change[:, :primary, primary:] *= 0.01
-                    change = change.max(axis=(1, 2))
-                    change[np.isin(watch, added)] = 0.0
-                    if change.max() < SETTLED or len(added) == ADDED or basis.shape[1] > 768:
+            most = len(grid) + ADDED
+            while checked:
+                # A pass costs about as many dense solves as the first one, however the model grows. The
+                # points that it leaves out have their turn before the model counts as settled.
+                stride = max(1, min(-(-len(hz) * basis.shape[1] ** 3 // PASS), len(hz) // 65))
+                for turn in range(stride):
+                    watch = np.arange(turn, len(hz), stride)
+                    change = moved(watch)
+                    # The model is exact at its snapshots, so they show nothing of the other frequencies.
+                    # Nor do their twins: the two progressions of a band can meet up to rounding.
+                    change[np.isclose(hz[watch, None], hz[grid], 1e-9).any(axis=1)] = 0.0
+                    if change.max() >= SETTLED:
                         break
-                    added.append(watch[change.argmax()])
-                    voltage = voltages(added[-1], rhs)
-                    fresh = np.column_stack((voltage.real, voltage.imag))
-                    norms = np.linalg.norm(fresh, axis=0)
-                    basis = span(np.column_stack((basis, fresh[:, norms > 0] / norms[norms > 0])), threads, check)
-                    stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
-                    before = after
-                    # A pass costs about as many dense solves as the first one, however the model grows.
-                    while len(watch) >= 130 and len(watch) * basis.shape[1] ** 3 > 2**32:
-                        watch, before = watch[::2], before[::2]
-                if change.max() >= SETTLED:
+                else:
+                    break
+                if len(grid) == most or basis.shape[1] > 768:
                     graph.warnings.add("전원망 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 권장")
+                    break
+                k = change.max(axis=1).argmax()
+                grid.append(watch[k])
+                voltage = voltages(watch[k], rhs[:, change[k] >= SETTLED])
+                fresh = np.column_stack((voltage.real, voltage.imag))
+                norms = np.linalg.norm(fresh, axis=0)
+                fresh = fresh[:, norms > 0] / norms[norms > 0]
+                # Twice, because rounding of the first projection shows in the smallest additions.
+                for _ in range(2):
+                    if fresh.shape[1]:
+                        fresh = span(fresh - basis @ (basis.T @ fresh), threads, check, 1.0)
+                basis, old = np.column_stack((basis, fresh)), basis.shape[1]
+                stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
     drive = basis.T @ rhs
     stamps, pack = _pack(coeff, stamps, [i for i, x in enumerate(specs) if x[0] == "metal"])
     law = (list(specs), pack)
