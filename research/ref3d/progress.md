@@ -329,7 +329,7 @@ a_plain(비아 급전 2포트)과 cavity_small(갭 포트 1개)은 포트 구조
 | NGSolve 3D FEM (`fem3d.py`) | H(curl) 차수 p 사면체, E장 curl-curl 식, 두께 0 PEC 구리, 공기 상자 + 1차 흡수 경계, 축소 기저 주파수 스윕 | 닫힌 공동에서 급수 대비 \|Z\| 중앙값 1.95e-4(차수 2), 5.96e-6(차수 3). 열린 모형은 margin 4 대 12 mm 에서 \|Z\| 중앙값 0.30 %, 피크 높이 최대 5.4 % 차이. 현재 판과 이전 판(메시·허용값도 다름)은 4.9–5.8 GHz 에서 중앙값 1.8 % 차이. 비아 보드는 a_plain 해 1건과 형상 면적 점검 1건 | 유망 (독립 기준으로 쓸 만큼의 수렴은 미확인) | 현재 판의 닫힌 공동 회귀 검증, 비아 배럴 면적 32 % 차이, 비아 메시·포트 띠 폭 민감도, margin 24, 메시·차수 수렴, FDTD 교차 확인 |
 | 해석적 공동 급수 (`cavity.py`) | 자기벽 2D 공동 급수, 유한 직사각형 포트 | C 극한 1e-4 이내, 절단 5.5e-6 / 6.5e-7 | 개선 없음 (독립 기준으로는 쓸 수 없음. 프로그램과 같은 모형. 3D 코드 검증용으로만 사용) | 문헌 출처 대조 |
 | openEMS FDTD (`fdtd.py`) | PML 8셀, 가우스 펄스 가진, 집중 포트, 손실은 전도도 kappa | 빌드와 import 확인. 첫 실행에서 모형 생성과 시간 전진까지 됨(293760 셀, 93–133 스텝/s). 46 s 에 중단. 결과 0건 | 모름 | 대기열 끝의 `fdtd.py cavity_small base end=1e-4`, 같은 손실의 FEM(`kappa=0.02225`)과 비교, 격자 수렴 |
-| FastHenry2 (준정적 L) | 과제문이 지정한 대안 | README·LICENSE 이름 10가지 모두 HTTP 404, GitHub API 는 세션 정책으로 거부 | 모름 | 소스 확보 경로 |
+| FastHenry2 (준정적 L) | 과제문이 지정한 대안 | README·LICENSE 이름 10가지 모두 HTTP 404, GitHub API 는 개발 환경 정책으로 거부 | 모름 | 소스 확보 경로 |
 | FasterCap (준정적 C) | README 만 확인 (LGPL 2.1 이상) | 2차[68] | 모름 | 빌드, 검증 |
 | Palace, pymeep, dolfinx, emerge, mfem, getdp | 가용성과 라이선스 조사만 | 1차[16]–[22], 2차[64]–[68] | 모름 | 필요할 때만 |
 | MKL Pardiso, UMFPACK (직접 해법 교체) | sparsecholesky 대신 사용 | pardiso 22.2 s 대 17.9 s (119988 ndof), 17.8 대 13.9 s (77667 자유도). umfpack 84.4 s, 7.00 GB | 개선 없음 | 없음 |
@@ -451,8 +451,8 @@ PyPI 의 `palace` 0.2.5 는 오디오 라이브러리, `meep` 1.0.6 은 작업 �
 - a_plain base 의 RSS 는 2.64 GB 임. 과제문의 실행당 2 GB 지침과 `README.md` 의 "~110 000 unknowns = ~2 GB" 를 넘음(자유도 98343).
 - 첫 프로그램 대 3D 비교(a_plain)의 포트 정의가 다름. 3D 의 전류 띠 포트와 프로그램의 절점 포트 차이가 L 에 얼마나 들어가는지 모름. 이것이 풀리기 전에는 L·직렬 공진 차이(−26 %, +19 %)를 프로그램 오차로 쓸 수 없음.
 - `run_fem.py` 의 `DONE` 줄에 찍히는 `C(50MHz)` 가 kappa 실행(203.8562 pF)과 좁은 대역 실행(n12: −5.5184 pF)에서는 용량이 아님. 보고서에 그대로 옮기면 틀린 값이 됨.
-- `README.md` 가 기록과 어긋나는 곳: (1) "the exact command lines of the first session were not logged" 라고 하나 정확한 명령이 1차[45], [59]에 있음(이 문서의 "설치한 것"). (2) apt 꾸러미 목록이 1차[45]의 명령과 다르게 적힘(libcurl4-openssl-dev, libjpeg-dev 를 들고 zlib1g-dev 는 빠짐). (3) NGSolve 설치 줄에 판 고정(`ngsolve==6.2.2608`)이 없음. (4) "openEMS 0.0.37 + dev" 는 꾸러미 메타데이터의 0.37.0.post1.dev1 과 다름. (5) "REPORT.md section 3.3" 을 가리키나 `REPORT.md` 가 없음. (6) a_plain base 를 "~2 GB, 11-14 direct solves" 라 했으나 실제는 2.64 GB, 스냅샷 8개와 검사 풀이 2회임. (7) `run_prog.py` 설명에 `extend` 인자가 없음(README 가 먼저 쓰임). (8) margin 12 mm 를 권하나 12 mm 가 충분한지 볼 24 mm 결과가 아직 없음(전 대역 m24 는 실패, n24 는 실행 중).
-- 2차[171]–[172]: 강의 노트 WebFetch 가 호스트(courses.egr.uh.edu)가 세션의 허용 네트워크 밖이라 실패. 문헌 두 건은 검색 요약만 보았고 식은 확인하지 못함.
+- `README.md` 가 기록과 어긋나는 곳: (1) "the exact command lines of the first run were not logged" 라고 하나 정확한 명령이 1차[45], [59]에 있음(이 문서의 "설치한 것"). (2) apt 꾸러미 목록이 1차[45]의 명령과 다르게 적힘(libcurl4-openssl-dev, libjpeg-dev 를 들고 zlib1g-dev 는 빠짐). (3) NGSolve 설치 줄에 판 고정(`ngsolve==6.2.2608`)이 없음. (4) "openEMS 0.0.37 + dev" 는 꾸러미 메타데이터의 0.37.0.post1.dev1 과 다름. (5) "REPORT.md section 3.3" 을 가리키나 `REPORT.md` 가 없음. (6) a_plain base 를 "~2 GB, 11-14 direct solves" 라 했으나 실제는 2.64 GB, 스냅샷 8개와 검사 풀이 2회임. (7) `run_prog.py` 설명에 `extend` 인자가 없음(README 가 먼저 쓰임). (8) margin 12 mm 를 권하나 12 mm 가 충분한지 볼 24 mm 결과가 아직 없음(전 대역 m24 는 실패, n24 는 실행 중).
+- 2차[171]–[172]: 강의 노트 WebFetch 가 호스트(courses.egr.uh.edu)가 개발 환경의 허용 네트워크 밖이라 실패. 문헌 두 건은 검색 요약만 보았고 식은 확인하지 못함.
 - 2차[138], [142]: a_plain 메시가 설정에 따라 `NgException: Meshing failed!` 로 실패(rim 0.7·curv 0.4 설정, margin 10 설정). 2차[143]에서 grading 을 낮춰 재시도하는 코드를 넣음. 재시도로 성공한 기록은 아직 없음.
 - FDTD 첫 실행(14:39:57)은 93–133 스텝/s 로 돌다가 46 s 에 연구 실행이 중단시킴. 최대 400000 스텝을 다 쓰면 이 속도로 3008–4283 s 임(기록자 산술). 대기열의 줄당 제한은 2400 s 임. 종료 기준을 1e-5 에서 1e-4 로 바꿔 대기열 끝에 다시 넣음.
 - `run_fem.py` 의 스윕 허용값이 1e-4 에서 3e-3 으로 느슨해짐(14:39:57). m24 가 1e-4 에 못 미친 채 시간 제한에 걸린 뒤의 변경임. 그 값으로 끝난 세 실행(kappa, a_plain base, n12)의 검사 풀이 대비 차이는 5.9e-08, 1.4e-10, 2.9e-10 이었음. 실행마다 검사 풀이 2점(`sweep_check_max_rel`)이 유일한 확인이고, 스냅샷이 아닌 나머지 주파수 전체의 오차를 잰 것은 아님.
@@ -468,7 +468,7 @@ PyPI 의 `palace` 0.2.5 는 오디오 라이브러리, `meep` 1.0.6 은 작업 �
 - 1차[94]: a_plain 3D 메시가 `'from'` 키 오류로 실패. 1차[95] 패치(`via["stops"]` 사용)의 확인 실행은 재시작으로 끊김(1차[96], 종료 코드 137).
 - 2차[42]: 271119 미지수 > `max_dofs` 260000 으로 `MemoryError`.
 - 2차[46]–[50]: umfpack 조사가 120 s 안에 안 끝나 연구 실행이 자기 프로세스(PID 8207, 8204)를 종료.
-- 2차[64]: `api.github.com/repos/...` 10개 저장소가 모두 "이 세션에 연결되지 않은 저장소"로 거부됨. 세션 프록시 정책에 의한 것임. raw 파일과 `git clone` 은 통과함.
+- 2차[64]: `api.github.com/repos/...` 10개 저장소가 모두 "이 환경에 연결되지 않은 저장소"로 거부됨. 개발 환경 프록시 정책에 의한 것임. raw 파일과 `git clone` 은 통과함.
 - 2차[74]: 대기 중 커널의 메모리 부족 종료 알림. 같은 시각 다른 갈래 프로세스가 RSS 9.4 GB, 여유 2389 MB (2차[76]). m12 실행은 살아남음.
 - 검증 뒤 코드가 바뀌었는데 닫힌 공동 회귀 실행이 없음. 닫힌 공동 표는 첫 판, m4·m12 는 두 번째 판, kappa·a_plain base·n12 는 14:40:06 판임. 대기열에도 닫힌 공동 재실행은 없음. 가장 가까운 확인은 n12 대 m12 의 1.8 %(중앙값) 차이뿐임.
 - 스냅샷 시점에 없는 것: 연구 실행이 낸 프로그램 대 3D 비교표, b·c·d 보드의 3D 해, FDTD 결과, FastHenry 대안, `REPORT.md`. 앞의 세 가지는 대기열에 들어 있음.

@@ -17,7 +17,7 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import eigsh, splu
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 sys.path.insert(0, HERE)
 from analytic import EPS, MU, sheet_admittances  # noqa: E402
 from expD import A, B, ER, FX, meshes  # noqa: E402

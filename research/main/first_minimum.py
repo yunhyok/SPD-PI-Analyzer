@@ -1,4 +1,4 @@
-"""Lowest |Z| of each port of the synthetic boards a, b, b0, d between 10 and 800 MHz, all other ports open.
+"""Lowest |Z| of each port of the synthetic boards a, b, b0, d between 10 MHz and 1 GHz, all other ports open.
 
     python research/main/first_minimum.py series           analytic series of the 2.5D plane-pair model
     python research/main/first_minimum.py TREE [LABEL]     the program in that source tree, mesh "adaptive"
@@ -12,7 +12,7 @@ inductance near 100 MHz, (Im Z11 + 1 / (w C)) / w with C the parallel-plate valu
 Grid of the series and the program: 451 log points from 10 to 900 MHz (1 % steps); a Touchstone file is
 read on its own grid.  b0 is b with the GND sheet cut to the outline of the power sheet: the series is
 the same for both, because copper that faces nothing carries no current in the 2.5D model.  The two
-ratios printed last do not depend on what a solver takes as the radius of a port.
+ratios printed last hardly depend on what a solver takes as the radius of a port (v0.4.0: 3 % for 4 to 400 um).
 """
 
 import re
@@ -91,16 +91,16 @@ def table(source):
         if found is None:
             continue
         hz, z = found
-        band = np.flatnonzero((hz >= 10e6) & (hz <= 800e6))
+        band = np.flatnonzero((hz >= 10e6) & (hz <= 1e9))
         k = int(np.argmin(abs(hz - 100e6)))
         w = 2 * np.pi * hz[k]
         capacitance = EPS * ER * FACED[board][2] * FACED[board][3] * 1e-6 / D
         for port in range(len(ports)):
             size = abs(z[band, port, port])
             i = int(np.argmin(size))
-            assert 0 < i < len(size) - 1, f"{board} P{port + 1}: the minimum lies on the edge of 10-800 MHz"
+            inside = 0 < i < len(size) - 1  # the lowest value on the edge of the band is no minimum: nan
             henry = (z[k, port, port].imag + 1 / (w * capacitance)) / w
-            rows.append((board, f"P{port + 1}", hz[band[i]] / 1e6, size[i] * 1e3, henry * 1e12))
+            rows.append((board, f"P{port + 1}", hz[band[i]] / 1e6 if inside else np.nan, size[i] * 1e3, henry * 1e12))
     return rows
 
 

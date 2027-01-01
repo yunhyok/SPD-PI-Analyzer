@@ -246,8 +246,8 @@ weak; that needs the real files. Action for the offline verification (see 11).
 | two equal discs: acosh(d/2a)/pi squares | forum posts in search results; own numerics | not verified in a textbook; verified numerically (exact.py 1e-11, fineref 3e-6 sq) | reference for pairs |
 | repository docs/adaptive-mesh.md 04, 09, 10; mesh.py; geometry.py | <repo> | source code read | section 2 |
 
-WebFetch was refused for scilit.com and arxiv.org (hosts outside the session's allowed network domains), so no paper
-was read in full text. The host would have to be allowed in the session's network settings.
+WebFetch was refused for scilit.com and arxiv.org (hosts outside the environment's allowed network domains), so no paper
+was read in full text. The host would have to be allowed in the environment's network settings.
 
 What the sources add: (1) the production well models (MRST, OPM) use a fixed equivalent radius for a regular grid and
 either refuse or clamp the case "land larger than the equivalent radius"; neither has anything for boundaries or

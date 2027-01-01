@@ -1,4 +1,4 @@
---- /home/user/SPD-PI-Analyzer/pi_analyzer/mesh.py	2027-01-01 07:55:42.787595080 +0000
+--- <repo>/pi_analyzer/mesh.py	2027-01-01 07:55:42.787595080 +0000
 +++ variant/pi_analyzer/mesh.py	2027-01-01 15:14:47.759159271 +0000
 @@ -17,6 +17,18 @@
  MU = 4e-7 * pi
@@ -97,7 +97,7 @@
                  skin,
 +                shapes,
              )
---- /home/user/SPD-PI-Analyzer/pi_analyzer/fields.py	2027-01-01 05:31:04.139079196 +0000
+--- <repo>/pi_analyzer/fields.py	2027-01-01 05:31:04.139079196 +0000
 +++ variant/pi_analyzer/fields.py	2027-01-01 13:17:25.954865998 +0000
 @@ -12,6 +12,10 @@
  from scipy.spatial import cKDTree

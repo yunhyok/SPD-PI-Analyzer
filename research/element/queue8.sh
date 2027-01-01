@@ -1,7 +1,7 @@
 #!/bin/bash
-cd /tmp/claude-0/s/861341289722/scratchpad/research/element
+cd <scratch>/research/element
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 ( time MASSES=0.55 timeout 175 $PY expE.py 250 180 10 ) > out/expE_250x180_10GHz_055.txt 2>&1
 ( time MASSES=0.55 timeout 175 $PY expE.py 420 300 6 ) > out/expE_420x300_6GHz_055.txt 2>&1
 ( time MASSES=0.55 timeout 175 $PY expE.py 200 150 6 ) > out/expE_200x150_6GHz_055.txt 2>&1

@@ -10,7 +10,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/main/waves/exact2")
+sys.path.insert(0, "<scratch>/main/waves/exact2")
 sys.path.insert(0, HERE)
 
 import numpy as np  # noqa: E402

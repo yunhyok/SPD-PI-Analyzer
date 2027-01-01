@@ -1,8 +1,8 @@
 #!/bin/bash
 # Finer and adaptive references for the L boards (the x0.4 fixed reference still has corner error), then new tables.
-cd /tmp/claude-0/s/861341289722/scratchpad/research/element
+cd <scratch>/research/element
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 while pgrep -f "queue1.sh|queue2.sh" > /dev/null; do sleep 5; done
 for board in ell ellcaps; do
   log=out/expB_${board}_runs2.txt

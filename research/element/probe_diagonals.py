@@ -1,7 +1,7 @@
 """Plain 48x32 (lambda/12) and 144x96 (lambda/36) lattices on 60x40 mm: one diagonal direction versus the mixed
 diagonals that scipy Delaunay returns, and a random choice. Relative error of cavity resonances in percent."""
 import sys
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/research/element")
+sys.path.insert(0, "<scratch>/research/element")
 import numpy as np
 from math import pi, sqrt
 from scipy import sparse

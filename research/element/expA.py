@@ -17,7 +17,7 @@ from math import pi, sqrt
 import numpy as np
 import shapely as sh
 
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/research/element")
+sys.path.insert(0, "<scratch>/research/element")
 from analytic import EPS, MU, impedance, modes, sheet_admittances  # noqa: E402
 from elem import Sheet, stats  # noqa: E402
 
@@ -88,7 +88,7 @@ def main(lattice, n, loss, scale=1.0, masses=None):
         print(f"   {name:11s} reciprocity {recip:.1e}, smallest eigenvalue of Re Z {passive:.3e} ohm")
     result["seconds"] = time.time() - began
     print(f"   {result['seconds']:.0f} s")
-    with open(f"/tmp/claude-0/s/861341289722/scratchpad/research/element/out/expA_{lattice}_{n}_{loss}_{scale:g}{tag}.json", "w") as f:
+    with open(f"<scratch>/research/element/out/expA_{lattice}_{n}_{loss}_{scale:g}{tag}.json", "w") as f:
         json.dump(result, f)
 
 

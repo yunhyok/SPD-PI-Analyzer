@@ -1,9 +1,9 @@
 #!/bin/bash
-# Second session (after the container restart): what queue1..3 had not reached. One process at a time; every step is cached
+# Second run (after the container restart): what queue1..3 had not reached. One process at a time; every step is cached
 # by exp_rail.py (an existing out/r_<board>_<key>.npz is not recomputed).
-cd /tmp/claude-0/s/861341289722/scratchpad/research/adaptive
+cd <scratch>/research/adaptive
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 SMALL="corner row3 lshape slotend neck2 field2 staple twolayer gpair lowz"
 MID="cavity cavlow slots4 vias200"
 ./run_rail.sh "$MID" ref2,cur 170

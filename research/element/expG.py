@@ -18,9 +18,9 @@ from math import pi, sqrt
 import numpy as np
 from scipy.sparse.linalg import eigsh
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 sys.path.insert(0, HERE)
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/literature/dl/x_skfem")
+sys.path.insert(0, "<scratch>/literature/dl/x_skfem")
 from skfem import Basis, ElementTriCCR, ElementTriP2, MeshTri  # noqa: E402
 from skfem.models.poisson import laplace, mass  # noqa: E402
 

@@ -2,7 +2,7 @@
 # All reference runs, one process at a time, in blocks of 46 frequencies (each well under 3 minutes).
 # usage: run_all_reference.sh "TAG H NTHETA" CASE...
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 cd "$(dirname "$0")"
 read tag h ring <<< "$1"; shift
 for c in "$@"; do

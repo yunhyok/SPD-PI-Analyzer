@@ -22,7 +22,7 @@ import sys
 
 import numpy as np
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 sys.path.insert(0, HERE)
 from boards import CAVITY_PORTS, cavity, ell, ell_caps  # noqa: E402
 

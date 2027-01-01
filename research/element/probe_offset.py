@@ -1,5 +1,5 @@
 import sys
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/research/element")
+sys.path.insert(0, "<scratch>/research/element")
 import numpy as np, shapely as sh
 from math import pi, sqrt
 from elem import Sheet, MU, EPS, pm

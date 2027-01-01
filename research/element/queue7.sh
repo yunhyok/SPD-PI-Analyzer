@@ -1,7 +1,7 @@
 #!/bin/bash
-cd /tmp/claude-0/s/861341289722/scratchpad/research/element
+cd <scratch>/research/element
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 while pgrep -f "queue[1-6].sh" > /dev/null; do sleep 5; done
 ( time timeout 175 $PY expF.py 36 12 ) > out/expF.txt 2>&1
 ( time timeout 175 $PY expA.py square 36 fr4 1 "0.55 lumped" ) > out/expA_square_36_fr4_1_0.55lumped.txt 2>&1

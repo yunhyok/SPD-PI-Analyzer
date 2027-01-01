@@ -1,8 +1,8 @@
 #!/bin/bash
 # Experiment B, cavity boards: one pipeline process per line, sequential.
-cd /tmp/claude-0/s/861341289722/scratchpad/research/element
+cd <scratch>/research/element
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 for board in cavity cavlow; do
   log=out/expB_${board}_runs.txt
   : > $log

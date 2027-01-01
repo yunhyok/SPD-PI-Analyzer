@@ -14,7 +14,7 @@ from math import sqrt
 import numpy as np
 import shapely as sh
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 sys.path.insert(0, HERE)
 from analytic import EPS, MU, impedance, sheet_admittances  # noqa: E402
 from elem import Sheet, stats  # noqa: E402

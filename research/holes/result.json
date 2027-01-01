@@ -84,7 +84,7 @@
      "supports": "origin of the lattice formula"
     },
     {
-     "citation": "verify-fem/v12_hole3d.py (earlier session of this project)",
+     "citation": "verify-fem/v12_hole3d.py (earlier work of this project)",
      "where_opened": "<scratch>/verify-fem/v12_hole3d.py",
      "level": "source code read",
      "supports": "earlier 3-D check: area rule closer than MG for L in a one-sided pair"
@@ -134,7 +134,7 @@
     {
      "citation": "Bethe small-hole polarisabilities (magnetic 4 r^3/3, electric 2 r^3/3)",
      "where_opened": "magnitudes in search summaries; paper not opened",
-     "level": "not verified (memory)",
+     "level": "not verified (source not opened)",
      "supports": "small-hole limit s = m = 2r/(3 pi g); reproduced numerically (0.103 against 0.106 at r/g 0.5)"
     },
     {
@@ -449,7 +449,7 @@
  ],
  "not_done": [
   "No comparison with real boards, PowerSI, measurement or a board-level 3-D field solution: none was available.",
-  "No paper read in full: the fetch tool could not reach ar5iv.arxiv.org, scholarsmine.mst.edu, par.nsf.gov, epsilon.ece.gatech.edu. Formulas were verified by reading open-source code that cites the papers and by own computation; the papers are bibliographic records only, Bethe's is from memory.",
+  "No paper read in full: the fetch tool could not reach ar5iv.arxiv.org, scholarsmine.mst.edu, par.nsf.gov, epsilon.ece.gatech.edu. Formulas were verified by reading open-source code that cites the papers and by own computation; the papers are bibliographic records only, Bethe's is quoted without opening a source.",
   "3-D cells are quasi-static with perfect conductors: the regime below about 10 MHz, finite conductivity at the hole edge, pads or traces above a hole, non-round openings and unequal holes in the two plates were not computed.",
   "Double holes (same place in both plates): values from a symmetry argument plus the one-sided table, no dedicated run. Barrel together with a driven upper pair: not computed.",
   "Candidate G (both plates alike, local) was not prototyped; candidate B was prototyped for the triangle edges only (pins, wells, refinement indicator and bridge still use the polygon's key).",

@@ -2,10 +2,10 @@
 
 Research only. This track changed nothing under `<repo>`. `git status --short` was empty
 at the start; at the end (14:45 UTC, HEAD `ffd08a5`) it shows one untracked file, `docs/method-research.md`
-(written 14:15 UTC by another session, not by this track, and not touched here). All prototypes run on an
+(written 14:15 UTC by another job, not by this track, and not touched here). All prototypes run on an
 unmodified copy of the package in
 `research/adaptive/variant/` (`diff -rq` against the repository package:
-no difference, re-checked in this session) and change behaviour only by run-time patches.
+no difference, re-checked in this study) and change behaviour only by run-time patches.
 
 Everything below was measured on **synthetic boards**. No real board and no PowerSI result was available, so
 **nothing here validates the model itself**. Unless stated otherwise every "true error" is a discretisation
@@ -72,7 +72,7 @@ The candidates and their verdicts are in section 5; what was not done is in sect
 ## 1. What v0.4.0 does (and where the owner's proposal already is)
 
 It is implemented twice, for the power sheets of a rail group and for GND. Every row was checked against the
-code in this session.
+code in this study.
 
 | Aspect | Code | What it does |
 |---|---|---|
@@ -101,10 +101,10 @@ program's loop exactly: same triangles and same changes per pass to a relative 1
 
 ## 2. Prior art (every statement with source and level of verification)
 
-Levels: **S** = source code read in this session, **F** = full text read, **A** = abstract or bibliographic
+Levels: **S** = source code read in this study, **F** = full text read, **A** = abstract or bibliographic
 record only (here: text returned by the web search tool; the paper or page itself was not opened), **M** = not
-verified (memory), **own** = derived or measured here. Hosts that could not be opened from this session (the web
-fetch tool could not resolve them; they are outside the session's network allowlist): `www.ansys.com`,
+verified (source not opened), **own** = derived or measured here. Hosts that could not be opened from this environment (the web
+fetch tool could not resolve them; they are outside the environment's network allowlist): `www.ansys.com`,
 `innovationspace.ansys.com`, `arxiv.org`. To read those sources the hosts would have to be allowed. GitHub raw
 files and `git clone` of public repositories worked.
 
@@ -865,7 +865,7 @@ Everything else measured here is not worth code.
    and named as not yet verified. The two settings worth checking there first: pass limit 8 against 4 in
    "adaptive" mode (run time, number of limit warnings, difference to "fine"), and the GND depth in "fine"
    mode (run time on the real GND sheet).
-8. Sources that could not be opened from this session (hosts outside the network allowlist): Ansys help pages
+8. Sources that could not be opened from this environment (hosts outside the network allowlist): Ansys help pages
    on adaptive meshing and broadband adaptive frequencies, arXiv full texts (Doerfler-Sauter, goal-oriented
    AFEM). Statements that rest on them are marked A in section 2.
 

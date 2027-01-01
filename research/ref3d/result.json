@@ -325,7 +325,7 @@
   {
    "id": "fasthenry-fastercap",
    "name": "FastHenry2 / FasterCap (quasi-static)",
-   "description": "Not built: not on PyPI, source on GitHub only, the GitHub API was not reachable from this session and seven guessed raw paths of the FastHenry2 licence returned 404. Not needed once the full-wave FEM and the electrostatic tools were validated.",
+   "description": "Not built: not on PyPI, source on GitHub only, the GitHub API was not reachable and seven guessed raw paths of the FastHenry2 licence returned 404. Not needed once the full-wave FEM and the electrostatic tools were validated.",
    "references": [
     {
      "citation": "ediloren/FasterCap README",
@@ -428,9 +428,9 @@
   "FDTD: only plate pairs with gap ports (no via-fed board), and only one grid at h 0.1 mm.",
   "Strap-width sensitivity of the via-fed port (a_plain w01) was queued and dropped for time; the wide-strap case was dropped as invalid.",
   "FastHenry2, FasterCap, Palace, dolfinx, pymeep were not built or installed.",
-  "The exact pip command lines that installed the openEMS Python bindings in the first (interrupted) session were not logged; the README reconstructs them from direct_url.json.",
+  "The exact pip command lines that installed the openEMS Python bindings in the first (interrupted) run were not logged; the README reconstructs them from direct_url.json.",
   "The analytic radiation-Q formula of Jackson and Alexopoulos (abstract only) was not obtained, so Q_rad is checked against FDTD only.",
   "The first-order extrapolation used for the cover-layer boards (second mode about +1.6 to +2.1 %) is an estimate; no FDTD or refined FEM run exists for those stacks.",
-  "Nothing was committed or pushed and nothing under <repo> was written by this track; the results live only in the session scratchpad and must be copied to a durable place by the main session if wanted."
+  "Nothing was committed or pushed and nothing under <repo> was written by this track; the results were written only to a temporary folder."
  ]
 }

@@ -1,7 +1,7 @@
 """Board texts of track "element" (no pi_analyzer import, so the repository and the private copy can both read them)."""
 import sys
 
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/fix-mesh-verify")
+sys.path.insert(0, "<scratch>/fix-mesh-verify")
 from vb import board  # noqa: E402  (synthetic three-layer board builder of the earlier verification)
 
 

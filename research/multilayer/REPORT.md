@@ -49,7 +49,7 @@ Words used below: *rail* = a power sheet with its own reduced model; *exact* = e
 
 ### 1.1 Exact 2.5D equations of a stack (own derivation)
 
-No full text of a multilayer plane paper could be opened in this session (section 4), so the equations are
+No full text of a multilayer plane paper could be opened (section 4), so the equations are
 derived here. They agree with the implementation of the earlier attempt (`exact25d.py`, docstring) and with
 the sibling track's independent implementation (`../ref25d/mlplane.py`, `../ref25d/cavity.py: zstack`).
 
@@ -169,7 +169,7 @@ sheet, GND sheet as in (i). For GND under half of the sheet the rail gets the op
 over all of it: port inductance 324.6 pH against 119.9 pH exact; 273.1 pH of that is the homogenised gap
 alone (same value as the 0.2 mm board, `out/t14_gnd_zero.txt`).
 With a second, full GND sheet below (iiib) the power sheet is not paired with it through the empty half of
-the layer between: the capacitance is 45.87 % off at every frequency (`out/t05_summary.txt`).
+the layer between: the capacitance is 31.4 % too small, |Z| 45.87 % too large below 10 MHz (`out/t05_summary.txt`).
 
 **(iv) Two power sheets of different nets facing each other.**
 Exact: for G1 / P / Q / G2 three coupled cavities, a genuinely coupled system in (a_P, a_Q) plus the G1-G2
@@ -202,7 +202,7 @@ v0.4.0 217.2 pH; 15.66 / 18.62 % median (`out/t14_gnd_zero.txt`, `out/t05_summar
 | A3 | factor 0.5 on the GND inductance, per sheet instead of per pair of GND sheets | `mesh.py:359` | odd part of a sandwich 21-29 pH short of 50-68 pH; 0.5-1 x for stacked GND sheets (derived) |
 | A4 | one gap per sheet from all facing copper of both sides; for GND relative to the whole sheet area | `geometry.py:68, 83` | GND 9 x larger than the power sheet: 578.8 instead of 143.4 pH |
 | A5 | one gap, split and capacitance per power sheet (homogenised over the sheet) | `geometry.py:63-85`, `mesh.py:409-411` | (iii): 324.6 instead of 119.9 pH; 338 % median at 1-3 GHz |
-| A6 | pairing of consecutive sheet-bearing layers only | `geometry.py:36` | (iiib): capacitance 45.87 % off |
+| A6 | pairing of consecutive sheet-bearing layers only | `geometry.py:36` | (iiib): capacitance 31.4 % too small, |Z| 45.87 % too large |
 | A7 | split factor: current on the two faces of a power sheet in fixed proportion to area / distance | `geometry.py:77-78` | exact for a uniform stack at high frequency; at low frequency the proportion follows the impedances (1.1, c(w)) |
 | A8 | point contact of bridges: coupling sampled at vertices, GND vias as lumped R + j w L with a return at 0.25 mm | `mesh.py:420-423`, `geometry.py:372` | removing the GND via L improves the sandwich once the sheets carry the full cavity inductance (section 2.6) |
 | A9 | no cavity between two GND sheets across a power sheet, no capacitance there | `ground.py:195-199` | wrong resonances of the G1-G2 cavity above 1 GHz |
@@ -445,9 +445,9 @@ Read: `check.py`, `limit.py`, `rulecheck.py`, `cmpcount.py`, `out/*.txt`, packag
 
 ## 4. Literature
 
-`WebFetch` failed for `epsilon.ece.gatech.edu` and `patents.google.com` (host not in the session's allowed
+`WebFetch` failed for `epsilon.ece.gatech.edu` and `patents.google.com` (host not in the allowed
 network domains). As instructed by the tool after the second failure, no further host was tried. These
-hosts, and a publisher or library host for the papers below, have to be allowed in the session's network
+hosts, and a publisher or library host for the papers below, have to be allowed in the network
 settings before any full text can be read. Until then nothing below supports an equation; the equations of
 section 1.1 are mine.
 
@@ -471,7 +471,7 @@ section 1.1 are mine.
 | Y.-J. Zhang, J. Fan, "An intrinsic via circuit model for multiple vias in an irregular plate pair through rigorous electromagnetic analysis", IEEE Trans. MTT 58(8), 2251-2265, 2010 | WebSearch | abstract only | via-to-plane attachment as a circuit; not used |
 | NASA NASTRAN-95 `mis/ddr2.f`, `mis/ddr1a.f`, `mis/ssg2b.f` | raw.githubusercontent.com/nasa/NASTRAN-95/master/mis/ (HTTP 200; local copies in `lit/nastran95`, `lit/check`, identical) | source code read | mode acceleration: DDR2 "DYNAMIC DATA RECOVERY--PART 2 --MODE ACCELERATION"; DDR1A forms the load minus the inertia and damping forces of the modal solution, DDR2 solves with the stiffness factor. The internals of the matrix multiply were not read |
 | NASA NTRS record 19890064351 | WebSearch | abstract only | mode acceleration differs from mode displacement by a static correction term |
-| Cornwell, Craig, Johnson (mode acceleration); Leger, Wilson 1988 | - | not verified (memory / search mention) | not used |
+| Cornwell, Craig, Johnson (mode acceleration); Leger, Wilson 1988 | - | not verified (no source opened) | not used |
 
 What the abstracts do not say and I therefore do not claim: how MFDM or MFEM treat the sheet transfer
 impedance, non-matching meshes, power islands, or vias.
@@ -494,7 +494,7 @@ verified.
 
 **D. Pairing across empty intermediate layers** (earlier attempt; `variant_d`, 11 lines).
 Every pair of layers, overlap minus what the layers between hide.
-Evidence (`out/t06_pairing.txt`): iiib capacitance error 45.87 % becomes 0.00 % below 10 MHz; above
+Evidence (`out/t06_pairing.txt`): iiib |Z| error 45.87 % becomes 0.00 % below 10 MHz; above
 100 MHz 11.39 / 172.2 % and 63.73 / 366.6 % remain (A2, A5). Five other boards bit-identical.
 Cost: more pairs in `pair_planes` (quadratic in layers, polygon differences). Risk: small features seen
 through antipads become pairs; not looked at.

@@ -1,7 +1,7 @@
 """E3: square array of round holes in ONE plate of a plane pair, quasi-static 3-D (finite volumes).
 
 Independent of axi.py (isolated hole, axisymmetric P1). The scheme follows the earlier check
-/tmp/claude-0/s/861341289722/scratchpad/verify-fem/v12_hole3d.py (tensor grid, quarter unit cell,
+<scratch>/verify-fem/v12_hole3d.py (tensor grid, quarter unit cell,
 zero-thickness perfectly conducting plate), extended by a plane above the plate at an exact distance
 (lid) and by a driven pair above it.
 

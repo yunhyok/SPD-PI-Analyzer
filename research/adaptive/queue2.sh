@@ -1,10 +1,10 @@
 #!/bin/bash
 # After queue1: mesh-placement noise, then the larger boards, most important first. One process at a time.
-cd /tmp/claude-0/s/861341289722/scratchpad/research/adaptive
+cd <scratch>/research/adaptive
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 while ! grep -q "QUEUE1 DONE" out/queue1.log 2>/dev/null; do sleep 5; done
 for b in corner row3 slotend lshape twolayer field2; do
-  timeout 170 /home/user/SPD-PI-Analyzer/.venv/bin/python exp_noise.py $b 1,0.5,0.25 >> out/noise.txt 2>&1; echo "noise $b exit $?"
+  timeout 170 <repo>/.venv/bin/python exp_noise.py $b 1,0.5,0.25 >> out/noise.txt 2>&1; echo "noise $b exit $?"
 done
 MID="cavity cavlow slots4 vias200"
 ./run_rail.sh "$MID" ref2,cur 170

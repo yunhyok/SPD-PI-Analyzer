@@ -48,7 +48,7 @@ Both engines are copyleft: research comparisons only, nothing of this may be bun
    - Python bindings in their own environment `./oems_venv` (uv venv on /usr/bin/python3.12; numpy, h5py, cython, setuptools):
      `uv pip install` of `src/openEMS-Project/CSXCAD/python` and `src/openEMS-Project/openEMS/python` with
      `CSXCAD_INSTALL_PATH`/`OPENEMS_INSTALL_PATH` pointing at `./opt/openems` (reconstructed from the installed
-     `direct_url.json`; the exact command lines of the first session were not logged).
+     `direct_url.json`; the exact command lines of the first run were not logged).
    Run with `LD_LIBRARY_PATH=$PWD/opt/openems/lib`.
 
 ## Run a board

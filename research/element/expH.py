@@ -26,7 +26,7 @@ import shapely as sh
 from scipy import sparse
 from scipy.sparse.linalg import eigsh, splu
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 sys.path.insert(0, HERE)
 from analytic import impedance, sheet_admittances  # noqa: E402
 from elem import Sheet, stats  # noqa: E402

@@ -32,7 +32,7 @@ into the venv.
   used are: corner-graded Triangle meshes `ref_corner` for boards with re-entrant corners (neck, slot, field, L,
   sq); the uniform Triangle mesh `ref_tri` for plate and web14 (web14: about 0.1 % low); for the holes board a
   mesh that is fine around the ports (`ref_tri` + 0.985 %, itself possibly 0.1 % low).
-* Wall times are noisy: seven other agents shared the 4 cores. Two bit-identical computations were timed at
+* Wall times are noisy: seven other tracks shared the 4 cores. Two bit-identical computations were timed at
   3.29 s and 1.76 s (holes board, `adaptive` vs `mk_adaptive`, which do the same thing there). Vertex counts and
   pass counts are the reliable cost measures; times are indicative.
 
@@ -148,8 +148,8 @@ Power sheet, start mesh (pass 0):
 ## 4. Methods and implementations: what the sources say
 
 Level of each source: [code] source code read, [full] full text read, [abs] abstract or bibliographic record
-only (search-engine summary), [mem] not verified, from memory. `people.eecs.berkeley.edu` and `arxiv.org` are
-outside this session's allowed network, so the primary papers by Shewchuk, Ruppert, Chew, Babuska-Aziz and
+only (search-engine summary), [unverified] general knowledge, not looked up. `people.eecs.berkeley.edu` and `arxiv.org` are
+outside the allowed network of the research container, so the primary papers by Shewchuk, Ruppert, Chew, Babuska-Aziz and
 others could not be opened; they are cited only at level [abs] or as cited inside a document that was opened.
 Local copies of what was opened are in `R/dl/` and `R/dl2/`.
 
@@ -171,7 +171,7 @@ Local copies of what was opened are in `R/dl/` and `R/dl2/`.
 | dmsh, optimesh | `R/dl2/pypi_dmsh.json`, `pypi_optimesh.json`, `dmsh_LICENSE*`, `optimesh_LICENSE.txt` [full] | current releases (dmsh 0.3.9, optimesh 0.12.7) are `LicenseRef-Proprietary` and depend on a licence manager. Not usable. |
 | Delaunay and cotangent weights | geometry-central `intrinsic_delaunay.md` [full], `R/dl/geometry-central/`; libigl `cotmatrix.h` [code] | "intrinsic Delaunay property (aka have nonnegative cotangent weights)". Xu and Zikatanov, Math. Comp. 68:1429-1446, 1999 (the condition for a monotone P1 scheme) and Rippa, CAGD 7:489-497, 1990 (Delaunay minimises the roughness of the P1 interpolant) [abs]. |
 | element shape and P1 accuracy | Babuska and Aziz, SIAM J. Numer. Anal. 13(2):214-226, 1976 (maximum angle condition); Shewchuk, "What is a good linear finite element?", 2002 [abs] | not opened. The statements used here (large angles harm the gradient error, small angles harm conditioning only) are tested directly in E7 instead of being taken from the papers. |
-| corner singularities | [mem] | near a corner of interior angle w the field behaves as r^(pi/w); uniform P1 meshes then converge in energy as N^(-pi/w): N^(-2/3) at 270 degrees. Not looked up; the slot ladder of E3 fits N^(-0.68). |
+| corner singularities | [unverified] | near a corner of interior angle w the field behaves as r^(pi/w); uniform P1 meshes then converge in energy as N^(-pi/w): N^(-2/3) at 270 degrees. Not looked up; the slot ladder of E3 fits N^(-0.68). |
 
 Own derivations (not from a source):
 
@@ -290,7 +290,7 @@ Large plate (E5, `out/e5_bigplate.txt`), 198 x 148 mm, h = 0.988 mm:
 | 400 contacts + 10,000 seeds | 385 ms, 39,420 V, 0.20-158.7, 5948 faces < 20 deg | 319 ms | 2304 ms | FAILED (mesh area 5.5e-1 against copper 2.9e-2) | 343 ms, 19.8-129.9 | 333 ms, 82 negative interior sums |
 | 300 antipads, 70 contacts | 1030 ms, 48,362 V, 1198 faces < 10 deg, 149 interior sums below -1e-9 (roundoff, see section 3) | 563 ms | 4268 ms | 120 ms, 43,045 V | 221 ms, 40,986 V | 424 ms, 281 negative interior sums (size not recorded) |
 
-One scipy Delaunay of the 30,000 lattice points alone took 490 ms in the same session, i.e. about the whole
+One scipy Delaunay of the 30,000 lattice points alone took 490 ms on the same machine, i.e. about the whole
 call: Qhull dominates the generator. The generator is 9 to 20 % of an adaptive analysis on the large plate
 (section 3), so a faster mesher would shorten such a run by at most that.
 
@@ -521,14 +521,14 @@ through the loop with the rings.
 * An earlier attempt at this task had left `lib.py`, `boards.py`, E1, E2 and a first E3 whose reference was
   graded at the contacts too. I kept its scripts, re-ran what depended on that reference and added corner-only
   references. No step of the earlier attempt was repeated outside `R/`.
-* Not done: primary papers (hosts not allowed by the session's network settings; adding
+* Not done: primary papers (hosts not allowed by the container's network settings; adding
   `people.eecs.berkeley.edu` and `arxiv.org` there would allow it). Real boards, PowerSI, measurements and the
   GPU path: none here; these belong in the offline verification document for Codex (see below). An analytic DC
   reference with the land model. web30 through E3 and E10. E10 on oblique and curved concave corners and on the
   awkward outlines. A budget rule for (f2). `e8_webs.py robust`. The last row of the void-cost table. A
   Windows/PyInstaller trial of PythonCDT.
 
-## 9. If the coordinator implements something (not done here)
+## 9. If something is implemented (not done here)
 
 * (f3): in `adapt.refine` (`adapt.py:106-116`), after `bisect`, add the ring points of `e10_marked.corner_rings`
   to the seeds of the same sheet. Suggested checks: the three boards above within the tolerances seen here;
@@ -555,13 +555,13 @@ Scripts (`R/`): `lib.py` (generators, quality, `analyze`), `boards.py`, `q1_qual
 ## 11. Facts worth keeping, and where each was learned
 
 * Shewchuk's Triangle may not be distributed inside a commercial product without an arrangement with the author
-  (licence text in `triangle.c`, lines 24-35, read in this session). The Python packages `triangle` and MeshPy
+  (licence text in `triangle.c`, lines 24-35, read by this track). The Python packages `triangle` and MeshPy
   embed that file.
-* dmsh and optimesh are proprietary-licensed in their current releases (PyPI metadata read in this session).
+* dmsh and optimesh are proprietary-licensed in their current releases (PyPI metadata read by this track).
 * PythonCDT (MPL-2.0, Windows wheels) is the only bundlable constrained-Delaunay mesher with refinement that was
   found; it raises "Duplicate vertex" on touching holes (E4 of this track).
 * shapely 2.2 `constrained_delaunay_triangles` adds no Steiner points (shapely and GEOS source read here).
-* `people.eecs.berkeley.edu` and `arxiv.org` are not reachable from this cloud session (WebFetch refused), so
+* `people.eecs.berkeley.edu` and `arxiv.org` were not reachable from the research container, so
   the primary meshing papers could not be opened; github.com, raw.githubusercontent.com and pypi.org are.
 * Timings on the shared machine differ by up to a factor of 2 between identical runs (this track, E10 against
   E3 on the holes board).

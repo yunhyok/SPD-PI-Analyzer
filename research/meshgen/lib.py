@@ -14,8 +14,8 @@ from itertools import pairwise
 from math import pi, sqrt
 from pathlib import Path
 
-R = Path("/tmp/claude-0/s/861341289722/scratchpad/research/meshgen")
-SCR = Path("/tmp/claude-0/s/861341289722/scratchpad")
+R = Path("<scratch>/research/meshgen")
+SCR = Path("<scratch>")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 sys.dont_write_bytecode = True

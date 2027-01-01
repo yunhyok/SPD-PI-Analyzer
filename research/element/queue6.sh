@@ -1,8 +1,8 @@
 #!/bin/bash
 # Pipeline cavity boards with the repository's default mesh mode (adaptive), three masses.
-cd /tmp/claude-0/s/861341289722/scratchpad/research/element
+cd <scratch>/research/element
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 while pgrep -f "queue[1-5].sh" > /dev/null; do sleep 5; done
 for board in cavity cavlow; do
   log=out/expB_${board}_runs_adaptive.txt

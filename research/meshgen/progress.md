@@ -3,7 +3,7 @@
 - 대상: 연구 갈래 "meshgen". SPD PI Analyzer v0.4.0의 격자 + Delaunay 메시를 같은 꼭짓점 수에서 다른 생성기와 비교하는 연구임.
 - 읽기 시작 14:10:30 UTC, 마지막 상태 확인 14:46:51 UTC (`date -u`). 연구가 진행 중이라 파일이 계속 바뀜. 이 문서는 그 시각의 상태임. 이 문서를 쓰는 30분 사이에도 결과가 추가됨 (E3 holes, neck, slot 완료, `dr.py`와 `e8_webs.py` 실행).
 - 이 문서는 읽기만 해서 작성함. 실험, 빌드, 풀이, 테스트를 새로 돌리지 않음. 숫자는 모두 아래에 적은 파일이나 실행 기록에서 읽은 값임. 기록 작성자가 직접 계산한 값은 "(기록 작성자 산술)"로 표시함.
-- 상태 표기: 측정 완료 = 스크립트가 끝났고 출력이 디스크나 실행 결과에 있음. 진행 중 = 일부만 있거나, 확인할 실행이 끊겼거나 끝나지 않음. 미검증 = 의도, 또는 연구 에이전트나 기록 작성자의 추론.
+- 상태 표기: 측정 완료 = 스크립트가 끝났고 출력이 디스크나 실행 결과에 있음. 진행 중 = 일부만 있거나, 확인할 실행이 끊겼거나 끝나지 않음. 미검증 = 의도, 또는 연구 담당나 기록 작성자의 추론.
 - 경로 약어: `R` = `research/meshgen`. `out/…`은 `R/out/…`임.
 - 실행 기록: 1차 = (저장소에 없는 파일) (13:03–13:52:06 UTC, 종료 코드 137로 끊김, 항목 224개). 2차 = (저장소에 없는 파일) (13:52:26 시작, 14:46:51 UTC 현재 실행 중. 항목은 14:40:56 UTC에 센 230개까지 읽음).
 - 항목 번호: `python3 <scratch>/digest/extract.py FILE`의 기본 출력 번호임. "1차 [N]", "2차 [N]"으로 적음.
@@ -21,9 +21,9 @@
 
 제약: GPL·비상업 코드 (gmsh, CGAL, Triangle)는 연구 비교용으로만 쓰고 번들 금지. 새 런타임 의존성은 근거가 강해야 함. 연구 단계에서 저장소 수정 금지. 실제 보드와 PowerSI는 이 컨테이너에 없어서 여기서는 그것에 대해 아무것도 검증할 수 없음.
 
-연구 에이전트의 산출물은 `R/REPORT.md`와 구조화 결과임. 14:46:39 UTC 현재 `R/REPORT.md`는 없음.
+연구 담당의 산출물은 `R/REPORT.md`와 구조화 결과임. 14:46:39 UTC 현재 `R/REPORT.md`는 없음.
 
-연구 에이전트가 추가한 후보: (g) PythonCDT 2.1.1 (MPL-2.0), (h) 저장소의 `adapt.bisect`를 쓴 기하 품질 패스 (`lib.with_quality`, q15 / q20 / q25), shapely `constrained_delaunay_triangles`, 해상한 원형 구멍의 내접 다각형 대 등면적 다각형 (E6), numpy만으로 하는 외심 삽입 세분화 (`dr.py`).
+연구 담당가 추가한 후보: (g) PythonCDT 2.1.1 (MPL-2.0), (h) 저장소의 `adapt.bisect`를 쓴 기하 품질 패스 (`lib.with_quality`, q15 / q20 / q25), shapely `constrained_delaunay_triangles`, 해상한 원형 구멍의 내접 다각형 대 등면적 다각형 (E6), numpy만으로 하는 외심 삽입 세분화 (`dr.py`).
 
 ## 한 일
 
@@ -57,16 +57,16 @@
 | 14:03 | 2차 [121]–[124] | holes 표. web14, holes 시작 메시 조사 | `python e2_report.py holes`, 일회성 명령 | 2차 [122], [124] |
 | 14:03:39 | 2차 [129]–[130] | E3을 misc 뒤에 대기시킴 | `./run_e3.sh web14 holes neck slot field plate` | — |
 | 14:04 | 2차 [131]–[134] | `e7_angles.py` 작성·실행 | `python e7_angles.py > out/e7_angles.txt` | `out/e7_angles.txt` |
-| 14:05:51 | 2차 [149] | 맥락 압축. 연구 에이전트의 중간 결론이 이 요약에 있음 | — | — |
+| 14:05:51 | 2차 [149] | 맥락 압축. 연구 담당의 중간 결론이 이 요약에 있음 | — | — |
 | 14:11:47 | 2차 [180]–[181] | E3에 `size_field(depth, at_contacts)`, `trigc*`, `gc4_adaptive`, `gc4a1`, `ref_corner*` 추가 | 편집 | — |
-| 14:11:56 | 2차 [182]–[185] | E3이 web14에서 메모리 부족으로 두 번 종료 (exit 137, dmesg: python total-vm 10.9 GB). 에이전트가 자기 프로세스를 `pkill`로 정리 | — | `out/e3_driver.log` |
+| 14:11:56 | 2차 [182]–[185] | E3이 web14에서 메모리 부족으로 두 번 종료 (exit 137, dmesg: python total-vm 10.9 GB). 연구 담당이 자기 프로세스를 `pkill`로 정리 | — | `out/e3_driver.log` |
 | 14:12 | 2차 [186]–[189] | `guarded()` 추가 (fork한 자식, `RLIMIT_AS` 3 GB, 70 s 한도). 예산 140 s → 100 s, `timeout 170` → `180` | 편집 | — |
 | 14:12:50 | 2차 [190]–[191] | `tri_adaptive`만 따로 실행 | `python e3_graded.py web14 tri_adaptive` | `out/e3_web14_tri_adaptive.log` |
 | 14:14:05 | 2차 [192]–[193] | E3 재시작 | `nohup ./run_e3.sh web14 holes neck slot field plate` | 14:22:19 "web14 try 5 exit 0" |
 | 14:15:50–14:16:28 | 2차 [198]–[204] | `dr.py`, `e8_webs.py` 작성. 문법 검사만 함 | 편집 | 이 시점에는 둘 다 미실행. 14:33:31에 실행됨 |
 | 14:17:01 | 2차 [206] | `e3_report.py` 재작성 | 편집 | — |
 | 14:22:38 | 2차 [212]–[213] | E3 web14 표 | `python e3_report.py web14 > out/e3_report_web14.txt` | `out/e3_report_web14.txt` |
-| 14:23:37–14:33:26 | 2차 [214]–[219] | E3 holes 대기. 14:33:26 "holes try 7 exit 0". 에이전트가 자기 드라이버와 막 시작된 neck 실행을 `pkill`로 멈춤 | — | `out/e3_holes.log` |
+| 14:23:37–14:33:26 | 2차 [214]–[219] | E3 holes 대기. 14:33:26 "holes try 7 exit 0". 연구 담당이 자기 드라이버와 막 시작된 neck 실행을 `pkill`로 멈춤 | — | `out/e3_holes.log` |
 | 14:32:59 | 2차 [216]–[217] | `e3_graded.py`의 키 선택에 정확 일치 (`'tri$'`) 추가. `run_e3b.sh` 작성 (q*와 `tri_adaptive`를 뺀 목록) | 편집 | `R/run_e3b.sh` |
 | 14:33:31 | 2차 [220]–[221] | `dr.py` 자체 점검, E8 원인 분리 실행 | `python dr.py`, `python e8_webs.py attrib > out/e8_attrib.txt` | `out/e8_attrib.txt` (exit 0) |
 | 14:34:56 | 2차 [222]–[223] | dr 변형을 web14에 실행 | `python e8_webs.py dr web14 >> out/e8_web14.log` | "try 1 exit 0", `out/e8_web14.log` |
@@ -112,7 +112,7 @@
 | E7: 메시 전체를 큰 각 삼각형 (cap)으로 채운 경우, 12개 모드 최악 오차 | hx/hy 1.0: −1.171e-03 (최대각 116.57°). 4.0: +7.504e-03 (153.43°). 8.1: +5.906e-02 (166.20°). 16.0: +2.645e-01 (172.87°). 64.0: +9.909e-01 (178.21°) | 해석해 | `out/e7_angles.txt` | 측정 완료 |
 | E7: 같은 점 배치를 직각 삼각형 (right)으로 자른 경우 | hx/hy 1.0: −1.028e-03. 4.0: −4.107e-03. 16.0: −1.637e-02. 64.0: −6.451e-02 (최대각은 모두 90.00°) | 해석해 | `out/e7_angles.txt` | 측정 완료 |
 | E7: 좋은 메시의 띠 2줄 / 8줄만 cap (hx/hy 16)으로 바꾼 경우 | 150° 초과 면 318개 / 1272개 (면적 비율 0.0031 / 0.0124), 12개 모드 최악 −1.028e-03 / −1.027e-03. 전부 직각 삼각형일 때 −1.028e-03 | 해석해 | `out/e7_angles.txt` | 측정 완료 |
-| E2: 6개 보드 평균 R 오차 절댓값 %, 수준 A / B / C | a_current 1.348 / 0.722 / 0.493, b_hex 1.249 / 0.743 / 0.470, c_odt5 1.300 / 0.707 / 0.450, c_lloyd5 1.347 / 0.711 / 0.470, d_tri_q30 1.095 / 0.637 / 0.343, d_tri_q20 1.220 / 0.705 / 0.370, e_gmsh6 1.218 / 0.690 / 0.382, e_gmsh5 1.175 / 0.667 / 0.353 | `ref_tri` (Triangle q30, scale 0.11, Vp 약 35k–38k). 같은 파이프라인, 같은 2.5D 모델 | 2차 [36] (`<session>/tool-results/bb5g7hur6.txt`) | 측정 완료. field, holes를 넣은 8개 보드 평균 표는 찾지 못함 |
+| E2: 6개 보드 평균 R 오차 절댓값 %, 수준 A / B / C | a_current 1.348 / 0.722 / 0.493, b_hex 1.249 / 0.743 / 0.470, c_odt5 1.300 / 0.707 / 0.450, c_lloyd5 1.347 / 0.711 / 0.470, d_tri_q30 1.095 / 0.637 / 0.343, d_tri_q20 1.220 / 0.705 / 0.370, e_gmsh6 1.218 / 0.690 / 0.382, e_gmsh5 1.175 / 0.667 / 0.353 | `ref_tri` (Triangle q30, scale 0.11, Vp 약 35k–38k). 같은 파이프라인, 같은 2.5D 모델 | 2차 [36] (저장소에 없는 출력) | 측정 완료. field, holes를 넣은 8개 보드 평균 표는 찾지 못함 |
 | E2: slot, neck, field의 R 오차 절댓값 %, 생성기 10개의 범위 | 수준 A: slot 1.480–2.374, neck 4.021–5.002, field 4.750–6.068. 수준 C: slot 0.241–0.376, neck 1.527–1.879, field 1.604–1.913. 부호는 모두 음 | `ref_tri` (같은 모델) | 2차 [36], [88] | 측정 완료 |
 | E2: web14의 R 오차 절댓값 %, 수준 A / B / C | a_current 0.426 / 0.323 / 0.489 (Vp 2100 / 2964 / 6074, 세분화해도 줄지 않음). d_tri_q30 0.123 / 0.026 / 0.016 (Vp 3870 / 4874 / 8331). d_tri_q20 0.096 / 0.084 / 0.078 (Vp 2467 / 3514 / 7005). e_gmsh6 0.555 / 0.338 / 0.220 | `ref_tri` (같은 모델). web14의 다른 촘촘한 실행: +0.006 %, −0.144 %, −0.232 % | 2차 [36], `out/e2_web14.log` | 측정 완료 |
 | E2: web14의 Z11 피크 이동 %, 수준 A / B / C | a_current 0.691 / 0.595 / 0.780. d_tri_q30 0.007–0.013. d_tri_q20 0.16–0.18 | `ref_tri` 피크 2.3915 GHz (같은 모델) | 2차 [36] | 측정 완료 |
@@ -597,7 +597,7 @@ E8: web14 오차가 어디에 있는지 (근거 `out/e8_attrib.txt`, 측정 완�
 - 패스가 없는 변형: u 0.063 % (Vp 2250), odt5 0.064 %, q15 / q20 / q25 0.143 / 0.190 / 0.129 %, tri 0.466 % (Vp 1414), tri20 0.490 % (1205), cdt25 0.583 % (1406), gk 0.829 %, trig2 0.763 %. gc2 / 4 / 6은 u와, trigc2 / 4 / 6은 tri와 같은 값임.
 - 같은 꼭짓점 수에서 (보고서의 "EQUAL" 목록): u는 Vp 2981–3455에서 +0.060 – +0.185 %, a2는 Vp 3064–3527에서 +0.764 – +0.948 %.
 - 즉 holes에서는 "촘촘한 균일 메시 기준"과 "적응 세분화의 수렴값"이 약 1 % 다름. 어느 쪽이 2.5D 모델의 참값에 가까운지 정해지지 않음. 이 보드에서 기준보다 0.2 % 안쪽이라는 결과 (u 0.063 %)는 그 기준이 맞을 때만 의미가 있음.
-- 연구 에이전트도 이 차이를 인지함. `R/e9_modes.py` 머리말에 "It asks whether the uniform references are resolved around the ports: the adaptive loop ends about 1 % above them on the holes board"라고 적혀 있음. 이 스크립트는 14:40:56 UTC까지 실행되지 않음.
+- 연구 담당도 이 차이를 인지함. `R/e9_modes.py` 머리말에 "It asks whether the uniform references are resolved around the ports: the adaptive loop ends about 1 % above them on the holes board"라고 적혀 있음. 이 스크립트는 14:40:56 UTC까지 실행되지 않음.
 - 가능한 원인 (모두 미검증): 균일 기준이 접점 둘레에서 덜 수렴함. 또는 seed가 있을 때만 접점 둘레를 `1.25 * lands` 반지름으로 비우는 처리 (`pi_analyzer/mesh.py:335-338`) 때문에 두 방식의 접점 모델이 다름. holes의 포트는 안티패드 4개 사이 (7.4, 7.4) mm에 있음.
 - `cdt25_adaptive`는 여기서도 0.0°–180.0° 면이 나오고 Z11 대역 P90이 25.097 %임.
 
@@ -785,7 +785,7 @@ E8: web14 오차가 어디에 있는지 (근거 `out/e8_attrib.txt`, 측정 완�
 - 꼭짓점 수: 16각형 내접과 등면적은 scale 1.00에서 둘 다 V 2175. 32각형은 2655, 64각형은 3615.
 - 한계: 보드 1개. 반지름 0.25 mm, 간격 0.8 mm의 촘촘한 안티패드 배열임. 기준이 같은 모델이라 2.5D의 구멍 처리가 맞는지는 시험하지 않음.
 
-### 연구 에이전트의 중간 결론 (2차 [149], 14:05:51 UTC. E3과 REPORT 전의 추론이라 미검증)
+### 연구 담당의 중간 결론 (2차 [149], 14:05:51 UTC. E3과 REPORT 전의 추론이라 미검증)
 
 1. 민판 영역에서는 격자 종류와 요소 모양이 의미 있는 오차원이 아님 (hex, ODT, Lloyd, gmsh의 이득이 절대값 0.15 % 이하).
 2. slot, neck, 비아 필드의 목에서는 시작 메시 오차 1.5–5 %가 모든 생성기에서 같음. re-entrant 모서리와 좁은 목의 국소 해상도 문제이지 모양 문제가 아님.
@@ -921,16 +921,16 @@ WebFetch는 `people.eecs.berkeley.edu`, `www.di.ens.fr`, `arxiv.org`에서 두 �
 - Triangle은 seed 10000개를 넣은 넓은 판에서 면적 불일치로 실패, 맞닿은 구멍에서 비정상 종료 (exit code −11), 테두리에 접한 구멍에서 20 s 초과.
 - `with_quality` (q20)는 외곽선 2개에서 20 s를 넘기고, 720변 원판에서 꼭짓점을 977개에서 32440개로 늘림.
 - 접점 grading은 R 오차를 키움. web14에서 gk 1.449 % (u 0.478 %), trig2 0.837 % (tri 0.131 %), holes에서 gk 0.829 % (u 0.063 %), neck에서 gk 5.830 % (u 5.644 %), slot에서 gk 3.062 % (u 2.465 %). 개선이 아니라 악화임. 원인 (접점 규칙과의 상호작용)은 가설일 뿐임.
-- E3 holes에서 적응 패스 결과와 E2 기준이 약 1 % 어긋남. 어느 쪽이 맞는지 미정. 연구 에이전트가 이를 보려고 `e9_modes.py`를 썼으나 미실행.
+- E3 holes에서 적응 패스 결과와 E2 기준이 약 1 % 어긋남. 어느 쪽이 맞는지 미정. 연구 담당가 이를 보려고 `e9_modes.py`를 썼으나 미실행.
 - E2의 균일 기준 `ref_tri`가 neck에서 모서리 grading 기준 `ref_corner`보다 0.783 % 낮음 (기록 작성자 산술). neck의 E2 오차는 그만큼 작게 잡힘. slot에서는 −0.064 %로 차이가 작음. field, L은 미확인.
 - `dr.py`는 web14에서 0.5–176.7° 각도를 없애지 못하고 오차도 0.279–0.402 %에 그침.
 - E2의 "같은 꼭짓점 수"가 구멍 있는 보드에서는 지켜지지 않음 (링 꼭짓점 때문).
 - 촘촘한 기준끼리 neck에서 −0.395 %, field에서 −0.462 %, web14에서 −0.232 %, holes에서 −0.196 % – +0.167 % 어긋남. 이보다 작은 차이는 판정할 수 없음.
 - gmsh는 시스템 라이브러리 (libGLU, libOpenGL)가 없어서 deb를 따로 풀어 써야 했음.
-- E2 실행 중 uv가 numpy 2.6.0을 `R/pylib`에 끌어와 에이전트가 `R/pylib/numpy*`를 지움. 드라이버 로그에 오류는 없음.
+- E2 실행 중 uv가 numpy 2.6.0을 `R/pylib`에 끌어와 연구 담당이 `R/pylib/numpy*`를 지움. 드라이버 로그에 오류는 없음.
 - WebFetch로 논문 전문에 닿지 못함 (위 참고 문헌 표).
 - 실행하지 못한 것 (14:46:51 UTC): E3의 field (실행 중), plate (대기), L과 web30 (대기열에 없음), neck과 slot의 공식 보고서 (피크 이동과 Z11 대역 오차가 거기서 나옴), neck 이후 보드의 q*와 `tri_adaptive` (줄인 목록에서 빠짐), `e8_webs.py robust`, `e9_modes.py`, 8개 보드 E2 평균, 커패시터가 있는 보드, 다층 결합이 있는 보드.
-- 기록 작성 쪽의 한계: `.pkl` 파일은 열지 않음. E2 표는 연구 에이전트의 보고서 출력 (실행 기록)에서, E3 web14와 holes는 `out/e3_report_web14_holes.txt`에서 읽음. E3 neck과 slot은 공식 보고서가 없어 로그에서 직접 계산함 (R과 L1M만. 피크 이동과 대역 오차는 없음).
+- 기록 작성 쪽의 한계: `.pkl` 파일은 열지 않음. E2 표는 연구 담당의 보고서 출력 (실행 기록)에서, E3 web14와 holes는 `out/e3_report_web14_holes.txt`에서 읽음. E3 neck과 slot은 공식 보고서가 없어 로그에서 직접 계산함 (R과 L1M만. 피크 이동과 대역 오차는 없음).
 
 ## 실제 도면·PowerSI·GPU가 있어야 답할 수 있는 것
 
@@ -959,6 +959,6 @@ WebFetch는 `people.eecs.berkeley.edu`, `www.di.ens.fr`, `arxiv.org`에서 두 �
 - 8개 보드 전체의 E2 평균 표. re-entrant 모서리가 있는 보드의 E2 오차를 `ref_corner` 기준으로 다시 계산.
 - PythonCDT와 적응 seed 결합에서 0.0°–180.0° 면이 나오는 원인.
 - 커패시터가 있는 보드, 다층 결합이 있는 보드에서의 비교 (아직 없음).
-- `REPORT.md` 작성과 구조화 결과 제출 (연구 에이전트).
+- `REPORT.md` 작성과 구조화 결과 제출 (연구 담당).
 - 논문 전문 확인 (Shewchuk 2002, Babuška–Aziz 1976, Xu–Zikatanov 1999).
 - 위 "실제 도면·PowerSI·GPU" 절의 질문을 오프라인 검증 문서로 옮기기. v0.4.0에서는 `docs/offline-verification.md`와 `tests/real_boards.py`가 그 역할을 했음.

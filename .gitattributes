@@ -2,5 +2,5 @@
 *.ps1 text eol=crlf
 *.iss text eol=crlf
 *.ptx -text -whitespace linguist-generated=true
-# Patches must keep LF on Windows, or `git apply` fails on a checkout with CRLF line ends.
+# Patches keep LF: `git apply` takes LF patches on LF and CRLF checkouts, CRLF patches only on CRLF ones.
 *.diff text eol=lf

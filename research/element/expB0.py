@@ -8,11 +8,11 @@ import tempfile
 
 import numpy as np
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 
 
 def main(which, out):
-    sys.path.insert(0, "/home/user/SPD-PI-Analyzer" if which == "repo" else HERE + "/variant")
+    sys.path.insert(0, "<repo>" if which == "repo" else HERE + "/variant")
     sys.path.insert(1, HERE)
     import pi_analyzer
     from pi_analyzer.api import analyze
@@ -24,7 +24,7 @@ def main(which, out):
     results = {}
     with tempfile.TemporaryDirectory(dir=HERE + "/out") as folder:
         texts = {"cavity": cavity(60, 40, CAVITY_PORTS), "ell_caps": ell_caps()}
-        paths = {"demo": "/home/user/SPD-PI-Analyzer/examples/demo.spd"}
+        paths = {"demo": "<repo>/examples/demo.spd"}
         for name, text in texts.items():
             paths[name] = os.path.join(folder, name + ".spd")
             with open(paths[name], "w", encoding="ascii") as f:

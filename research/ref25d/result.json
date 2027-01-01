@@ -1,6 +1,6 @@
 {
  "track": "ref25d",
- "summary": "Built and checked an independent exact 2.5D multilayer plane reference (mlplane.py: P1 FEM on one conforming mesh, every sheet potential an unknown, two-sided sheet impedance z11/z12, equipotential-disc contacts on a ring-refined mesh) and a reusable analytic module (cavity.zcavity: one rectangular pair; cavity.zstack: N sheets of one outline). Reference vs series on six boards: median <=0.38 % per band, loop L and R within 0.12 %, transfer through a shared sheet (1e-4..1e-8 ohm) within 0.005 % median; slot board (no series): two meshes within 0.13 % median. A round-off defect of the plain nodal system below 1 MHz (errors 1e1..1e7 between cavities) was found and removed by deflating conductor-constant potentials. FastHenry (3D quasi-static, non-commercial licence, research only): equal outlines R within 1 %, L 1-4 % below 2.5D (fringing); different outlines (slot) the 2.5D model holds only above about 0.1-1 MHz. v0.4.0 on boards (a)-(g) with its via model excluded: uniform/adaptive/fine agree with each other within about 2 points, while the distance to the reference is 10-140 % median above 100 MHz on most boards and the loop inductance at a port is 0.78-2.36 x exact. Causes isolated: A, return path counted twice (GND sheet in series with a rail that is already the complete plane pair: L and board R x1.41, L x2.2 for an island); B, one homogenised gap per sheet (half-covered sheet L x1.9, slot ignored); C, every facing sheet taken as return (L x0.49-0.56, hidden by A so that L reads 0.93-0.98); E, coupling through a shared sheet wrong by 50x at 100 MHz and 4e4x at 1 GHz. Mesh-to-mesh convergence ('fine': last change 0.26-1.06 %) cannot see any of these. Skipped: real boards, PowerSI, 3D full-wave, ports with separated P/G terminals, MFDM/MFEM full texts (hosts refused). Risk: all evidence is seven synthetic boards against 2.5D references; the repo copy research/ref25d (made by another session at 15:00 UTC) is older than the final scratchpad state and lacks REPORT.md.",
+ "summary": "Built and checked an independent exact 2.5D multilayer plane reference (mlplane.py: P1 FEM on one conforming mesh, every sheet potential an unknown, two-sided sheet impedance z11/z12, equipotential-disc contacts on a ring-refined mesh) and a reusable analytic module (cavity.zcavity: one rectangular pair; cavity.zstack: N sheets of one outline). Reference vs series on six boards: median <=0.38 % per band, loop L and R within 0.12 %, transfer through a shared sheet (1e-4..1e-8 ohm) within 0.005 % median; slot board (no series): two meshes within 0.13 % median. A round-off defect of the plain nodal system below 1 MHz (errors 1e1..1e7 between cavities) was found and removed by deflating conductor-constant potentials. FastHenry (3D quasi-static, non-commercial licence, research only): equal outlines R within 1 %, L 1-4 % below 2.5D (fringing); different outlines (slot) the 2.5D model holds only above about 0.1-1 MHz. v0.4.0 on boards (a)-(g) with its via model excluded: uniform/adaptive/fine agree with each other within about 2 points, while the distance to the reference is 10-140 % median above 100 MHz on most boards and the loop inductance at a port is 0.78-2.36 x exact. Causes isolated: A, return path counted twice (GND sheet in series with a rail that is already the complete plane pair: L and board R x1.41, L x2.2 for an island); B, one homogenised gap per sheet (half-covered sheet L x1.9, slot ignored); C, every facing sheet taken as return (L x0.49-0.56, hidden by A so that L reads 0.93-0.98); E, coupling through a shared sheet wrong by 50x at 100 MHz and 4e4x at 1 GHz. Mesh-to-mesh convergence ('fine': last change 0.26-1.06 %) cannot see any of these. Skipped: real boards, PowerSI, 3D full-wave, ports with separated P/G terminals, MFDM/MFEM full texts (hosts refused). Risk: all evidence is seven synthetic boards against 2.5D references; the repo copy research/ref25d (made at 15:00 UTC) is older than the final scratchpad state and lacks REPORT.md.",
  "report": "research/ref25d/REPORT.md",
  "current_method": [
   {
@@ -59,7 +59,7 @@
     },
     {
      "citation": "Engin, Bharath, Swaminathan, Multilayered Finite-Difference Method (MFDM) for Modeling of Package and Printed Circuit Board Planes, IEEE Trans. EMC 49(2) 441-447, 2007, DOI 10.1109/TEMC.2007.893331; Bharath/Choi/Swaminathan MFEM; US patents 7,895,540 and 8,219,377",
-     "where_opened": "search engine results only (epsilon.ece.gatech.edu and patents.google.com refused by the session network)",
+     "where_opened": "search engine results only (epsilon.ece.gatech.edu and patents.google.com not reachable)",
      "level": "abstract or bibliographic record only",
      "supports": "Nothing here rests on them; the formulation is labelled own derivation and its identity with MFDM/MFEM is not verified."
     }
@@ -207,7 +207,7 @@
    "evidence": [
     {
      "measured": "Known case, bar 10 x 1 x 1 mm",
-     "numbers": "L 5.7043 nH against 5.6946 nH of the closed formula (0.17 %; formula quoted from memory); R 172.414 uohm = rho l/A",
+     "numbers": "L 5.7043 nH against 5.6946 nH of the closed formula (0.17 %; formula not checked against a source); R 172.414 uohm = rho l/A",
      "reference_used": "closed-form bar formula (not verified against a source), rho l/A",
      "script": "research/ref25d/fasthenry/fh_planes.py",
      "output": "research/ref25d/fasthenry/results.txt"
@@ -299,7 +299,7 @@
   "How large are causes A-E on real boards with the program's own via model, and against PowerSI? Not yet verified (offline machine).",
   "Below about 1 MHz sheets of different outline conduct on their own: should a reference (and the program) carry a net column current with its own inductance? Only the size of the effect was measured.",
   "Cause D (five modes between rails) was not isolated from A and C.",
-  "The repository working tree holds a copy research/ref25d made by another session at 15:00 UTC; it is older than the final scratchpad state (no REPORT.md, out/dc_limit.txt, out/cross_sheet.txt, fasthenry/results_slot_sweep.txt; earlier README.md, scripts/dc_limit.py, fasthenry/fh_slot.py) and should be refreshed before it is committed."
+  "The repository working tree holds a copy research/ref25d made at 15:00 UTC; it is older than the final scratchpad state (no REPORT.md, out/dc_limit.txt, out/cross_sheet.txt, fasthenry/results_slot_sweep.txt; earlier README.md, scripts/dc_limit.py, fasthenry/fh_slot.py) and should be refreshed before it is committed."
  ],
  "artifacts": [
   "research/ref25d/REPORT.md",
@@ -346,13 +346,13 @@
  ],
  "not_done": [
   "No real board, no PowerSI, no 3D full-wave solver: everything is seven synthetic boards against 2.5D references.",
-  "MFDM / MFEM papers (Engin, Bharath, Swaminathan; Bharath, Choi, Swaminathan) and US patents 7,895,540 and 8,219,377 were not opened (hosts refused by the session network); the multilayer formulation is an own derivation.",
-  "No change to v0.4.0 was proposed, implemented or tested beyond the two-line diagnostic copy; nothing under <repo> was edited by this track (the untracked research/ and docs/method-research.md and the edits to .gitattributes and pyproject.toml there are from another session).",
+  "MFDM / MFEM papers (Engin, Bharath, Swaminathan; Bharath, Choi, Swaminathan) and US patents 7,895,540 and 8,219,377 were not opened (hosts not reachable); the multilayer formulation is an own derivation.",
+  "No change to v0.4.0 was proposed, implemented or tested beyond the two-line diagnostic copy; nothing under <repo> was edited by this track (the untracked research/ and docs/method-research.md and the edits to .gitattributes and pyproject.toml there are not from this track).",
   "Ports with separated P and G terminals, boards with the program's own vias, parts, traces, perforated or non-rectangular sheets were not tested.",
   "Cause D was not isolated; cause C was not removed alone; the 80-85 % of cause A and the near-zero GND coupling in g were not traced in the code.",
   "FastHenry was not run on an island over a larger plane nor on the 80 x 50 mm boards; the gap 0.5 mm slot case only with 40 cells; the fringing correction was measured, not added to the reference.",
   "The resonant range above 100 MHz is checked only against the series, which shares the 2.5D assumptions.",
   "mlplane has no horizontal terminals or traces and refuses contacts closer than about 3 mm (h 0.5 mm) to an outline; case d at h 1 mm was run with 16 nodes a ring for that reason.",
-  "The dispersion argument for the mixed mass and the closed formula for the bar inductance are quoted from memory, not checked against a source in this session."
+  "The dispersion argument for the mixed mass and the closed formula for the bar inductance are not checked against a source."
  ]
 }

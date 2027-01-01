@@ -1,9 +1,9 @@
 #!/bin/bash
-# Takes over from queue_b.sh after its stage 1 (that queue is then stopped; it is this agent's own process):
+# Takes over from queue_b.sh after its stage 1 (that queue is then stopped; it is this track's own process):
 # the rest in order of importance. One process at a time.
-cd /tmp/claude-0/s/861341289722/scratchpad/research/adaptive
+cd <scratch>/research/adaptive
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 while ! grep -q "STAGE1 DONE" out/queueb.log; do sleep 2; done
 Q=$(pgrep -f "^/bin/bash ./queue_b.sh")
 if [ -n "$Q" ]; then

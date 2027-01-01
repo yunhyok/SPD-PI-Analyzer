@@ -21,7 +21,7 @@ import shapely as sh
 from scipy import sparse
 from scipy.sparse.linalg import splu
 
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/verify-fem/pylib")
+sys.path.insert(0, "<scratch>/verify-fem/pylib")
 import triangle  # noqa: E402
 
 

@@ -13,7 +13,7 @@ import numpy as np
 import os
 
 # REF3D_PROG: another copy of the package (experiments on a scratch copy); REF3D_TAG: suffix of the output name
-sys.path.insert(0, os.environ.get("REF3D_PROG", "/home/user/SPD-PI-Analyzer"))
+sys.path.insert(0, os.environ.get("REF3D_PROG", "<repo>"))
 from pi_analyzer.api import analyze  # noqa: E402
 from boards import ALL, F_GHZ  # noqa: E402
 from spd import to_spd  # noqa: E402

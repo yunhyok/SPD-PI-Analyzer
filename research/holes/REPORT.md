@@ -5,10 +5,10 @@ coordinator's untracked `docs/method-research.md`). Everything of this track is 
 `research/holes/` (called `HOLES/` below). Prototypes run in the private
 copy `HOLES/variant/pi_analyzer` (research switches read from the environment, see section 8).
 
-Provenance of the runs. E1, E2 and E5 were run by the first attempt of this task (same agent, before it was
+Provenance of the runs. E1, E2 and E5 were run by the first attempt of this task (before it was
 interrupted); their scripts and outputs were re-read, not re-run, apart from the self-check of `cell2d.py`.
 E3, E4, E5b, E5c, E6, E7, E8 and the DC checks were run after the interruption. The machine was shared with
-other agents (load 6 to 8 on 4 cores), so CPU times are indicative only.
+other runs (load 6 to 8 on 4 cores), so CPU times are indicative only.
 
 What is a reference here, and what is not:
 
@@ -44,7 +44,7 @@ a solid pair (cut-out hole: 2, area rule: 1). x = r/g (hole radius over dielectr
 | contact inside a field | `mesh.py:394-397` | the spreading correction of a pin is scaled by the homogenised factor of its star |
 | refinement indicator | `adapt.py:36` | uses `fraction * r` |
 
-Measured consequences (this session, same 2.5-D model unless noted):
+Measured consequences (this study, same 2.5-D model unless noted):
 
 1. Against every hole cut (E2): on a board whose current must cross a field of 418 antipads (phi 0.307 in the
    field, 42 % of the plane) the shipped result is R(1 kHz) -7.4 %, L(30 MHz) -4.7 %, L(300 MHz) -6.8 %, first
@@ -85,7 +85,7 @@ Measured consequences (this session, same 2.5-D model unless noted):
 
    The first row equals "2 P + G" = 7.846 mOhm (and 5.775 mOhm for the thick GND): the power sheet carries
    `faces_dc = 2` sheets (`mesh.py:357-358`) and the GND network adds the GND sheet again; and the 1 kHz value
-   depends on the top frequency of the sweep (`ground.py:46-51` evaluates the return patterns at `max_hz`).
+   depends on the top frequency of the sweep (the number of standing waves kept, `fields.py:44`: 1 for a 100 MHz top, 2 for 1 GHz, 4 for 3 GHz).
    I did not trace the cause further; it belongs to the plane-pair / GND tracks. It matters here because every
    board-level R figure of this report is diluted by it and because the holes of P are applied to both of the
    "2 P" sheets.
@@ -93,12 +93,12 @@ Measured consequences (this session, same 2.5-D model unless noted):
 ## 2. The earlier "3-D quasi-static check" and what its geometry supports
 
 Found: `<scratch>/verify-fem/v12_hole3d.py`, `v12b_hole3d_conv.py`, outputs
-`out_v12_d10.txt`, `out_v12b.txt` (an earlier session of this project). Geometry: a square lattice of round
+`out_v12_d10.txt`, `out_v12b.txt` (an earlier work of this project). Geometry: a square lattice of round
 holes, r = 0.2 mm only, pitch 0.8 / 0.6 mm (phi 0.196 / 0.349), in a ZERO-thickness perfectly conducting sheet
 above a solid plane; OPEN space above (no second plane), no via barrel, holes in one plate only; finite
 volumes, 10 um cells; magnetic scalar potential (high-frequency limit) and electrostatics.
 
-Its numbers, reproduced in this session with an independent re-implementation (`fv3d.py`, Table A of
+Its numbers, reproduced in this study with an independent re-implementation (`fv3d.py`, Table A of
 `out/e3_fv3d.txt`; same L/L0 to four digits: 1.3754, 1.3133, 1.2325, 1.1474, 1.0813, 1.0413 at phi 0.196):
 
 | r/g | 3-D L/L0 (phi 0.196) | area rule | MG | 3-D L/L0 (phi 0.349) | area rule | MG |
@@ -129,7 +129,7 @@ Judgement.
 ## 3. Sources and how far each was verified
 
 Network: the fetch tool could not reach ar5iv.arxiv.org, scholarsmine.mst.edu, par.nsf.gov and
-epsilon.ece.gatech.edu (not in the session's allowed hosts), so no paper was read in full. GitHub code search
+epsilon.ece.gatech.edu (not in the environment's allowed hosts), so no paper was read in full. GitHub code search
 through the REST API worked. Formulas below are therefore verified by reading open-source code that implements
 and cites them, and by my own computation; the papers themselves are bibliographic records only.
 
@@ -145,8 +145,8 @@ and cites them, and by my own computation; the papers themselves are bibliograph
 | Hashin, Shtrikman, J. Appl. Phys. 33 (1962) 3125 | as cited in the openphysics file | abstract or bibliographic record only | bound; its 2-D form was read in code, not in the paper |
 | Q. Sun et al., "The Influence of Anti-Pad Array on the Inductance of PCB Power Net Area Fill", IEEE EDAPS 2017 | search summary (scholarsmine record not reachable) | abstract or bibliographic record only | plane-pair PEEC study of dense anti-pad voids; no numbers seen |
 | Engin, Bharath, Swaminathan (multilayered finite-difference method) and Bharath, Engin, Swaminathan (multilayered FEM) | search summaries (pure.psu.edu records) | abstract or bibliographic record only | apertures couple the plane pairs vertically; stated there that small discontinuities such as via antipads are no longer negligible |
-| Bethe, small-hole polarisabilities (magnetic 4 r^3/3, electric 2 r^3/3) | magnitudes seen in search summaries; paper not opened | not verified (memory) for the paper; the limits are reproduced numerically here (s = 0.103 against 2r/(3 pi g) = 0.106 at r/g = 0.5) | small-hole limit of s and m |
-| `verify-fem/v12_hole3d.py` (earlier session of this project) | `<scratch>/verify-fem/` | source code read | the earlier 3-D check (section 2) |
+| Bethe, small-hole polarisabilities (magnetic 4 r^3/3, electric 2 r^3/3) | magnitudes seen in search summaries; paper not opened | not verified (source not opened) for the paper; the limits are reproduced numerically here (s = 0.103 against 2r/(3 pi g) = 0.106 at r/g = 0.5) | small-hole limit of s and m |
+| `verify-fem/v12_hole3d.py` (earlier work of this project) | `<scratch>/verify-fem/` | source code read | the earlier 3-D check (section 2) |
 
 Statements about the long-wavelength limit (unit-cell L and C give the phase velocity of a perforated pair),
 about the mirror argument for double holes and about the low-frequency (resistance-limited) regime are my own
@@ -485,7 +485,7 @@ in `apertures.py` and `mesh.py`; with no switch set it returns the shipped progr
 (`same_check.py`, `out/same_check.txt`: largest relative difference 0.0 on three boards, six frequencies). Research-only dependencies: Shewchuk Triangle (wrapper in
 `<scratch>/verify-fem/pylib`), pyamg; neither is proposed for the product.
 
-## 9. Notes for the main session
+## 9. Notes for the synthesis
 
 - Learned here: the fetch tool cannot reach ar5iv.arxiv.org, scholarsmine.mst.edu, par.nsf.gov,
   epsilon.ece.gatech.edu from this environment; GitHub REST code search works.

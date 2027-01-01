@@ -114,8 +114,8 @@ One Delaunay mesh of the union of all sheets in which every sheet outline is a c
 K_T = integral of grad N_a . grad N_b (cotangent stiffness), M_T = integral of N_a N_b.
 `mass="consistent"` uses M_T = A (1 + delta_ab) / 12, `"lumped"` A delta_ab / 3, `"mixed"` their
 mean. All reference runs use **mixed**. For linear elements in one dimension the dispersion
-errors of the other two are opposite and equal to leading order (textbook property, stated from
-memory, not checked against a source in this session). The measurement agrees (section 4.1: 0.26 %
+errors of the other two are opposite and equal to leading order (textbook property, stated without a
+source and not checked). The measurement agrees (section 4.1: 0.26 %
 against 0.55 % consistent and 0.33 % lumped for the self impedance at 1 to 3 GHz, 0.11 % against
 0.46 % and 0.42 % for the transfer impedance).
 
@@ -151,7 +151,7 @@ terminal. A branch inside the mesh and the same load applied afterwards agree to
 
 ### 2.5 Sources
 
-What was opened in this session, and how far each was verified:
+What was opened, and how far each was verified:
 
 | source | where opened | level | what it supports |
 |---|---|---|---|
@@ -164,7 +164,7 @@ What was opened in this session, and how far each was verified:
 | FastHenry 3.0.1 (ediloren/FastHenry2, commit 363e43e) | `lit/gh/ediloren_FastHenry2/`, built in `fasthenry/build/` | README read, licence header read (`src/fasthenry/induct.h`: "internal, noncommercial purposes"), built and run | used as a tool, section 4.4 |
 
 The hosts that carry the MFDM and MFEM full texts and the patents (`epsilon.ece.gatech.edu`,
-`patents.google.com`) were refused by the session's network. Equations (1) to (3), the column
+`patents.google.com`) could not be reached from the development environment. Equations (1) to (3), the column
 matrices, the treatment of apertures, the discs and the deflation of section 2.6 are therefore
 **an own derivation from the plane-pair equations**. Whether they coincide with MFDM or MFEM was
 not verified. What is verified is the result: agreement with the analytic series (section 4).
@@ -321,8 +321,8 @@ program.
 
 Known case (`fasthenry/results.txt`): bar 10 x 1 x 1 mm, L = 5.7043 nH against 5.6946 nH of the
 closed formula for a straight rectangular bar, 2e-7 l (ln(2 l / (w + t)) + 1/2 + 0.2235 (w + t) / l)
-(0.17 %; the formula is quoted from memory, attributed to Grover, not checked against a source in
-this session); R = 172.414 uohm = rho l / A exactly.
+(0.17 %; the formula is attributed to Grover and was not checked against a
+source); R = 172.414 uohm = rho l / A exactly.
 
 Plane pair (`fasthenry/fh_planes.py`): two 20 x 20 mm planes, 35 um, a source bar and a shorting bar
 between them, 100 kHz. The bars and their contact cells differ between the tools, so only the

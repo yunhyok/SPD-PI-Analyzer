@@ -1,7 +1,7 @@
 #!/bin/bash
-cd /tmp/claude-0/s/861341289722/scratchpad/research/element
+cd <scratch>/research/element
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 ./runB_ell.sh
 ( time timeout 175 $PY expD.py 36 20 12 ) > out/expD.txt 2>&1
 # experiment A: the runs that the interrupted attempt had not reached (one mass per process at lambda/36)

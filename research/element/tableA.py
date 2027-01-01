@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 runs = {}
 for path in sorted(glob.glob(HERE + "/out/expA_*.json")):
     r = json.load(open(path))

@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-sys.path[:0] = [str(HERE / "variant"), "/tmp/claude-0/s/861341289722/scratchpad/fix-mesh-verify"]
+sys.path[:0] = [str(HERE / "variant"), str(HERE.parent / "shared")]
 
 import numpy as np  # noqa: E402
 from scipy import sparse  # noqa: E402

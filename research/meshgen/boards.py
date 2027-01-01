@@ -3,7 +3,7 @@ power plane P, GND plane G 0.1 mm below, vias, ports, capacitors). 30 x 20 mm un
 
 import sys
 
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/fix-mesh-verify")
+sys.path.insert(0, "<scratch>/fix-mesh-verify")
 import vb  # noqa: E402
 
 RECT = "Box1::V+ 1mm 1mm 28mm 18mm"

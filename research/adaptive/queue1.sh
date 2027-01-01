@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rail-level runs of the small boards, after the whole-program batch has ended. One process at a time.
-cd /tmp/claude-0/s/861341289722/scratchpad/research/adaptive
+cd <scratch>/research/adaptive
 while kill -0 21547 2>/dev/null; do sleep 5; done
 SMALL="corner row3 lshape slotend neck2 field2 staple twolayer gpair lowz"
 ./run_rail.sh "$SMALL" ref2,ref4,ref8,cur

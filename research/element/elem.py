@@ -13,7 +13,7 @@ from scipy import sparse
 from scipy.sparse.linalg import eigsh, splu
 from scipy.spatial import cKDTree
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 sys.path.insert(0, HERE + "/variant")
 sys.path.insert(0, HERE)
 import pi_analyzer.mesh as pm  # noqa: E402  (private copy; identical to the repository with default switches)

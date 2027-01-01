@@ -15,7 +15,7 @@ from scipy import sparse
 from scipy.sparse.linalg import splu
 from scipy.spatial import Delaunay, cKDTree
 
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/research/element")
+sys.path.insert(0, "<scratch>/research/element")
 from analytic import impedance, sheet_admittances  # noqa: E402
 
 A, B = 0.060, 0.040

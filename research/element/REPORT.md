@@ -3,11 +3,11 @@
 Research only. This track edited nothing under `<repo>` (branch
 `claude/beautiful-curie-131v8x` at ffd08a5, v0.4.0). At the end of this track `git status --short` shows
 ` M .gitattributes`, ` M pyproject.toml`, `?? docs/method-research.md` and `?? research/`: those are the
-coordinator's (written 14:15 to 15:14 UTC on 2027-01-01), not this track's. Its `research/element/` is a
+main work's (written 14:15 to 15:14 UTC on 2027-01-01), not this track's. Its `research/element/` is a
 copy of this track's folder taken at 15:00:58 UTC, before experiment H, the α = 0.55 gap runs, the
 back-to-back timings and this version of the report (section 10 lists what is newer).
 Everything of this track is under `research/element/`
-(called `E/` below). Every number in a table comes from a run made in this session; the script and the
+(called `E/` below). Every number in a table comes from a run made for this track; the script and the
 output file are named next to it. Python: `.venv/bin/python`, one process at a
 time, `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1`, every run under `timeout 175`.
 
@@ -76,7 +76,7 @@ branch per node). For waves it is the largest error term of a P1 mesh, and it ha
 Earlier outputs that this track re-read and agrees with: `<scratch>/fem/out_exp4b.txt`
 (100 × 70 mm plate at λ(2 GHz)/37.5: modes 1 to 5 low by 0.018 to 0.072 %, second order; consistent mass
 high by 0.015 to 0.067 %), `.../fem/out_exp4c.txt` (pipeline |Z11| peaks low by 0.025 to 0.080 %),
-`.../literature/exp_b_dispersion.out`. The coordinator's `docs/method-research.md` line 154 quotes
+`.../literature/exp_b_dispersion.out`. An earlier draft of `docs/method-research.md` (line 154) quoted
 "-0.06 to -0.13 % at λ/36"; this track measures up to -0.139 % (the (8,0) mode at 9.99 GHz).
 
 ## 2. Elements per wavelength that the pitch rules give
@@ -111,7 +111,7 @@ point, not a typical error; the measured distributions are in section 5.
 
 ## 3. Sources and how far each was verified
 
-Hosts that could not be reached from this session (`getaddrinfo ENOTFOUND`): api.crossref.org,
+Hosts that could not be reached from the research container (`getaddrinfo ENOTFOUND`): api.crossref.org,
 next.sciencegate.app, www.math.purdue.edu, and later people.tamu.edu and www.bohrium.com. After the error
 said to stop trying sites, no publisher page was opened. So **no journal paper was read in full**. What is said about the papers below comes from
 search-result summaries of their abstracts or bibliographic records, and is marked so. No formula or
@@ -124,8 +124,8 @@ checked numerically.
 | R. Mullen, T. Belytschko, "Dispersion analysis of finite element semidiscretizations of the two-dimensional wave equation", IJNME 18(1), 11-29, 1982, DOI 10.1002/nme.1620180103 | abstract or bibliographic record only | existence of the 2-D dispersion analysis for lumped and consistent mass; nothing quoted |
 | M. A. Christon, "The influence of the mass matrix on the dispersive nature of the semi-discrete, second-order wave equation", CMAME 173(1-2), 147-166, 1999, DOI 10.1016/S0045-7825(98)00266-7 | abstract or bibliographic record only | row-sum lumping gives a lagging phase error; a "higher-order" mass is a linear combination of lumped and consistent. The search summary also gave a gain of about 2 (1-D) and 4 (2-D) in mesh resolution at 2.5 % phase error; not checked against the paper |
 | M. N. Guddati, B. Yue, "Modified integration rules for reducing dispersion error in finite element methods", CMAME 193, 275-287, 2004, DOI 10.1016/j.cma.2003.09.010 | abstract or bibliographic record only | shifted integration points give fourth-order dispersion for bilinear rectangles, tested on distorted meshes (search summary). The statement for P1 triangles in section 4.6 is this track's derivation, not the paper's |
-| M. Ainsworth, "Discrete dispersion relation for hp-version finite element approximation at high wave number", SIAM J. Numer. Anal. 42(2), 553-575, 2004, DOI 10.1137/S0036142903423460 | abstract or bibliographic record only | existence; the order (kh)^2p of the dispersion error of degree p is quoted from memory: not verified (memory). Section 5.C measures order 3.6 to 4.0 for p = 2 |
-| F. Ihlenburg, I. Babuška, "Finite element solution of the Helmholtz equation with high wave number", Part I: Comput. Math. Appl. 30(9), 9-37, 1995; Part II: SIAM J. Numer. Anal. 34(1), 315-358, 1997 | abstract or bibliographic record only | the pollution effect; the k³h² form of the pollution term for linear elements is from memory: not verified (memory) |
+| M. Ainsworth, "Discrete dispersion relation for hp-version finite element approximation at high wave number", SIAM J. Numer. Anal. 42(2), 553-575, 2004, DOI 10.1137/S0036142903423460 | abstract or bibliographic record only | existence; the order (kh)^2p of the dispersion error of degree p was not looked up: not verified. Section 5.C measures order 3.6 to 4.0 for p = 2 |
+| F. Ihlenburg, I. Babuška, "Finite element solution of the Helmholtz equation with high wave number", Part I: Comput. Math. Appl. 30(9), 9-37, 1995; Part II: SIAM J. Numer. Anal. 34(1), 315-358, 1997 | abstract or bibliographic record only | the pollution effect; the k³h² form of the pollution term for linear elements was not looked up: not verified |
 | I. Babuška, S. Sauter, SIAM J. Numer. Anal. 34(6), 2392-2423, 1997 | abstract or bibliographic record only | existence only |
 | G. Cohen, P. Joly, J. E. Roberts, N. Tordjman, "Higher order triangular finite elements with mass lumping for the wave equation", SIAM J. Numer. Anal. 38(6), 2047-2078, 2001, DOI 10.1137/S0036142997329554 | abstract or bibliographic record only, plus the element as implemented in NGSolve (source code read) | mass-lumped P2 needs a seven-node element |
 | M. Ainsworth, H. A. Wajid, SIAM J. Numer. Anal. 48(1), 346-371, 2010 | abstract or bibliographic record only | existence (optimally blended schemes); nothing quoted |
@@ -136,7 +136,7 @@ checked numerically.
 | SPECFEM2D manual `03_mesh_generation.tex` (`E/refs/specfem2d_03_mesh.tex` line 489) | full text read (that passage) | its mesh check prints "threshold value is around 4.5 points per wavelength in elastic media and 5.5 in acoustic media" (a high-order spectral-element code; quoted for scale only) |
 | H. P. Langtangen, FEM for time-dependent problems (`E/refs/langtangen_femtime.do.txt`, lines 543-584, 1269) | full text read (those passages) | for P1 both ways of lumping give the same diagonal matrix, and lumping recovers the finite-difference scheme |
 | deal.II step-48 introduction (`E/refs/dealii_step48_intro.dox`), MFEM `LumpedIntegrator` (`E/refs/mfem_bilininteg.hpp:479`), spyro README (`E/refs/spyro_README.md`) | source code or full text read | lumping in these libraries serves explicit time stepping (diagonal mass); none of them is a frequency-domain argument |
-| PyAEDT 1.12.0 `setup_templates.py` lines 102-114 (read in the earlier part of this session) | source code read | HFSS driven setup defaults there: `"BasisOrder": 1`, `"DoLambdaRefine": True`, `"MaxDeltaS": 0.02`, `"MaximumPasses": 6` |
+| PyAEDT 1.12.0 `setup_templates.py` lines 102-114 (read by this track) | source code read | HFSS driven setup defaults there: `"BasisOrder": 1`, `"DoLambdaRefine": True`, `"MaxDeltaS": 0.02`, `"MaximumPasses": 6` |
 | Scott 1973 (named in the task background) | not verified | not found; nothing is quoted from it |
 | "A mass-redistributed finite element method (MR-FEM) for acoustic problems using triangular mesh", J. Comput. Phys. 323, 149-170, 2016, DOI 10.1016/j.jcp.2016.07.025 (authors as the search result lists them: E. Li, G.-R. Liu, A. G. Cheng, Z. He, G. Y. Li; order not checked) | abstract or bibliographic record only | prior art for section 4.8: the search summary says it redistributes the mass of linear triangles to balance stiffness and mass and that its dispersion error is much smaller than that of standard FEM. How it redistributes on triangles was not read |
 | I. Harari, C. L. Nogueira, "Reducing dispersion of linear triangular elements for the Helmholtz equation", 2002 (journal and pages not verified) | abstract or bibliographic record only | prior art: per the search summary, method parameters that remove dispersion on a hexagonal patch of linear triangles |
@@ -213,7 +213,7 @@ and about 150 for the "low-loss" pair (tanδ 0.002, 0.2 mm).
 A wave whose wavenumber is wrong by a fraction ε gathers a phase error `k ε L` over a path L. Loss limits
 the paths that matter to about `2Q/k`, so the phase error saturates near `2 Q ε`: 0.1 rad at λ/36 and
 0.9 rad at λ/12 for Q = 35. This is the practical face of the pollution effect for this model (order of
-magnitude only; the k³h² form in the literature is quoted from memory, section 3). Section 5.E measures it.
+magnitude only; the k³h² form in the literature was not looked up, section 3). Section 5.E measures it.
 
 ### 4.6 Modified quadrature is the same thing for P1 triangles
 
@@ -866,7 +866,7 @@ Open questions:
    change of 0.51 % while it is 4.8 % (self P90) and 13.8 % (transfer P90) from the fine run.
 4. For electrically large planes: raise the cap, or go to P2? Neither was run in the pipeline.
 
-## 10. Notes for the coordinator (outside this track)
+## 10. Notes outside this track
 
 * **Pipeline self impedance on the cavity board** equals the plane-pair series plus an almost constant
   series inductance of about 52 pH (54.65 pH at 0.1 GHz, 51.3 pH at 10 GHz) and a small resistance
@@ -887,7 +887,7 @@ Open questions:
 * If the blend is adopted, `tests/test_mesh.py:208` must count reference branches only, and
   `tests/test_real_boards.py:56` compares the code under test with the repository tree, so it will read
   0.01 % / 0.04 to 0.05 % / 0.06 % on `demo.spd` until both sides use the same code.
-* Newer than the coordinator's copy `research/element/` (taken 15:00:58 UTC): `REPORT.md`, `expH.py`,
+* Newer than the copy of `research/element/` taken at 15:00:58 UTC: `REPORT.md`, `expH.py`,
   `check_pattern_psd.py`, `probe_adaptive.py`, `queue8.sh` to `queue10.sh`, `expE.py` (env `MASSES`),
   `report_tables.py` (env `MODAL`), `run_tests_variant.py` (env `ELEMENT_MODAL`),
   `variant/pi_analyzer/mesh.py` (switch `MODAL = "pattern"`), and in `out/`: `expH_part1.txt`,

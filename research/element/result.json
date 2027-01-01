@@ -1,6 +1,6 @@
 {
  "track": "element",
- "summary": "Research only; nothing under <repo> was edited by this track (the working-tree changes there, .gitattributes, pyproject.toml, docs/method-research.md and research/, are the coordinator's; its research/element copy was taken at 15:00:58 UTC and is older than the final report, experiment H, the 0.55 gap runs and the timings).\n\nWhat was found, all numbers from runs of this session:\n1. The present discretisation (P1 cotangent stiffness, row-sum lumped mass, square grid cut by Delaunay) puts every plane resonance too low: worst of 40 modes -0.139 % at lambda/36, -0.45 % at lambda/20, -1.26 % at lambda/12, -2.86 % at lambda/8 against analytic frequencies (second order). In |Z| it shows as about Q times the shift on resonance flanks.\n2. lambda/36 is only used while bbox area [mm2] x f_top [GHz]^2 x er <= 2.08e6. Above that the 30,000-point cap coarsens the grid: 100x100 mm at 10 GHz runs at lambda/26, 200x150 mm at 10 GHz at lambda/15, 250x180 mm at 10 GHz at lambda/12.2 (meshed: 30,695 nodes, lambda/12.3), 420x300 mm at 6 GHz at lambda/12.2.\n3. Blending the lumped with the consistent P1 mass removes about three quarters of the error (0.139 -> 0.034 % at lambda/36, 1.26 -> 0.28 % at lambda/12; standalone |Z| P90 1.21 -> 0.30 % self and 3.50 -> 0.92 % transfer, against the analytic series). In its plain form it costs +24 to +111 % CPU in back-to-back pipeline runs, because the long edges of the right triangles get matrix entries.\n4. New in this track: the same blend laid on the stiffness pattern (coupling of each triangle shared between its edges by clipped cotangent weight). Same accuracy (0.032 to 0.034 % at lambda/36; |Z| P90 0.31 to 0.33 % and 0.95 to 0.99 %), no added matrix entries on the repository lattice, positive semidefinite element by element for a lumped share of at least 1/3 (proved, and checked on 200,000 random triangles), +4 to +11 % CPU. Suggested share 0.4 (equals plain 0.55 on the lattice). It is this track's own construction; whether it is already published could not be established (related papers seen at abstract level only).\n5. Both blends share the same null results: no gain on the L-shaped board with the fixed mesh (self P90 3.91 -> 3.98 to 4.05 %, transfer P90 6.08 -> 6.6 to 7.0 %), one more adaptive pass on the low-loss cavity, and no change of the model-limited difference between pipeline and plane-pair series (transfer P90 about 21 %, max about 45 %, same at lambda/36 and lambda/90).\n6. Consistent mass: worse than lumped. Equilateral lattice: no gain with lumped mass, best on a rectangle with 50/50 mass but worse on the L-board. Modified quadrature: the same matrix as the blend. Stiffness-proportional correction with a fixed factor: indefinite on a jittered mesh. P2: about 100 times more accurate per unknown for waves but needs its own contact rule and a rewrite of the mesh layer; mass-lumped seven-node P2 looked 3.3 to 8.1 times better than consistent P2 in an eigenvalue test only.\n7. Even blended, an electrically large plane at the cap keeps a transfer P90 of 23 to 33 % (FR4, lambda/12): the cap warning must stay.\n\n",
+ "summary": "Research only; nothing under <repo> was edited by this track (the working-tree changes there, .gitattributes, pyproject.toml, docs/method-research.md and research/, are the coordinator's; its research/element copy was taken at 15:00:58 UTC and is older than the final report, experiment H, the 0.55 gap runs and the timings).\n\nWhat was found, all numbers from runs of this study:\n1. The present discretisation (P1 cotangent stiffness, row-sum lumped mass, square grid cut by Delaunay) puts every plane resonance too low: worst of 40 modes -0.139 % at lambda/36, -0.45 % at lambda/20, -1.26 % at lambda/12, -2.86 % at lambda/8 against analytic frequencies (second order). In |Z| it shows as about Q times the shift on resonance flanks.\n2. lambda/36 is only used while bbox area [mm2] x f_top [GHz]^2 x er <= 2.08e6. Above that the 30,000-point cap coarsens the grid: 100x100 mm at 10 GHz runs at lambda/26, 200x150 mm at 10 GHz at lambda/15, 250x180 mm at 10 GHz at lambda/12.2 (meshed: 30,695 nodes, lambda/12.3), 420x300 mm at 6 GHz at lambda/12.2.\n3. Blending the lumped with the consistent P1 mass removes about three quarters of the error (0.139 -> 0.034 % at lambda/36, 1.26 -> 0.28 % at lambda/12; standalone |Z| P90 1.21 -> 0.30 % self and 3.50 -> 0.92 % transfer, against the analytic series). In its plain form it costs +24 to +111 % CPU in back-to-back pipeline runs, because the long edges of the right triangles get matrix entries.\n4. New in this track: the same blend laid on the stiffness pattern (coupling of each triangle shared between its edges by clipped cotangent weight). Same accuracy (0.032 to 0.034 % at lambda/36; |Z| P90 0.31 to 0.33 % and 0.95 to 0.99 %), no added matrix entries on the repository lattice, positive semidefinite element by element for a lumped share of at least 1/3 (proved, and checked on 200,000 random triangles), +4 to +11 % CPU. Suggested share 0.4 (equals plain 0.55 on the lattice). It is this track's own construction; whether it is already published could not be established (related papers seen at abstract level only).\n5. Both blends share the same null results: no gain on the L-shaped board with the fixed mesh (self P90 3.91 -> 3.98 to 4.05 %, transfer P90 6.08 -> 6.6 to 7.0 %), one more adaptive pass on the low-loss cavity, and no change of the model-limited difference between pipeline and plane-pair series (transfer P90 about 21 %, max about 45 %, same at lambda/36 and lambda/90).\n6. Consistent mass: worse than lumped. Equilateral lattice: no gain with lumped mass, best on a rectangle with 50/50 mass but worse on the L-board. Modified quadrature: the same matrix as the blend. Stiffness-proportional correction with a fixed factor: indefinite on a jittered mesh. P2: about 100 times more accurate per unknown for waves but needs its own contact rule and a rewrite of the mesh layer; mass-lumped seven-node P2 looked 3.3 to 8.1 times better than consistent P2 in an eigenvalue test only.\n7. Even blended, an electrically large plane at the cap keeps a transfer P90 of 23 to 33 % (FR4, lambda/12): the cap warning must stay.\n\n",
  "report": "research/element/REPORT.md",
  "current_method": [
   {
@@ -57,25 +57,25 @@
    "references": [
     {
      "citation": "A mass-redistributed finite element method (MR-FEM) for acoustic problems using triangular mesh, J. Comput. Phys. 323, 149-170, 2016, DOI 10.1016/j.jcp.2016.07.025 (authors as the search result lists them: E. Li, G.-R. Liu, A. G. Cheng, Z. He, G. Y. Li; order not checked)",
-     "where_opened": "WebSearch result summary in this session; publisher page not opened (hosts unreachable)",
+     "where_opened": "WebSearch result summary in this study; publisher page not opened (hosts unreachable)",
      "level": "abstract or bibliographic record only",
      "supports": "Prior art of the general idea: redistributing the mass of linear triangles to balance stiffness and mass reduces dispersion. How it redistributes was not read, so it is not known whether it is the same construction."
     },
     {
      "citation": "I. Harari, C. L. Nogueira, Reducing dispersion of linear triangular elements for the Helmholtz equation, 2002 (journal and pages not verified)",
-     "where_opened": "WebSearch result summary in this session; www.bohrium.com could not be reached",
+     "where_opened": "WebSearch result summary in this study; www.bohrium.com could not be reached",
      "level": "abstract or bibliographic record only",
      "supports": "Prior art: method parameters that remove dispersion of linear triangles on a hexagonal patch. Nothing quoted."
     },
     {
      "citation": "J.-L. Guermond, R. Pasquetti, CMAME 2013 (title not verified)",
-     "where_opened": "WebSearch result summary in this session; people.tamu.edu could not be reached",
+     "where_opened": "WebSearch result summary in this study; people.tamu.edu could not be reached",
      "level": "abstract or bibliographic record only",
      "supports": "Prior art: an anti-dispersion correction built on the lumped mass matrix (first term of a series), for transport problems. Nothing quoted."
     },
     {
      "citation": "K. J. Marfurt, Accuracy of finite-difference and finite-element modeling of the scalar and elastic wave equations, Geophysics 49(5), 533-549, 1984, DOI 10.1190/1.1441689",
-     "where_opened": "WebSearch result summary earlier in this session",
+     "where_opened": "WebSearch result summary earlier in this study",
      "level": "abstract or bibliographic record only",
      "supports": "A weighted average of consistent and lumped mass is more accurate than either. The cotangent-weighted form itself is this track's derivation, not taken from any source."
     }
@@ -145,25 +145,25 @@
    "references": [
     {
      "citation": "K. J. Marfurt, Accuracy of finite-difference and finite-element modeling of the scalar and elastic wave equations, Geophysics 49(5), 533-549, 1984, DOI 10.1190/1.1441689",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "A weighted average of the consistent and the lumped mass gives better accuracy than either."
     },
     {
      "citation": "M. A. Christon, The influence of the mass matrix on the dispersive nature of the semi-discrete, second-order wave equation, CMAME 173(1-2), 147-166, 1999, DOI 10.1016/S0045-7825(98)00266-7",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Row-sum lumping gives a lagging phase error; a higher-order mass is a linear combination of lumped and consistent. No number is taken from the paper."
     },
     {
      "citation": "R. Mullen, T. Belytschko, Dispersion analysis of finite element semidiscretizations of the two-dimensional wave equation, IJNME 18(1), 11-29, 1982, DOI 10.1002/nme.1620180103",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Existence of the 2-D dispersion analysis for lumped and consistent mass; nothing quoted. The formulas used are this track's own and are checked numerically."
     },
     {
      "citation": "M. Ainsworth, H. A. Wajid, SIAM J. Numer. Anal. 48(1), 346-371, 2010",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Existence of optimally blended schemes; nothing quoted."
     }
@@ -212,7 +212,7 @@
    "references": [
     {
      "citation": "R. Mullen, T. Belytschko, IJNME 18(1), 11-29, 1982, DOI 10.1002/nme.1620180103",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Existence of the dispersion analysis of both masses; nothing quoted."
     },
@@ -246,7 +246,7 @@
    "references": [
     {
      "citation": "I. Harari, C. L. Nogueira, Reducing dispersion of linear triangular elements for the Helmholtz equation, 2002 (journal and pages not verified)",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Dispersion of linear triangles on a hexagonal patch is a studied case; nothing quoted. The lattice formulas used (-(ka)^2/32 lumped, +(ka)^2/32 consistent) are this track's own."
     }
@@ -274,7 +274,7 @@
    "references": [
     {
      "citation": "I. Harari, C. L. Nogueira, Reducing dispersion of linear triangular elements for the Helmholtz equation, 2002 (journal and pages not verified)",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Per the search summary, parameters that remove dispersion on a hexagonal patch of linear triangles. Not read; the cancellation at 50/50 is this track's derivation and measurement."
     }
@@ -302,7 +302,7 @@
    "references": [
     {
      "citation": "M. N. Guddati, B. Yue, Modified integration rules for reducing dispersion error in finite element methods, CMAME 193, 275-287, 2004, DOI 10.1016/j.cma.2003.09.010",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Shifted integration points give fourth-order dispersion for bilinear rectangles. The statement for P1 triangles below is this track's derivation, not the paper's."
     }
@@ -330,7 +330,7 @@
    "references": [
     {
      "citation": "J.-L. Guermond, R. Pasquetti, CMAME 2013 (title not verified)",
-     "where_opened": "WebSearch result summary in this session; people.tamu.edu could not be reached",
+     "where_opened": "WebSearch result summary in this study; people.tamu.edu could not be reached",
      "level": "abstract or bibliographic record only",
      "supports": "A correction built on the lumped mass matrix exists for transport problems. Not read; the form tested here is this track's own."
     }
@@ -358,25 +358,25 @@
    "references": [
     {
      "citation": "M. Ainsworth, Discrete dispersion relation for hp-version finite element approximation at high wave number, SIAM J. Numer. Anal. 42(2), 553-575, 2004, DOI 10.1137/S0036142903423460",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
-     "supports": "Existence of the dispersion analysis for degree p. The order (kh)^2p is quoted from memory: not verified (memory). This track measured order 3.6 to 4.0 for p = 2."
+     "supports": "Existence of the dispersion analysis for degree p. The order (kh)^2p is quoted without opening a source: not verified (source not opened). This track measured order 3.6 to 4.0 for p = 2."
     },
     {
      "citation": "F. Ihlenburg, I. Babuska, Finite element solution of the Helmholtz equation with high wave number, Part I: Comput. Math. Appl. 30(9), 9-37, 1995; Part II: SIAM J. Numer. Anal. 34(1), 315-358, 1997",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
-     "supports": "The pollution effect for Helmholtz. The k^3 h^2 form for linear elements is from memory: not verified (memory)."
+     "supports": "The pollution effect for Helmholtz. The k^3 h^2 form for linear elements is quoted without opening a source: not verified (source not opened)."
     },
     {
      "citation": "T. Koppl, B. Wohlmuth, SIAM J. Numer. Anal. 52(4), 1753-1769, 2014; T. Apel, O. Benedix, D. Sirch, B. Vexler, SIAM J. Numer. Anal. 49(3), 992-1005, 2011, DOI 10.1137/090778018",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Point sources limit the convergence of finite elements near them; existence only, nothing quoted. The contact case was measured here."
     },
     {
      "citation": "PyAEDT 1.12.0, setup_templates.py lines 102-114",
-     "where_opened": "Package source read earlier in this session",
+     "where_opened": "Package source read earlier in this study",
      "level": "source code read",
      "supports": "HFSS driven-setup defaults in that template: BasisOrder 1, DoLambdaRefine True, MaxDeltaS 0.02, MaximumPasses 6 (for scale only)."
     }
@@ -410,7 +410,7 @@
     },
     {
      "citation": "G. Cohen, P. Joly, J. E. Roberts, N. Tordjman, Higher order triangular finite elements with mass lumping for the wave equation, SIAM J. Numer. Anal. 38(6), 2047-2078, 2001, DOI 10.1137/S0036142997329554",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "Mass-lumped P2 needs an enriched seven-node element."
     },
@@ -450,7 +450,7 @@
     },
     {
      "citation": "F. Ihlenburg, I. Babuska, Comput. Math. Appl. 30(9), 9-37, 1995",
-     "where_opened": "WebSearch result summary in this session",
+     "where_opened": "WebSearch result summary in this study",
      "level": "abstract or bibliographic record only",
      "supports": "A fixed number of elements per wavelength is not enough at high wave number (pollution); nothing quoted."
     }
@@ -561,7 +561,7 @@
   "research/element/refs/ngsolve_h1lumping.cpp"
  ],
  "not_done": [
-  "No journal paper was read in full: api.crossref.org, next.sciencegate.app, www.math.purdue.edu, people.tamu.edu and www.bohrium.com failed to resolve (outside the session's allowed network domains; they would have to be allowed in the session's network settings). All paper citations are at the level 'abstract or bibliographic record only'; the (kh)^2p dispersion order and the k^3 h^2 pollution term are 'not verified (memory)'; Scott 1973 was not found. No formula or number in the report is taken from a paper.",
+  "No journal paper was read in full: api.crossref.org, next.sciencegate.app, www.math.purdue.edu, people.tamu.edu and www.bohrium.com failed to resolve (outside the environment's allowed network domains; they would have to be allowed in the environment's network settings). All paper citations are at the level 'abstract or bibliographic record only'; the (kh)^2p dispersion order and the k^3 h^2 pollution term are 'not verified (source not opened)'; Scott 1973 was not found. No formula or number in the report is taken from a paper.",
   "Whether the cotangent-weighted pattern blend is already published was not established.",
   "No real board, no measurement, no commercial field solver.",
   "GPU solve path not exercised with negative node-to-node 'cap' branches (21 GPU tests skipped for want of a GPU).",
@@ -572,7 +572,7 @@
   "P2 was not tried inside the pipeline; the seven-node element has only an eigenvalue test (no |Z|, no contact rule, no timing). In experiment C part 3 the finest P1 row is capped at 0.283 mm (30,604 P1 against 39,605 P2 unknowns).",
   "The equilateral lattice was not tried with the adaptive mesh.",
   "Boards larger than 60 x 40 mm were run standalone only (experiment E), not through the pipeline; raising the point cap was not run on a large board.",
-  "Pipeline timings in the cost table are the smallest of 2 or 3 back-to-back runs on a machine shared with other agents (scatter up to 35 %); other pipeline CPU figures are single samples; peak memory was not read for the pattern blend.",
+  "Pipeline timings in the cost table are the smallest of 2 or 3 back-to-back runs on a machine shared with other jobs (scatter up to 35 %); other pipeline CPU figures are single samples; peak memory was not read for the pattern blend.",
   "The pipeline's self impedance on the cavity board equals the plane-pair series plus about 52 pH (cause not analysed), so the pipeline self term was never compared with the analytic series; pipeline reciprocity cannot be checked because solver.py:281 symmetrises Z (reciprocity of the blended system is shown by the standalone solver, at most 2.9e-14).",
   "The coordinator's copy research/element (taken 15:00:58 UTC) is older than this result: REPORT.md, expH.py, check_pattern_psd.py, probe_adaptive.py, queue8.sh to queue10.sh, expE.py, report_tables.py, run_tests_variant.py, variant/pi_analyzer/mesh.py and about 60 files in out/ are newer in research/element. This track did not touch the repository, so that copy was not refreshed."
  ]

@@ -1,7 +1,7 @@
 #!/bin/bash
-cd /tmp/claude-0/s/861341289722/scratchpad/research/element
+cd <scratch>/research/element
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-PY=/home/user/SPD-PI-Analyzer/.venv/bin/python
+PY=<repo>/.venv/bin/python
 for rep in 1 2 3; do
   for cfg in "cavity 1 1 lumped" "cavity 1 0.433 pattern" "cavity 1 0.55 lumped" "ell 1 1 lumped square adaptive" "ell 1 0.433 pattern square adaptive" "ell 1 0.55 lumped square adaptive"; do
     timeout 175 $PY expB.py run $cfg >> out/expB_runs_timing.txt 2>&1

@@ -4,9 +4,9 @@ Research only. Nothing under `<repo>` was changed; the program was run unmodifie
 (`PYTHONDONTWRITEBYTECODE=1`, `analyze(path, f, backend="cpu", workers=1, mesh=...)`).
 One experiment (section 5.4 a) uses a copy of the package in `ref3d/prog_copy` with one line made switchable.
 (`pi_analyzer/__pycache__` in the repository, which is git-ignored, has files dated 15:09:10 UTC; the commands of this
-track in that minute either set `PYTHONDONTWRITEBYTECODE=1` or did not import the package - checked in the transcript.)
+track in that minute either set `PYTHONDONTWRITEBYTECODE=1` or did not import the package.)
 Everything is in `research/ref3d/` (called `ref3d/` below).
-Sessions: 2027-01-01, 13:03-13:51 UTC (first attempt, interrupted) and 13:52-16:05 UTC; solver time about 3 hours.
+Runs: 2027-01-01, 13:03-13:51 UTC (first attempt, interrupted) and 13:52-16:05 UTC; solver time about 3 hours.
 
 Contents: 1 tools, 2 the FEM model, 3 validation, 4 boards, 5 program against 3-D, 6 what the differences
 mean and how much of them could be the reference's own error, 7 not done, 8 references, 9 files and commands.
@@ -54,7 +54,7 @@ formula). Nothing here was compared with the real boards or with a commercial so
 | pymeep 1.37.0 (FDTD) | PyPI metadata only (`refs/pymeep.pypi.json`): a cp312 manylinux wheel exists | not installed: openEMS already covers FDTD and meep has no advantage for thin plate pairs | `GPL-2.0-or-later` (PyPI metadata read); `NanoComp/meep` `LICENSE` is the GPL v2 text (raw file read) |
 | Palace (AWS, 3-D FEM, MFEM) | PyPI `palace` is an unrelated package (`refs/palace.pypi.json`); the real one needs a Spack/CMake build with MPI, MFEM, a sparse direct solver | not attempted: NGSolve does the same job from one wheel | Apache-2.0 (`refs/raw_awslabs_palace_main_LICENSE`, file read) |
 | dolfinx | `fenics-dolfinx` is not on PyPI (HTTP 404, `refs/fenics-dolfinx.pypi.json`); conda route not tried | not attempted | not verified |
-| FastHenry2, FasterCap (quasi-static) | not on PyPI (404); source on GitHub only, the GitHub API is not reachable from this session and seven guessed raw paths of the FastHenry2 licence returned 404 | not built; not needed once the full-wave FEM was validated | FasterCap README: "LGPL 2.1 or any later LGPL version" (`refs/raw_ediloren_FasterCap_master_README.md`, file read); FastHenry2: not verified |
+| FastHenry2, FasterCap (quasi-static) | not on PyPI (404); source on GitHub only, the GitHub API was not reachable and seven guessed raw paths of the FastHenry2 licence returned 404 | not built; not needed once the full-wave FEM was validated | FasterCap README: "LGPL 2.1 or any later LGPL version" (`refs/raw_ediloren_FasterCap_master_README.md`, file read); FastHenry2: not verified |
 
 apt packages installed for the openEMS build (`logs/apt_openems.log`): libhdf5-dev, libboost-dev and the boost
 chrono, date-time, program-options, serialization, system and thread -dev packages (1.83), libtinyxml-dev,
@@ -141,7 +141,7 @@ the formula above was derived here and is not copied from a source.
 
 30 x 20 mm, h = 0.1 mm, er = 4, tand = 0.02, port 0.4 x 0.4 mm at (7, 6) mm, magnetic side walls (no air),
 263 frequencies from 0.05 to 6 GHz. Script `run_cavity_closed.py <order> <size>`; outputs
-`out/cavity_closed_convergence.txt` (first session) and `logs/cavity_closed_rerun.log` (re-run with the final geometry
+`out/cavity_closed_convergence.txt` (first run) and `logs/cavity_closed_rerun.log` (re-run with the final geometry
 builder: identical figures).
 
 | order | element size mm | unknowns | \|Z\| error, median | \|Z\| error, max | C pF (series 212.999) | L pH (series 92.48) | series resonance GHz (series 1.09916) | pole (1,0): relative frequency error, Q (series 50.0) |
@@ -404,7 +404,7 @@ mesh mode is a minor term, except for the port inductance.
 
 **(a) Port self inductance on a power plane over a ground plane: 45-54 % too high (`cavity_col`, analytic reference).**
 Two pins without vias, 40 um land, on the 14 x 8 mm plate pair (which the program, having no fringing, treats as
-closed); the analytic series with a square port of the same geometric mean radius (89.5 um) is an exact reference
+closed); the analytic series with a square port of side 89.5 um (geometric mean radius 40 um, the same as the land) is an exact reference
 for that closed pair and needs no 3-D model. Static sum of the series
 (3000 terms): L11 114.3, L22 101.9 pH.
 
@@ -514,7 +514,7 @@ dielectric, perfect conductors):
   capacitance has a formula in the program already (`apertures.electric_fill`) that is within 12 % of the
   converged unit-cell value for r = 2.5 h but is applied only to apertures that are not meshed.
 
-What a later session should know about the reference itself: it is trustworthy for resonance positions at the
+What to know about the reference itself: it is trustworthy for resonance positions at the
 1 % level (0.3 % for the first mode) and for capacitance at the 1.5 % level, **provided** the rim error is kept in mind (same sign as a
 fringing field); statements about 1 % effects need the rim refined to 0.25 mm or less, or the static tools
 (`edge_static.py`, `hole_static.py`), or the FDTD (`fdtd.py`, which was mesh-converged on the 0.5 mm plate pair
@@ -551,7 +551,7 @@ in 42-147 s).
 | R4 | NGSolve 6.2.2608 and netgen-mesher 6.2.2608 wheel metadata | `pylib/*.dist-info/METADATA` | file read | `License-Expression: LGPL-2.1-only` |
 | R5 | openEMS source, git 016ae13: `python/openEMS/openEMS.pyx` (docstrings of `AddEdges2Grid`, `AddLumpedPort`, `SetBoundaryCond`), `python/Tutorials/*.py` (`Zin = port.uf_tot / port.if_tot`), `COPYING`, `README.md`, `python/setup.py` | local clone `src/openEMS-Project` | source code read | thirds rule at metal edges, lumped port, PML_8, input impedance convention; GPL-3.0-or-later (CSXCAD `python/setup.py`: LGPL-3.0-or-later) |
 | R6 | PyPI JSON of `openems`, `pymeep`, `palace`, `fenics-dolfinx`; raw `LICENSE` of awslabs/palace and NanoComp/meep; README of ediloren/FasterCap | `refs/` | file read | section 1 |
-| R7 | Hammerstad-Jensen microstrip impedance and effective-permittivity formulas, Hammerstad open-end length extension | not opened | **not verified (memory)** | used during the work as a plausibility estimate of the edge fringing (+4.3 % of C); superseded by the electrostatic computation of section 3.5 (i) (+3.35 %) and not used for any figure of this report |
+| R7 | Hammerstad-Jensen microstrip impedance and effective-permittivity formulas, Hammerstad open-end length extension | not opened | **not verified** | used during the work as a plausibility estimate of the edge fringing (+4.3 % of C); superseded by the electrostatic computation of section 3.5 (i) (+3.35 %) and not used for any figure of this report |
 | R8 | `docs/method-research.md` of the repository (untracked), item N10 | file read | full text read | the program's own list of approximations: fringing, via-to-via 3-D coupling and fields outside the planes "없음" |
 | R9 | `pi_analyzer/mesh.py` 333, 351-359; `geometry.py` 23-96, ~372; `apertures.py` 91-98; `layout.py` 153-162; `ground.py` | repository | source code read | section 5.4 |
 
@@ -567,7 +567,7 @@ steps and the commands. Scripts: `fem3d.py` (solver), `boards.py`, `spd.py`, `ru
 (`fem_<board>_<tag>`, `prog_<board>_<mode>`, `series_*`, `fdtd_*`), `out/compare_<board>.md|json`,
 `out/meshcheck_*.txt`, `out/deltas_*.md`, `out/margin_table.md`; logs: `logs/`.
 
-3-D FEM runs (order 2, 12 mm air, 2 threads, machine shared with seven other agents):
+3-D FEM runs (order 2, 12 mm air, 2 threads, machine shared with seven other jobs):
 
 | run | unknowns | direct solves | s per solve | total s | peak memory GB | sweep check |
 |---|---|---|---|---|---|---|
@@ -582,8 +582,8 @@ steps and the commands. Scripts: `fem3d.py` (solver), `boards.py`, `spd.py`, `ru
 FDTD (openEMS, 2 threads): 0.5 mm plate pair 42 s (178 000 cells) and 147 s (391 000 cells) to -70 dB; 0.1 mm
 plate pair 278 s (294 000 cells) to -60 dB. `edge_static.py` about one minute per stack; `hole_static.py` about
 two minutes. The program needs 0.1-1.1 s for the same 521 frequencies. Times per solve vary by a factor of two with the
-load of the other agents.
+load of the other jobs.
 
-Keeping the tool: this folder is in the session scratchpad and can be cleared. Scripts, `README.md`, `REPORT.md`,
+Keeping the tool: the original run folder is temporary. Scripts, `README.md`, `REPORT.md`,
 `out/`, `logs/`, `refs/` and `prog_copy/` are 4 MB together; `pylib` (1.3 GB), `oems_venv`, `opt` and `src`
 (220 MB) can be rebuilt from the README.

@@ -23,7 +23,7 @@ from scipy import sparse
 from scipy.sparse.linalg import eigsh
 from scipy.spatial import Delaunay
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 sys.path.insert(0, HERE)
 from analytic import EPS, MU, modes  # noqa: E402
 from elem import pm  # noqa: E402

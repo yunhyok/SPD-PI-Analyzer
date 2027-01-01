@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
+HERE = "<scratch>/research/element"
 sys.path.insert(0, HERE)
 import pipe  # noqa: E402
 from expB import HZ, TEXT  # noqa: E402

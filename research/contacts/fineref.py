@@ -19,8 +19,8 @@ from math import pi
 import numpy as np
 from scipy.sparse.linalg import splu
 
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/verify-fem/pylib")
-sys.path.insert(0, "/tmp/claude-0/s/861341289722/scratchpad/literature/dl/x_skfem")
+sys.path.insert(0, "<scratch>/verify-fem/pylib")
+sys.path.insert(0, "<scratch>/literature/dl/x_skfem")
 import triangle  # noqa: E402
 from skfem import Basis, ElementTriP2, MeshTri, asm  # noqa: E402
 from skfem.models.poisson import laplace  # noqa: E402

@@ -6,8 +6,8 @@ Nothing is written under the repository: no cache, no bytecode, temporary files 
 import os
 import sys
 
-HERE = "/tmp/claude-0/s/861341289722/scratchpad/research/element"
-REPO = "/home/user/SPD-PI-Analyzer"
+HERE = "<scratch>/research/element"
+REPO = "<repo>"
 sys.path.insert(0, HERE + "/variant")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")

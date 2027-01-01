@@ -11,7 +11,7 @@ for b in ("e2_band_short", "e2_bga_short", "e2_band_open"):
     print(b, " ".join(f"{abs(v):.9e}" for v in r.z[:, 0, 0]))
 '''
 out = [subprocess.run([sys.executable, "-c", CODE, p], capture_output=True, text=True, check=True).stdout
-       for p in ("/home/user/SPD-PI-Analyzer", "variant")]
+       for p in ("<repo>", "variant")]
 print(out[0])
 a, b = (np.array([[float(v) for v in line.split()[1:]] for line in o.strip().splitlines()]) for o in out)
 print("largest relative difference of |Z11|, repository against private copy:", float(abs(a / b - 1).max()))

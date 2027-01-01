@@ -107,7 +107,7 @@
     {
      "citation": "No published source; the capacity formula is my derivation (Moebius map to a wedge, power map to a half plane)",
      "where_opened": "research/contacts/t06_union_unequal.py",
-     "level": "not verified (memory) in the literature; verified numerically in this session",
+     "level": "not verified (source not opened) in the literature; verified numerically in this study",
      "supports": "capacity radius of the union of two overlapping discs, equal or unequal radii"
     }
    ],
@@ -177,7 +177,7 @@
     {
      "citation": "No published source used for this combination",
      "where_opened": "-",
-     "level": "not verified (memory)",
+     "level": "not verified (source not opened)",
      "supports": "nothing; the candidate is a combination of the repository rule with explicit lands"
     }
    ],
@@ -212,7 +212,7 @@
     {
      "citation": "No published source; method of images and first-order polarisation dZ = -2 pi a^2 |E|^2 derived here",
      "where_opened": "research/contacts/t81_dipole_images.py",
-     "level": "not verified (memory) in the literature; verified numerically in this session",
+     "level": "not verified (source not opened) in the literature; verified numerically in this study",
      "supports": "closed-form correction for a land in a corner"
     }
    ],
@@ -330,7 +330,7 @@
     {
      "citation": "No published source used",
      "where_opened": "-",
-     "level": "not verified (memory)",
+     "level": "not verified (source not opened)",
      "supports": "nothing; first-order polarisability of a conducting disc in a sheet derived here"
     }
    ],
@@ -495,7 +495,7 @@
   "research/contacts/dl/dumux_couplingmanager1d3d_kernel.hh"
  ],
  "not_done": [
-  "No paper was read in full text: WebFetch was refused for scilit.com and arxiv.org (hosts outside the session's allowed network domains; they would have to be allowed in the session's network settings). Peaceman 1978 and 1990, Scott 1973, Apel et al. 2011, Koeppl and Wohlmuth 2014, Gjerde et al. 2019, Ding and Jeannin 2001, Wu et al. 2008, Rimolo-Donadio et al. 2009 and Techentin et al. 1999 are at the level of search-result summaries only; the barrel-radius dependence of the physics-based via model and the port-size term of the cavity model are not verified.",
+  "No paper was read in full text: WebFetch was refused for scilit.com and arxiv.org (hosts outside the environment's allowed network domains; they would have to be allowed in the environment's network settings). Peaceman 1978 and 1990, Scott 1973, Apel et al. 2011, Koeppl and Wohlmuth 2014, Gjerde et al. 2019, Ding and Jeannin 2001, Wu et al. 2008, Rimolo-Donadio et al. 2009 and Techentin et al. 1999 are at the level of search-result summaries only; the barrel-radius dependence of the physics-based via model and the port-size term of the cavity model are not verified.",
   "The two-disc formula acosh(d/2a)/pi was not found in a textbook source; it is verified numerically only (two independent methods).",
   "No real board: the frequency of weak cases on a dense board is not measured. The scripts live in the scratchpad and would have to be moved into the repository first. Not yet verified.",
   "The cluster rule (c4/c5) and its PSD stamp are not implemented in the pipeline; not tested on a floating sheet, with clusters cut by distance, under refinement, or in the GND reduction.",

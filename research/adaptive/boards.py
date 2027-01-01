@@ -1,7 +1,7 @@
 """Boards of this track that the verifier's set (fix-mesh-verify/vb.py) does not have. name -> (text, (fmin, fmax))."""
 import sys
 
-sys.path.append("/tmp/claude-0/s/861341289722/scratchpad/fix-mesh-verify")
+sys.path.append(str(__import__("pathlib").Path(__file__).resolve().parents[1] / "shared"))
 import vb  # noqa: E402
 
 ALL = {}
