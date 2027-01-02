@@ -1,7 +1,7 @@
 # Track "holes": small openings (via antipads, perforations) - explicit meshing against homogenisation
 
 Research phase only. Nothing under `<repo>` was edited (`git status` shows only the
-coordinator's untracked `docs/method-research.md`). Everything of this track is under
+main work's untracked `docs/method-research.md`). Everything of this track is under
 `research/holes/` (called `HOLES/` below). Prototypes run in the private
 copy `HOLES/variant/pi_analyzer` (research switches read from the environment, see section 8).
 

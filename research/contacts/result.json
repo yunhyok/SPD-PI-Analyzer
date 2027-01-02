@@ -497,7 +497,7 @@
  "not_done": [
   "No paper was read in full text: WebFetch was refused for scilit.com and arxiv.org (hosts outside the environment's allowed network domains; they would have to be allowed in the environment's network settings). Peaceman 1978 and 1990, Scott 1973, Apel et al. 2011, Koeppl and Wohlmuth 2014, Gjerde et al. 2019, Ding and Jeannin 2001, Wu et al. 2008, Rimolo-Donadio et al. 2009 and Techentin et al. 1999 are at the level of search-result summaries only; the barrel-radius dependence of the physics-based via model and the port-size term of the cavity model are not verified.",
   "The two-disc formula acosh(d/2a)/pi was not found in a textbook source; it is verified numerically only (two independent methods).",
-  "No real board: the frequency of weak cases on a dense board is not measured. The scripts live in the scratchpad and would have to be moved into the repository first. Not yet verified.",
+  "No real board: the frequency of weak cases on a dense board is not measured. The scripts live in a temporary folder and would have to be moved into the repository first. Not yet verified.",
   "The cluster rule (c4/c5) and its PSD stamp are not implemented in the pipeline; not tested on a floating sheet, with clusters cut by distance, under refinement, or in the GND reduction.",
   "Arrays at pitch 2.5 radii and at overlapping pitch (1.6) were not run; arrays larger than 5x5 only for the closed form (9x9).",
   "Rings with n = 6 and 12 were run at unit level only, not in the pipeline; the antigrid board was not run in the pipeline; rings + wells() was not tuned for the first mesh.",

@@ -78,7 +78,7 @@
 | 14:31~14:32 | 2차 | NASTRAN 소스를 다시 받아 `cmp`로 대조(같음), 검색 2건(분할법, 개구 결합), 저장소의 축소 한도 다시 읽기 | curl, cmp, WebSearch, grep | `lit/check/{ddr2.f, ddr1a.f, ssg2b.f}` | T2#174–187 |
 | 14:33~14:35 | 2차 | t12: GND 면이 전원면보다 큰 사례 i (면적 비 1, 2.25, 4, 9). t12b: 같은 보드의 접점 형식. 이웃 갈래 `ref25d`의 compare_b·c·e 읽기 | `t12_large_gnd.py`, `t12b_large_gnd_contact.py`, Read | `out/t12_large_gnd.txt`, `out/pkg_ig.npz`, `boards/ig_*.spd` | T2#188–201 |
 | 14:36 | 2차 | `variant_f`(후보 F) 작성, t13 | `VARIANT=variant_f ... t13_gnd_gap.py` | `out/t13_gnd_gap.txt`, `boards/f_*.spd` | T2#202–205 |
-| 14:39~14:40 | 2차 | 세 번째 실행 기록 압축 뒤 `variant_g0` 작성, t14 | `VARIANT=variant_g0 ... t14_gnd_zero.py` | `out/t14_gnd_zero.txt`, `boards/g0_*.spd` | T2#206–216 |
+| 14:39~14:40 | 2차 | `variant_g0` 작성, t14 | `VARIANT=variant_g0 ... t14_gnd_zero.py` | `out/t14_gnd_zero.txt`, `boards/g0_*.spd` | T2#206–216 |
 | 14:43~14:44 | 2차 | t15: 면 수에 따른 LU 비용. 첫 실행은 `ulimit -v 3000000` 아래에서 12면이 메모리 오류, 12면만 다시 실행 | `t15_cost_layers.py`, `t15_cost_layers.py 12:2` | `out/t15_cost_layers.txt` | T2#221–224 |
 | 14:45 | 2차 | t16: 저장된 2포트 결과에서 포트 2를 1 mΩ으로 닫은 비교 (풀이 없음) | `t16_loaded.py` | `out/t16_loaded.txt` | T2#227–228 |
 | 14:46~14:49 | 2차 | t13·t14가 배열을 저장하게 고쳐 재실행, t16에 후보 F·GND Z = 0 행 추가, t11에 부하 포트 절을 붙여 iia·iib 재실행, t15에 6면 200×150칸 추가, 시제품 트리와 v0.4.0의 diff 줄 수 세기 | 위 명령들, `t11_asymmetric.py iia`·`iib`, `t15_cost_layers.py 6:1`, diff | `out/varf.npz`, `out/varg0.npz`, `out/t16_loaded.txt`, `out/t11_iia.txt`, `out/t11_iib.txt`, `out/t15_cost_layers.txt` | T2#229–244 |
@@ -452,7 +452,7 @@ REPORT.md는 영어 630줄임. 절: 0 요약, 1 경계값 문제(정확 2.5D 식
 | `limit_b.txt`의 나머지 보드 3종, 모드 1 / 3 / 20 / 64개의 중앙값 | field2 1.50 / 1.69 / 2.77 / 2.96 %. lowz 0.54 / 0.62 / 1.18 / 1.38 %. staple 1.97 / 0.35 / 1.77 / 2.64 % | R-자체 (랜드를 둔 접점 형식) | `WAVES/out/limit_b.txt:37–72` | 측정 완료 |
 | 12면 × 30k 절점의 분해 비용; 실제 도면에서 접점 형식의 비용 | 인수 약 2.7 GiB, 인수분해 1분 규모; 레일당 핀 10,000개이면 주파수마다 10,000 × 10,000 복소 밀집 행렬 1.6 GB | 없음 | REPORT.md:402–403, 434–439 | 미검증 (외삽과 추정, 실행 없음) |
 
-연구 담당가 REPORT.md에 적은 해석 (수치는 위 결과들에 있음. 해석만 떼어 확인한 실행은 없으므로 미검증):
+연구 담당이 REPORT.md에 적은 해석 (수치는 위 결과들에 있음. 해석만 떼어 확인한 실행은 없으므로 미검증):
 - GND 면 연산자가 계수 하나로 세 노릇을 함 (REPORT.md:24–28). (a) GND가 한쪽에만 있는 전원면에서는 이중 계산. (b) 샌드위치에서는 G1–G2 공동을 대신하는 유일한 항인데 인덕턴스가 절반이고 용량이 없음. (c) 어느 공동에도 속하지 않는 전류(xy가 다른 핀)의 경로. (c)는 2.5D 기준으로 판정할 수 없음.
 - 대칭 샌드위치의 작은 오차(1.4~2.8 %)는 홀 부분의 부족(ii12에서 −28.8 pH)과 무늬 항(+25.8 pH)의 상쇄임 (REPORT.md:35–37, 158–160). 접점 형식은 무늬 항만 없애므로 거기서 나빠짐. "무늬 항"(pattern term)은 결과 3의 잔류항 Z_G·Gres를 REPORT가 부르는 이름임.
 - variant B가 vt에서 나빠지는 까닭: 면당 인덕턴스 하나로는 GND–GND 공동 옆의 레일과 그 안의 레일을 함께 맞출 수 없음 (REPORT.md:372–374).
@@ -562,7 +562,7 @@ REPORT.md 1.2·1.4절이 더 든 줄 가운데 이 기록 작성자가 열지 �
 - t15의 첫 실행은 `ulimit -v 3000000` 아래에서 12면이 `_ArrayMemoryError`로 실패함 (T2#222). 제한 없이 다시 돌려 12면 줄이 파일에 두 번 있음 (5.72 s, 6.94 s).
 - `t01`의 "L11" 줄은 편향됨 (`t01_reference_check.py:72`, REPORT.md:226–227). 인용하지 말 것.
 - 2차 실행의 자기 수정: K⁺ 1.385, 1.105 → 1.0492 square (T2#85). REPORT의 쌍 형식 범위 0.00–0.14 → 0.00–0.32 % (T2#257). REPORT.md:425–426의 범위는 고쳐지지 않은 채 남음 (결과 14).
-- 실행 기록 압축: 1차 13:27, 2차 14:10:40과 14:36:55~14:39:14 사이 (T2#206이 그 요약). 압축 앞의 추론 일부는 요약으로만 남음.
+- 중간 요약: 1차 13:27, 2차 14:10:40과 14:36:55~14:39:14 사이 (T2#206이 그 요약). 그 앞의 추론 일부는 요약으로만 남음.
 - 이 기록 작성자의 실수: 덤프 파일 `.ml_t1_128_167.txt`를 digest 폴더에 만들었다가 바로 지움. 연구 폴더와 저장소에는 아무것도 쓰지 않음. 이 기록은 14:31, 14:52 UTC 상태로 두 번 쓴 뒤 REPORT.md가 나와 세 번째로 고침.
 - 이 기록 작성자가 직접 읽지 못한 것: T2 항목 171~266은 명령 2,600자, 결과 500~1,500자로 잘린 덤프로 읽음 (출력 파일은 직접 읽음). T2#267의 구조화 출력은 summary, candidates, negative_results, open_questions, not_done만 읽고 artifacts 33건과 current_method 10건의 본문은 읽지 않음. ref25d의 파일은 2차 실행이 읽은 결과로만 봄. `docs/method-research.md`(16,277바이트, 이 갈래의 산출물이 아님)는 grep만 함. npz는 `t02_case_i.npz`와 `proto_i.npz`만 엶. `variant_f`와 `variant_g0`는 diff 줄 수와 기록 속 diff 출력으로만 봄. `limit_a.txt`와 `limit_b.txt`는 중앙값·P90·최대 열까지만 읽음.
 
