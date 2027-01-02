@@ -1,0 +1,8 @@
+jitter mesh at pitch lambda/36: points 14308, outside the plate 0, area / plate 1.000000, smallest area / median 1.16e-01
+jitter mesh at pitch lambda/20: points 4510, outside the plate 0, area / plate 1.000000, smallest area / median 1.68e-01
+jitter mesh at pitch lambda/12: points 1700, outside the plate 0, area / plate 1.000000, smallest area / median 1.87e-01
+jitter mesh at pitch lambda/8: points 782, outside the plate 0, area / plate 1.000000, smallest area / median 2.14e-01
+jitter mesh at pitch lambda/18: points 3700, outside the plate 0, area / plate 1.000000, smallest area / median 2.12e-01
+jitter mesh at pitch lambda/10: points 1206, outside the plate 8, area / plate 1.002837, smallest area / median 1.06e-02
+jitter mesh at pitch lambda/6: points 468, outside the plate 0, area / plate 1.000000, smallest area / median 2.19e-01
+jitter mesh at pitch lambda/4: points 228, outside the plate 2, area / plate 1.003693, smallest area / median 3.87e-02

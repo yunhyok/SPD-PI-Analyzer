@@ -1,0 +1,3 @@
+DONE cavity_small m4 {'margin': 4.0}: tets 7331 dofs 64149 snapshots 12 s/solve 8.5 rss 1.35 GB total 142 s check 2.6e-13 C(50MHz) 41.6727 pF
+DONE cavity_small m12 {'margin': 12.0}: tets 8576 dofs 77667 snapshots 13 s/solve 18.9 rss 1.88 GB total 322 s check 5.2e-11 C(50MHz) 41.6499 pF
+  sweep: 14 snapshots, basis 28, worst residual 1.27e-04 at 11.7000 GHz

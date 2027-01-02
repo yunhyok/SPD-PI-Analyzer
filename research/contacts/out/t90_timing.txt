@@ -1,0 +1,26 @@
+pair d=2.5           dZ alone  -29.26 loop  -71.03 | first: alone  +3.79 loop +20.10 worst entry  6.26 | dipoles: alone  +3.12 loop +10.40 worst entry  3.12 | 
+pair d=3             dZ alone  -19.11 loop  -43.35 | first: alone  +1.43 loop  +7.98 worst entry  2.56 | dipoles: alone  +1.21 loop  +3.56 worst entry  1.21 | 
+pair d=4             dZ alone  -10.32 loop  -22.07 | first: alone  +0.38 loop  +2.18 worst entry  0.71 | dipoles: alone  +0.34 loop  +0.85 worst entry  0.34 | 
+pair d=5             dZ alone   -6.51 loop  -13.57 | first: alone  +0.14 loop  +0.84 worst entry  0.28 | dipoles: alone  +0.13 loop  +0.31 worst entry  0.13 | 
+pair d=7             dZ alone   -3.28 loop   -6.70 | first: alone  +0.04 loop  +0.21 worst entry  0.07 | dipoles: alone  +0.03 loop  +0.07 worst entry  0.03 | 
+array 5x5 p/a=3.2    dZ alone -114.99 loop  -74.13 | first: alone -26.45 loop  -8.04 worst entry 26.45 | dipoles: alone  +3.88 loop  +5.89 worst entry  3.88 | 
+array 5x5 p/a=4      dZ alone  -78.58 loop  -48.87 | first: alone -11.94 loop  -3.72 worst entry 11.94 | dipoles: alone  +1.59 loop  +2.51 worst entry  1.59 | 
+array 5x5 p/a=6.5    dZ alone  -32.37 loop  -19.31 | first: alone  -1.91 loop  -0.61 worst entry  1.91 | dipoles: alone  +0.24 loop  +0.38 worst entry  0.24 | 
+array 5x5 p/a=10     dZ alone  -14.13 loop   -8.30 | first: alone  -0.36 loop  -0.11 worst entry  0.36 | dipoles: alone  +0.04 loop  +0.07 worst entry  0.04 | 
+array 9x9 p/a=3.2    dZ alone -158.85 loop  -76.64 | first: alone -39.28 loop -10.12 worst entry 39.28 | dipoles: alone  +4.04 loop  +5.90 worst entry  4.04 | 
+array 9x9 p/a=4      dZ alone -109.09 loop  -50.87 | first: alone -17.71 loop  -4.65 worst entry 17.71 | dipoles: alone  +1.65 loop  +2.52 worst entry  1.65 | 
+array 9x9 p/a=6.5    dZ alone  -45.18 loop  -20.27 | first: alone  -2.84 loop  -0.76 worst entry  2.84 | dipoles: alone  +0.25 loop  +0.38 worst entry  0.25 | 
+array 9x9 p/a=10     dZ alone  -19.76 loop   -8.74 | first: alone  -0.53 loop  -0.14 worst entry  0.53 | dipoles: alone  +0.05 loop  +0.07 worst entry  0.05 | 
+ lands  h/a vertices   mesh s  wells s  ms/land dipoles s     c4 s
+    25   20      681    0.013    0.000     0.01     0.000     0.08
+    25    5     5349    0.097    0.005     0.20     0.000     0.07
+   100   20      751    0.012    0.004     0.04     0.013     4.37
+   100    5     5412    0.142    0.021     0.21     0.013     4.85
+   400   20     1011    0.020    0.020     0.05     0.681      nan
+   400    5     5664    0.126    0.046     0.11     0.681      nan
+  1024   20     1564    0.021    0.077     0.08    10.388      nan
+  1024    5     6183    0.099    0.063     0.06    10.388      nan
+
+real	1m11.200s
+user	0m45.349s
+sys	0m0.688s

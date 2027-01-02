@@ -1,0 +1,13 @@
+3-D runs: a_plain 5.3087 GHz, c_gslot 4.1998 GHz (GND slot).  c_pslot_closed (the same slot in the power sheet) has no 3-D run.
+a_plain        v0.4.0   modes kept  5, poles 5.3348, 9.3471, 10.7647 GHz
+a_plain        cap 60   modes kept  6, poles 5.3348, 9.3471, 10.7646 GHz
+a_plain        fixed 20 modes kept 20, poles 5.3348, 9.3471, 10.7649 GHz
+a_plain        fixed 60 modes kept 62, poles 5.3348, 9.3471, 10.7649 GHz
+c_gslot        v0.4.0   modes kept  5, poles 5.3348, 9.3470, 10.7644 GHz
+c_gslot        cap 60   modes kept  6, poles 5.3348, 9.3470, 10.7644 GHz
+c_gslot        fixed 20 modes kept 20, poles 5.3348, 9.3470, 10.7644 GHz
+c_gslot        fixed 60 modes kept 62, poles 5.3348, 9.3470, 10.7644 GHz
+c_pslot_closed v0.4.0   modes kept  5, poles 3.8287, 9.2996, 10.4926 GHz
+c_pslot_closed cap 60   modes kept  6, poles 3.8287, 9.2996, 10.4926 GHz
+c_pslot_closed fixed 20 modes kept 21, poles 3.8287, 9.2996, 10.4926 GHz
+c_pslot_closed fixed 60 modes kept 62, poles 3.8287, 9.2996, 10.4926 GHz

@@ -1,0 +1,5 @@
+   all 335 waves
+3.4 s
+corner passes 0 contact form, image at the nearest vertex: against all waves median 0.0000 P90 0.0000 max 0.0000 %; off-diagonal max 0.0000 %
+corner passes 0 contact form, image with a land: against all waves median 0.8197 P90 4.3793 max 27.1905 %; off-diagonal max 23.6475 %
+corner passes 0 rule: against all waves median 1.9075 P90 7.1717 max 23.3748 %; off-diagonal max 20.8471 %

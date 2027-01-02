@@ -1,0 +1,36 @@
+Experiment D: does the blended mass keep its benefit on meshes that are not a lattice?
+
+60 x 40 mm plate, er 4, 40 cavity modes below 10 GHz (exact frequencies known), pitch lambda(10 GHz)/N.
+Meshes
+  square      pi_analyzer.mesh.triangulate, no contact (the repository start mesh)
+  hex         the same with the equilateral lattice (research switch)
+  jitter      square lattice, every interior point moved by up to +-0.3 pitch, Delaunay
+  graded      repository mesh with 3 contacts and refinement seeds around them: rings of radius
+              pitch * 2**-k (k = 1..5) with 8 points each, as local refinement near contacts leaves them
+  adaptive    the start mesh plus midpoints of all edges inside three discs of radius 6 pitches
+              (a patch of halved pitch next to unrefined cells, as marked refinement leaves it)
+Masses: lumped part alpha = 1 (repository), 0.625, 0.5, 0 (consistent).
+Printed: largest |relative error| of the 40 resonance frequencies in percent, and the mean error.
+
+usage: expD.py [N ...]
+
+  N mesh                          nodes  cells edge min/max worst quality | alpha 1     max, mean | alpha 0.625 max, mean | alpha 0.5   max, mean | alpha 0     max, mean
+ 36 square (repository)           14308  28130        0.354         0.694 |   0.1392  -0.0548    |   0.0445  -0.0085    |   0.0463  +0.0070    |   0.1670  +0.0689   
+ 36 hex, same node density        14252  28052        0.212         0.388 |   0.1102  -0.0539    |   0.0279  -0.0137    |   0.0012  -0.0003    |   0.1096  +0.0535   
+ 36 jitter +-0.3 pitch            14308  28130        0.104         0.323 |   0.1363  -0.0617    |   0.0341  -0.0118    |   0.0218  +0.0049    |   0.1520  +0.0717   
+ 36 graded rings at 3 contacts    14330  28174        0.165         0.494 |   0.1391  -0.0547    |   0.0445  -0.0085    |   0.0463  +0.0070    |   0.1669  +0.0688   
+ 36 patches of halved pitch       15334  30182        0.354         0.693 |   0.1365  -0.0539    |   0.0436  -0.0084    |   0.0444  +0.0067    |   0.1632  +0.0675   
+ 20 square (repository)            4510   8748        0.354         0.697 |   0.4528  -0.1778    |   0.1481  -0.0287    |   0.1490  +0.0212    |   0.5399  +0.2218   
+ 20 hex, same node density         4496   8740        0.200         0.386 |   0.3608  -0.1757    |   0.0947  -0.0455    |   0.0063  -0.0019    |   0.3535  +0.1732   
+ 20 jitter +-0.3 pitch             4510   8748        0.128         0.409 |   0.4331  -0.1969    |   0.1086  -0.0372    |   0.0709  +0.0162    |   0.4907  +0.2308   
+ 20 graded rings at 3 contacts     4555   8838        0.135         0.413 |   0.4516  -0.1777    |   0.1474  -0.0287    |   0.1470  +0.0211    |   0.5382  +0.2215   
+ 20 patches of halved pitch        5526  10780        0.354         0.693 |   0.4240  -0.1694    |   0.1382  -0.0287    |   0.1333  +0.0184    |   0.5019  +0.2075   
+ 12 square (repository)            1700   3234        0.354         0.697 |   1.2653  -0.4970    |   0.4299  -0.0873    |   0.3910  +0.0507    |   1.4860  +0.6100   
+ 12 hex, same node density         1663   3174        0.216         0.390 |   0.9979  -0.4881    |   0.2686  -0.1295    |   0.0305  -0.0088    |   0.9835  +0.4801   
+ 12 jitter +-0.3 pitch             1700   3234        0.115         0.330 |   1.2467  -0.5620    |   0.3482  -0.1195    |   0.1761  +0.0294    |   1.3458  +0.6324   
+ 12 graded rings at 3 contacts     1770   3374        0.068         0.379 |   1.2585  -0.4958    |   0.4260  -0.0873    |   0.3806  +0.0503    |   1.4752  +0.6078   
+ 12 patches of halved pitch        2724   5282        0.198         0.497 |   1.0481  -0.4233    |   0.3489  -0.0797    |   0.3275  +0.0356    |   1.2196  +0.5010   
+
+real	0m18.187s
+user	0m17.661s
+sys	0m0.243s

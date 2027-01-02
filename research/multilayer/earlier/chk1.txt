@@ -1,0 +1,5 @@
+   all 332 waves
+3.3 s
+twolayer passes 0 contact form, image at the nearest vertex: against all waves median 0.0000 P90 0.0000 max 0.0000 %; off-diagonal max 0.0000 %
+twolayer passes 0 contact form, image with a land: against all waves median 1.0440 P90 5.0826 max 43.7514 %; off-diagonal max 43.1318 %
+twolayer passes 0 rule: against all waves median 1.5404 P90 6.4828 max 40.9261 %; off-diagonal max 40.3465 %

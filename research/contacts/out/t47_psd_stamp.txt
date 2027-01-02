@@ -1,0 +1,22 @@
+pair d=2.5             h= 20a lands  2 eig(dZ) +0.050..+0.283 lambda_min(Z+N) +0.0594 lambda_min(dK)/|dK| +4.7e-03 |dK| max      0.1 |Z'+P-(Z+dZ)| 7e-16 | realised alone  -0.22 loop  -0.00; uncorrected mesh alone   -168.2 loop    -99.8
+pair d=2.5             h=  5a lands  2 eig(dZ) -0.085..-0.037 lambda_min(Z+N) +0.1093 lambda_min(dK)/|dK| +8.8e-03 |dK| max      2.0 |Z'+P-(Z+dZ)| 2e-15 | realised alone  -0.42 loop  -0.02; uncorrected mesh alone    +44.6 loop   +158.0
+pair d=2.5             h=  2a lands  2 eig(dZ) -0.160..-0.158 lambda_min(Z+N) +0.1093 lambda_min(dK)/|dK| +2.3e-02 |dK| max      2.8 |Z'+P-(Z+dZ)| 2e-15 | realised alone  +0.30 loop  -0.04; uncorrected mesh alone   +157.9 loop   +318.1
+pair d=5               h= 20a lands  2 eig(dZ) +0.147..+0.242 lambda_min(Z+N) +0.1001 lambda_min(dK)/|dK| +1.4e-02 |dK| max      0.1 |Z'+P-(Z+dZ)| 9e-16 | realised alone  -0.18 loop  -0.00; uncorrected mesh alone   -202.7 loop   -296.4
+pair d=5               h=  5a lands  2 eig(dZ) -0.036..-0.019 lambda_min(Z+N) +0.2483 lambda_min(dK)/|dK| +4.6e-02 |dK| max      0.3 |Z'+P-(Z+dZ)| 7e-16 | realised alone  -0.30 loop  -0.13; uncorrected mesh alone    +18.9 loop    +60.0
+pair d=5               h=  2a lands  2 eig(dZ) -0.175..-0.139 lambda_min(Z+N) +0.2481 lambda_min(dK)/|dK| +8.2e-02 |dK| max      0.8 |Z'+P-(Z+dZ)| 8e-16 | realised alone  +0.34 loop  -0.51; uncorrected mesh alone   +139.4 loop   +314.7
+corner g=1.5           h= 20a lands  1 eig(dZ) +0.290..+0.290 lambda_min(Z+N) +2.4391 lambda_min(dK)/|dK| +1.0e+00 |dK| max      0.0 |Z'+P-(Z+dZ)| 2e-15
+corner g=1.5           h=  5a lands  1 eig(dZ) -0.093..-0.093 lambda_min(Z+N) +2.7282 lambda_min(dK)/|dK| +1.0e+00 |dK| max      0.0 |Z'+P-(Z+dZ)| 2e-15
+corner g=1.5           h=  2a lands  1 eig(dZ) -0.244..-0.244 lambda_min(Z+N) +2.7324 lambda_min(dK)/|dK| +1.0e+00 |dK| max      0.0 |Z'+P-(Z+dZ)| 1e-14
+array 5x5 p/a=3.2      h= 20a lands 25 eig(dZ) -0.321..+0.442 lambda_min(Z+N) +0.0653 lambda_min(dK)/|dK| +2.5e-06 |dK| max      2.8 |Z'+P-(Z+dZ)| 4e-12 | realised alone  +0.20 loop  -0.02; uncorrected mesh alone   +146.2 loop   +192.8
+array 5x5 p/a=3.2      h=  5a lands 25 eig(dZ) -0.628..-0.039 lambda_min(Z+N) +0.0909 lambda_min(dK)/|dK| +4.9e-04 |dK| max      3.2 |Z'+P-(Z+dZ)| 4e-12 | realised alone  +0.06 loop  -0.02; uncorrected mesh alone   +201.5 loop   +232.2
+array 5x5 p/a=3.2      h=  2a lands 25 eig(dZ) -0.729..-0.082 lambda_min(Z+N) +0.0909 lambda_min(dK)/|dK| +6.1e-04 |dK| max      4.0 |Z'+P-(Z+dZ)| 4e-12 | realised alone  +0.56 loop  -0.00; uncorrected mesh alone   +233.5 loop   +270.3
+array 5x5 p/a=4        h= 20a lands 25 eig(dZ) -0.205..+0.349 lambda_min(Z+N) +0.0825 lambda_min(dK)/|dK| +7.4e-06 |dK| max      1.1 |Z'+P-(Z+dZ)| 3e-14 | realised alone  +0.20 loop  -0.02; uncorrected mesh alone    +85.1 loop    +99.2
+array 5x5 p/a=4        h=  5a lands 25 eig(dZ) -0.442..-0.004 lambda_min(Z+N) +0.1273 lambda_min(dK)/|dK| +6.5e-04 |dK| max      1.9 |Z'+P-(Z+dZ)| 3e-14 | realised alone  +0.03 loop  -0.02; uncorrected mesh alone   +140.9 loop   +153.6
+array 5x5 p/a=4        h=  2a lands 25 eig(dZ) -0.542..-0.110 lambda_min(Z+N) +0.1273 lambda_min(dK)/|dK| +1.0e-03 |dK| max      2.2 |Z'+P-(Z+dZ)| 3e-14 | realised alone  +0.58 loop  -0.01; uncorrected mesh alone   +196.4 loop   +282.9
+array 5x5 p/a=10       h= 20a lands 25 eig(dZ) +0.047..+0.194 lambda_min(Z+N) +0.1309 lambda_min(dK)/|dK| +5.2e-04 |dK| max      0.0 |Z'+P-(Z+dZ)| 3e-15 | realised alone  +0.27 loop  -0.01; uncorrected mesh alone    -90.4 loop   -216.5
+array 5x5 p/a=10       h=  5a lands 25 eig(dZ) -0.112..-0.027 lambda_min(Z+N) +0.2742 lambda_min(dK)/|dK| +4.2e-03 |dK| max      0.3 |Z'+P-(Z+dZ)| 3e-15 | realised alone  +0.05 loop  -0.01; uncorrected mesh alone    +48.2 loop    +73.2
+array 5x5 p/a=10       h=  2a lands 25 eig(dZ) -0.210..-0.127 lambda_min(Z+N) +0.2739 lambda_min(dK)/|dK| +3.2e-03 |dK| max      0.7 |Z'+P-(Z+dZ)| 9e-15 | realised alone  -0.49 loop  -1.31; uncorrected mesh alone   +145.6 loop   +263.5
+
+real	0m16.528s
+user	0m7.875s
+sys	0m0.151s

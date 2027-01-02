@@ -1,0 +1,2808 @@
+diff --git a/pi_analyzer/adapt.py b/pi_analyzer/adapt.py
+index a9d4593..65d3a9c 100644
+--- a/pi_analyzer/adapt.py
++++ b/pi_analyzer/adapt.py
+@@ -99,8 +99,8 @@ def settled(cells, changes, tolerance):
+     return change < tolerance * (1.0 if prior is not None and prior < tolerance else growth)
+ 
+ 
+-def refine(seeds, meshes, fields, scales):
+-    """Add the bisection vertices of the marked faces to `seeds`.
++def refine(seeds, meshes, fields, scales, shared=False):
++    """Add the bisection vertices of the marked faces to `seeds`, those of every sheet to all if `shared`.
+ 
+     Returns how many there are, zero where no edge is long enough, or None if the fields are not numbers.
+     """
+@@ -108,8 +108,10 @@ def refine(seeds, meshes, fields, scales):
+     if not all(np.isfinite(eta).all() for eta in etas):
+         return None
+     grown = 0
+-    for index, (mesh, chosen) in enumerate(zip(meshes, mark(etas))):
+-        points = bisect(mesh, chosen)
++    found = [bisect(mesh, chosen) for mesh, chosen in zip(meshes, mark(etas))]
++    if shared:
++        found = [np.unique(np.vstack(found), axis=0)] * len(found)
++    for index, points in enumerate(found):
+         if len(points):
+             seeds[index] = np.vstack((seeds[index], points)) if index in seeds else points
+             grown += len(points)
+diff --git a/pi_analyzer/fields.py b/pi_analyzer/fields.py
+index 2d922b3..f97e8be 100644
+--- a/pi_analyzer/fields.py
++++ b/pi_analyzer/fields.py
+@@ -1,4 +1,4 @@
+-"""Couple low-order electric and magnetic fields on independently meshed copper islands."""
++"""Sheets of copper between two GND sheets, and the low-order coupling of independently meshed islands."""
+ 
+ from __future__ import annotations
+ 
+@@ -16,9 +16,7 @@ from scipy.spatial import cKDTree
+ class Modes:
+     keys: list
+     fields: dict
+-    resistance: float
+-    inductance: float
+-    skin: float
++    zones: list
+     loss: float
+ 
+ 
+@@ -78,51 +76,69 @@ def _normalize(fields, index):
+             u[:] = u @ op
+ 
+ 
+-def attach(graph, name, sheet, poly, points, faces, areas, mass, ids, modal, r, ell, skin):
+-    zones = {}
+-    for pair, (points_xy, cfrac, hfrac) in sheet.contacts.items():
+-        pos = np.flatnonzero(sh.intersects_xy(poly, *points_xy.T))
+-        if len(pos):
+-            zones[pair] = (pos, points_xy[pos], cfrac / len(points_xy), hfrac / len(points_xy))
+-    if not zones:
+-        return
++class Interpolation:
++    """The face and the barycentric weights of any places on a mesh."""
++
++    def __init__(self, points, faces, areas):
++        corners = points[faces]
++        self.centers = corners.mean(axis=1)
++        self.tree = cKDTree(self.centers)
++        diff = np.roll(corners, -1, axis=1) - np.roll(corners, 1, axis=1)
++        self.gradient = np.stack((diff[:, :, 1], -diff[:, :, 0]), axis=2) / (2 * areas[:, None, None])
++
++    def __call__(self, xy):
++        candidates = self.tree.query(xy, k=np.arange(1, 1 + min(12, len(self.centers))))[1]
++        delta = xy[:, None] - self.centers[candidates]
++        bary = 1 / 3 + np.einsum("nki,nkji->nkj", delta, self.gradient[candidates])
++        # Prefer a containing element, then the least extrapolation at a simplified boundary.
++        best = np.arange(len(xy)), np.argmax(bary.min(axis=2), axis=1)
++        return candidates[best], bary[best]
++
++
++def attach(graph, name, sheet, poly, points, faces, areas, fraction, mass, ids, modal, zone, zones):
++    """Low modes of a sheet where a sheet of another power net is next to it."""
+     basis, values = modal
+-    keys = []
+-    for mode in basis.T:
+-        key = (name, sheet.layer, len(graph.taps))
+-        graph.taps[key] = list(zip(ids, mass * mode / mass.sum()))
+-        keys.append(key)
+-    corners = points[faces]
+-    ctr = corners.mean(axis=1)
+-    tree = cKDTree(ctr)
+-    diff = np.roll(corners, -1, axis=1) - np.roll(corners, 1, axis=1)
+-    grad = np.stack((diff[:, :, 1], -diff[:, :, 0]), axis=2) / (2 * areas[:, None, None])
+-    gradients = grad.transpose(0, 2, 1) @ basis[faces]
++    find = Interpolation(points, faces, areas)
++    gradients = find.gradient.transpose(0, 2, 1) @ basis[faces]
+     gradients[:, :, 0] = 0
+-    centers = basis[faces].mean(axis=1)
++    total = sum(part.full for part in zones) / len(zones) * poly.area
+     fields = {}
+-    for pair, (site, xy, cfrac, hfrac) in zones.items():
+-        candidates = tree.query(xy, k=np.arange(1, 1 + min(12, len(faces))))[1]
+-        delta = xy[:, None] - ctr[candidates]
+-        bary = 1 / 3 + np.einsum("nki,nkji->nkj", delta, grad[candidates])
+-        # Prefer a containing element, then the least extrapolation at a simplified boundary.
+-        nearest = candidates[np.arange(len(xy)), np.argmax(bary.min(axis=2), axis=1)]
+-        slopes = gradients[nearest]
+-        el = centers[nearest] + np.einsum("id,idm->im", xy - ctr[nearest], slopes)
+-        el *= sqrt(cfrac * sheet.shape.area / poly.area)
+-        mag = slopes.reshape(-1, len(keys)) * sqrt(hfrac * sheet.shape.area)
+-        fields[pair] = (site, el, mag)
++    for pair, (points_xy, c, area, other) in sheet.contacts.items():
++        site = np.flatnonzero(sh.intersects_xy(poly, *points_xy.T))
++        if not len(site):
++            continue
++        nearest, bary = find(points_xy[site])
++        el = np.einsum("ni,nim->nm", bary, basis[faces[nearest]]) * sqrt(c / len(points_xy) / total)
++        mag = gradients[nearest].reshape(-1, basis.shape[1]) * sqrt(area / len(points_xy))
++        fields[pair] = (site, el, mag, zone[nearest], other)
++    if not fields:
++        return
++    tags = []
++    for mode in basis.T:
++        tag = (name, sheet.layer, len(graph.taps))
++        graph.taps[tag] = list(zip(ids, mass * mode / mass.sum()))
++        tags.append(tag)
+     _normalize(fields, 1)
+     norm = np.sqrt(np.maximum(values * poly.area, 1e-30))
+-    for _, _, mag in fields.values():
++    for _, _, mag, *_ in fields.values():
+         mag /= norm
+     _normalize(fields, 2)
+-    for _, _, mag in fields.values():
++    for _, el, mag, *_ in fields.values():
+         mag *= norm
+-    cap = sheet.capacitance * poly.area / sheet.shape.area
+-    for _, el, _ in fields.values():
+-        el *= sqrt(cap)
+-    graph.modes.append(Modes(keys, fields, r, ell, skin, sheet.loss))
++        el *= sqrt(total)
++    # The rest of the sheet sees the other net as if it were not there. Its low modes see the difference.
++    own = []
++    for k, part in enumerate(zones):
++        if part.partners:
++            weight = areas[zone == k] * fraction[zone == k]
++            slopes = gradients[zone == k]
++            values = basis[faces[zone == k]]
++            # Exact integrals of the products of the linear shape functions.
++            even = values.sum(axis=1)
++            charge = np.einsum("n,nm,nk->mk", weight, even, even) / 12
++            charge += np.einsum("n,nim,nik->mk", weight, values, values) / 12
++            own.append((part, charge, np.einsum("n,nim,nik->mk", weight, slopes, slopes)))
++    graph.modes.append(Modes(tags, fields, own, sum(part.loss for part in zones) / len(zones)))
+ 
+ 
+ def skin_tanh(u):
+@@ -130,45 +146,168 @@ def skin_tanh(u):
+     return np.tanh(np.where(u.real > 350, 350, u))
+ 
+ 
+-def _surface(mode, jw):
+-    arg = np.sqrt(jw * mode.skin)
+-    return 1 / (mode.resistance * arg / skin_tanh(arg) + jw * mode.inductance)
++def copper(r, skin, jw):
++    """Impedance of a sheet per square, and what one face of it adds to the cavity next to it.
++
++    `skin` belongs to half of the thickness. Together both are the surface impedances of a slab: the sum is the
++    one that a current on a single face sees, and the first alone couples the two faces.
++    """
++    u = np.sqrt(jw * skin)
++    th = skin_tanh(u)
++    # The floor keeps a sheet of many skin depths from becoming a perfect conductor in the matrix.
++    return r * (u * (1 - th**2) / th + 1e-3), 2 * r * u * th
++
++
++def column(spec, jw):
++    """Own impedance of the GND sheets above each other at a place, and the admittance matrix of their currents.
++
++    A sheet sees a current of another one by minus half of their distance. What is common to all of them acts
++    on their net current, which closes in loops as large as the board.
++    """
++    metals, gaps, base = spec
++    own, face = (np.array(x) for x in zip(*(copper(r, skin, jw) for r, skin in metals)))
++    steps = [
++        jw * ell + face[k] + face[k + 1] + sum(2 * part * copper(r, skin, jw)[1] for r, skin, part in inner)
++        for k, (ell, inner) in enumerate(gaps)
++    ]
++    place = np.cumsum([0 * jw, *steps], axis=0)
++    k = np.arange(len(metals))
++    total = place[-1] + 2 * base * jw
++    z = (total - place[np.maximum.outer(k, k)] + place[np.minimum.outer(k, k)]) / 2
++    z[k, k] += own
++    return own, np.linalg.inv(z.transpose(2, 0, 1)).transpose(1, 2, 0)
++
++
++def images(spec, jw):
++    """Part of a current next to a GND sheet (second index) that flows in each GND sheet against it."""
++    own, y = column(spec, jw)
++    free = -y * own
++    free[np.diag_indices(len(own))] += 1
++    return own, free
++
++
++def stack(spec, jw):
++    """Impedance per square of the sheets between two GND sheets, and the images of their currents.
++
++    The voltages are relative to the GND potentials in the shares of the images. A current then sees the
++    distances to the two next GND sheets and their resistance, and no other GND current.
++    """
++    metals, gaps, ends, gnd = spec
++    own, face = zip(*(copper(r, skin, jw) for r, skin in metals))
++    steps = [jw * gap + face[k] + face[k + 1] for k, gap in enumerate(gaps)]
++    place = np.cumsum([0 * jw, *steps], axis=0)
++    inner = np.arange(ends[0] is not None, len(metals) - (ends[1] is not None))
++    high, low = place[inner], place[-1] - place[inner]
++    upper, lower = np.minimum.outer(inner, inner) - inner[0], np.maximum.outer(inner, inner) - inner[0]
++    if None not in ends:
++        shares = low / place[-1], high / place[-1]
++        z = high[upper] * shares[0][lower]
++    else:
++        shares = np.ones_like(high), np.ones_like(high)
++        z = high[upper] if ends[0] is not None else low[lower]
++    w = np.zeros((len(gnd[0]), *high.shape), complex)
++    for end, share in zip(ends, shares):
++        if end is not None:
++            w[end] = share
++    resistance, free = images(gnd, jw)
++    z = z + np.einsum("smf,stf,tnf->mnf", w, resistance[:, None] * free, w)
++    z[np.diag_indices(len(inner))] += np.array([own[k] for k in inner])
++    return z.transpose(2, 0, 1), np.einsum("ksf,smf->kmf", free, w)
++
++
++def sheet(spec, jw):
++    """Admittance per square of sheet `i` of the group `some`, for voltages on all sheets of `others`.
++
++    The sheets that are not in the group carry no current.
++    """
++    i, others, some, *rest = spec
++    z = stack(rest, jw)[0][:, some][:, :, some]
++    y = np.linalg.inv(z)[:, some.index(i)]
++    return sum(y[:, some.index(j)] for j in others)
++
++
++def ground(spec, jw):
++    """The same for GND sheet `i` of a place, where all of them carry current."""
++    i, others, *rest = spec
++    y = column(rest, jw)[1][i]
++    return sum(y[j] for j in others)
++
++
++def link(spec, jw):
++    """Admittance between GND sheet `i` and the next one below it.
++
++    What couples sheets that are farther apart is taken to go through those between them.
++    """
++    i, *rest = spec
++    y = column(rest, jw)[1]
++    return sum((k - j) * y[j, k] for j in range(i + 1) for k in range(i + 1, len(y)))
++
++
++def share(law, jw):
++    """Part of a current that the GND network does not see at the place where it is listed."""
++    kind, at, side, *rest = law
++    return images(rest, jw)[1][at, side] if kind == "front" else stack(rest, jw)[1][side, at]
++
++
++def over(spec, jw):
++    """Impedance per square of the current between the pins of a component, which crosses a GND sheet outside.
++
++    It is what the outer face of sheet `near` adds and what the image of the rail does not take along.
++    """
++    near, side, *rest = spec
++    gnd = rest[-1]
++    own, free = images(gnd, jw)
++    return copper(*gnd[0][near], jw)[1] + own[near] * (free[near, near] - stack(rest, jw)[1][near, side])
+ 
+ 
+ def coupling(modes, pairs, taps, hz):
+-    """Cross-admittances between pairs of planes. Both sides have their own FEM self stamps."""
++    """Currents into the modes of the sheets from each other, per voltage: rows, columns and values."""
+     sides = {}
+     for mode in modes:
+         for pair in mode.fields:
+             sides.setdefault((pair, mode.keys[0][:2]), []).append(mode)
+     rows, cols, values = [], [], []
+     jw = 2j * pi * hz
++
++    def add(first, second, m):
++        ii, jj = np.meshgrid([taps[t] for t in first.keys], [taps[t] for t in second.keys], indexing="ij")
++        rows.append(ii.ravel())
++        cols.append(jj.ravel())
++        values.append(m)
++
++    for mode in modes:
++        for part, charge, flux in mode.zones:
++            everyone = tuple(range(part.count))
++            extra = sheet((part.at, (part.at,), everyone, *part.stack), jw)
++            extra = extra - sheet((part.at, (part.at,), part.group, *part.stack), jw)
++            m = extra[:, None] * flux.ravel()
++            m = m + (jw * complex(1, -part.loss) * (part.full - part.charge))[:, None] * charge.ravel()
++            add(mode, mode, -m)
+     for pair, (a, b) in enumerate(pairs):
+         if (pair, a) not in sides or (pair, b) not in sides:
+             raise ValueError("평면 결합 지점이 없습니다. 평면과 비아 연결을 확인하세요.")
+         for first in sides[pair, a]:
++            parts = {}
+             for second in sides[pair, b]:
+-                i, e, g = first.fields[pair]
+-                j, f, h = second.fields[pair]
++                i, e, g, zone, other = first.fields[pair]
++                j, f, h, *_ = second.fields[pair]
+                 _, u, v = np.intersect1d(i, j, assume_unique=True, return_indices=True)
+                 if not len(u):
+                     continue
+-                c = e[u].T @ f[v]
+-                x = g.reshape(len(i), 2, -1)[u].reshape(2 * len(u), -1)
+-                y = h.reshape(len(j), 2, -1)[v].reshape(2 * len(v), -1)
+-                k = x.T @ y
+-                ya, yb = _surface(first, jw), _surface(second, jw)
+-                magnetic = np.sqrt(ya.real * yb.real) - 1j * np.sqrt(ya.imag * yb.imag)
+-                electric = jw * complex(1, -sqrt(first.loss * second.loss))
+-                m = electric[:, None] * c.ravel() + magnetic[:, None] * k.ravel()
+-                ii, jj = np.meshgrid(
+-                    [taps[t] for t in first.keys], [taps[t] for t in second.keys], indexing="ij"
+-                )
+-                rows.extend(ii.ravel())
+-                cols.extend(jj.ravel())
+-                values.append(m)
++                m = (jw * complex(1, -sqrt(first.loss * second.loss)))[:, None] * (e[u].T @ f[v]).ravel()
++                x = g.reshape(len(i), 2, -1)[u]
++                y = h.reshape(len(j), 2, -1)[v]
++                for part, *_ in first.zones:
++                    at = zone[u] == part.index
++                    if other in part.partners and at.any():
++                        if part.index not in parts:
++                            spec = part.at, (part.partners[other],), tuple(range(part.count)), *part.stack
++                            parts[part.index] = sheet(spec, jw)[:, None]
++                        m = m - parts[part.index] * np.einsum("nda,ndb->ab", x[at], y[at]).ravel()
++                add(first, second, m)
++                add(second, first, m.reshape(len(hz), x.shape[2], -1).transpose(0, 2, 1).reshape(len(hz), -1))
+     return (
+-        np.asarray(rows, int),
+-        np.asarray(cols, int),
++        np.concatenate(rows) if rows else np.empty(0, int),
++        np.concatenate(cols) if cols else np.empty(0, int),
+         np.hstack(values) if values else np.empty((len(hz), 0), complex),
+     )
+diff --git a/pi_analyzer/geometry.py b/pi_analyzer/geometry.py
+index a1b4965..d884cc1 100644
+--- a/pi_analyzer/geometry.py
++++ b/pi_analyzer/geometry.py
+@@ -6,89 +6,290 @@ import copy
+ import itertools
+ from collections import defaultdict
+ from dataclasses import dataclass, field
+-from math import cos, exp, hypot, log, log1p, pi, radians, sin
++from heapq import heappop, heappush
++from math import cos, exp, hypot, inf, log, log1p, pi, radians, sin, sqrt
+ from mmap import ACCESS_READ, mmap
+ from pathlib import Path
+ 
+ import numpy as np
+ from scipy.spatial import cKDTree
++from shapely import Polygon, get_parts, intersects_xy, prepare, union_all
+ 
+ from .apertures import electric_fill
+ from .fields import quadrature
+ from .layout import Layer, Net, attrs, length, record
+-from .mesh import EPS, MU, patches, planar
++from .mesh import EPS, MU, SEAMS, Grounds, patches, planar, share_places, span, stacked, zones_of
+ from .returns import barrels, loop_factor, loop_matrix, microvia_factors, spans
+ 
+ 
++# Radius of the access via that is assumed under a reference pad without copper.
++LAND = 25e-6
++# An opening of a GND sheet up to this area is crossed by the field of a plane above or below it.
++# shortcut: one size for all heights, compare the two when boards with many small cut-outs matter
++ANTIPAD = pi * 1e-6
++
++
++def closed(shape, places=None):
++    """Copper with its antipads filled, or only those around some places."""
++
++    def stays(ring):
++        hole = Polygon(ring)
++        return hole.area > ANTIPAD or places is not None and not intersects_xy(hole, *places.T).any()
++
++    parts = get_parts(shape)
++    return union_all([Polygon(part.exterior, [*filter(stays, part.interiors)]) for part in parts])
++
++
++@dataclass
++class Facing:
++    """Copper on one side of a power sheet."""
++
++    layer: str
++    net: str
++    shape: object
++    fill: float
++    ground: bool
++
++
+ def pair_planes(layout, reference):
+-    """Use intersecting facing copper. Each active sheet carries its own displacement current."""
++    """What every sheet faces. A power sheet sees others up to the next GND sheet on each side."""
+     layers = layout.layers
+     groups = defaultdict(list)
+     pairs = []
+     for name, net in layout.nets.items():
+         for sheet in net.sheets:
+-            sheet.contacts = {}
+-            sheet.returns = []
+-            sheet.split = 0.0
+-            sheet.capacitance = sheet.loss = sheet.gap = 0.0
++            sheet.contacts, sheet.returns, sheet.above, sheet.below = {}, [], [], []
+             groups[sheet.layer].append((name, sheet))
+     ordered = sorted(groups, key=lambda k: layers[k].z)
+-    for top, bottom in itertools.pairwise(ordered):
+-        a, b = layers[top], layers[bottom]
+-        distance = b.z - a.z - (a.t + b.t) / 2
+-        if distance < 1e-10:
+-            raise ValueError(f"도체층 사이 유전체 두께 확인 필요 · {top}, {bottom}")
+-        fills = {
+-            id(s): electric_fill(s, distance) for group in (groups[top], groups[bottom]) for _, s in group
+-        }
++    own = [k for k in ordered if any(u == reference for u, _ in groups[k])] if reference else []
++    for s in (s for group in groups.values() for _, s in group):
++        s.solid = closed(s.shape)
++    if own:
++        solids = [union_all([s.solid for u, s in groups[k] if u == reference]) for k in own]
++        whole = union_all(solids)
++        for s in solids:
++            prepare(s)
++        copper = {k: union_all([s.shape for _, s in groups[k]]) for k in ordered if k not in own}
++        cover = {k: shape.intersection(whole).area / whole.area for k, shape in copper.items()}
++        for shape in copper.values():
++            prepare(shape)
++        usual = [k for k, s in zip(own, solids) if s.area > whole.area / 2]
++        grounds = Grounds(layers, own, solids, usual, copper, cover, sqrt(max(s.area for s in solids)))
++        for s in (s for group in groups.values() for _, s in group):
++            s.grounds = grounds
++        grounds.barrels = barrels(layout, reference)
++    for i, top in enumerate(ordered):
+         for u, first in groups[top]:
+-            for v, second in groups[bottom]:
+-                if (u == v and u != reference) or not first.shape.intersects(second.shape):
+-                    continue
+-                region = first.shape.intersection(second.shape)
+-                area = region.area * first.fill * second.fill
+-                if area <= 0:
+-                    continue
+-                c = EPS * a.er * region.area * fills[id(first)] * fills[id(second)] / distance
+-                if u == v == reference:
+-                    first.returns.append((bottom, c, a.loss, quadrature(region)))
+-                elif u == reference:
+-                    second.returns.append((top, c, a.loss, None))
+-                elif v == reference:
+-                    first.returns.append((bottom, c, a.loss, None))
+-                mutual = reference is not None and reference not in (u, v)
+-                if mutual:
+-                    pair = len(pairs)
+-                    sites = quadrature(region)
++            # What is left of the sheet below which no copper, or no GND copper, has come yet.
++            clear = sees = first.shape
++            for bottom in ordered[i + 1 :]:
++                height, flux, loss = span(layers, top, bottom)
++                fill = electric_fill(first, height)
++                for v, second in groups[bottom]:
++                    other = electric_fill(second, height)
++                    if u != reference:
++                        first.below.append(Facing(bottom, v, second.solid, other, v == reference))
++                    if v != reference:
++                        second.above.insert(0, Facing(top, u, first.solid, fill, u == reference))
++                    if u == v == reference:
++                        region = sees.intersection(second.shape)
++                    elif reference not in (u, v):
++                        region = clear.intersection(second.shape)
++                    else:
++                        continue
++                    if region.area * first.fill * second.fill <= 0:
++                        continue
++                    c = EPS * region.area * fill * other
++                    if u == v:
++                        first.returns.append((bottom, c, flux, loss, region))
++                        continue
++                    sites = quadrature(region), c / flux, region.area * first.fill * second.fill
++                    first.contacts[len(pairs)] = *sites, (v, bottom)
++                    second.contacts[len(pairs)] = *sites, (u, top)
+                     pairs.append(((u, top), (v, bottom)))
+-                for name, sheet in ((u, first), (v, second)):
+-                    if name != reference:
+-                        sheet.capacitance += c
+-                        sheet.loss += c * a.loss
+-                    sheet.gap += area / distance
+-                    if sheet is first:
+-                        sheet.split += area / distance
+-                    if mutual:
+-                        sheet.contacts[pair] = (sites, c, area / distance)
+-    for name, net in layout.nets.items():
+-        for sheet in net.sheets:
+-            layer = layers[sheet.layer]
+-            if sheet.gap:
+-                side = sheet.split / sheet.gap
+-                sheet.split = side**2 + (1 - side) ** 2
+-                sheet.contacts = {
+-                    p: (xy, cv / sheet.capacitance, hv / sheet.gap)
+-                    for p, (xy, cv, hv) in sheet.contacts.items()
+-                }
+-                sheet.gap = sheet.shape.area * sheet.fill / sheet.gap
+-                if sheet.capacitance:
+-                    sheet.loss /= sheet.capacitance
+-            else:
+-                sheet.split = 1.0
+-                sheet.gap = return_gap(layer, layers, ordered)
++                clear = clear.difference(union_all([s.shape for _, s in groups[bottom]]))
++                sees = sees.difference(union_all([s.solid for v, s in groups[bottom] if v == reference]))
++                if sees.is_empty:
++                    break
+     return pairs
+ 
+ 
++def _wires(layout, net):
++    """Positions of the nodes of a net, its traces and vias between them, and the lands of the vias."""
++    layers, places, links, lands = layout.layers, {}, defaultdict(list), {}
++    planes = {s.layer for s in net.sheets}
++    with layout.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
++        for offset in net.nodes:
++            line = record(data, offset)
++            row = attrs(line)
++            places[line.split(None, 1)[0].partition("::")[0]] = length(row["x"]), length(row["y"]), row["layer"]
++        for offset in net.lines:
++            line = record(data, offset)
++            row = attrs(line)
++            via = line[:3].lower() == "via"
++            ends = ("uppernode", "lowernode") if via else ("startingnode", "endingnode")
++            a, b = (places[row[end].partition("::")[0]] for end in ends)
++            chain = [a, b]
++            if via:
++                name = row.get("padstack", "~DefaultPadStack")
++                outer = layout.pads.get(name, (50e-6, 0.0))[0]
++                za, zb = layers[a[2]].z, layers[b[2]].z
++                for k in planes:
++                    t = (layers[k].z - za) / (zb - za) if za != zb else 0
++                    if 0 < t < 1 and (name, k) in layout.pads:
++                        chain.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), k))
++                chain.sort(key=lambda p: layers[p[2]].z)
++                for p in chain:
++                    w, h = layout.pads.get((name, p[2]), (outer, 0.0))
++                    lands[p] = max(lands.get(p, 0.0), outer, min(w, h) if h else w)
++            for p, q in itertools.pairwise(chain):
++                far = abs(layers[p[2]].z - layers[q[2]].z) + hypot(p[0] - q[0], p[1] - q[1])
++                links[p].append((q, far))
++                links[q].append((p, far))
++    return places, links, lands
++
++
++def _contacts(start, sheets, links, lands):
++    """Where the wires of a pad reach the sheets of its net, with the share of the current of each."""
++    queue, seen, found, nearest = [(0.0, start)], set(), [], inf
++    while queue:
++        far, at = heappop(queue)
++        if far > 2 * nearest + 1e-6:
++            break
++        if at in seen:
++            continue
++        seen.add(at)
++        x, y, layer = at
++        sheet = next((s for s in sheets if s.layer == layer and intersects_xy(s.solid, x, y)), None)
++        if sheet:
++            # Each way carries current by the inverse of its length, which is close to its inductance.
++            found.append((1 / max(far, 1e-6), sheet, (x, y, lands.get(at, 40e-6))))
++            nearest = min(nearest, far)
++            continue
++        for other, step in links[at]:
++            heappush(queue, (far + step, other))
++    total = sum(share for share, *_ in found)
++    return [(share / total, *rest) for share, *rest in found]
++
++
++def _seats(layers, net, name, points):
++    """Images of a current at those of the places (x, y, layer) that lie on a sheet of the net."""
++    result = {}
++    for sheet in net.sheets:
++        rows = [p for p in points if p[2] == sheet.layer]
++        rows = [p for p in rows if intersects_xy(sheet.solid, *p[:2])]
++        if rows:
++            label, zones = zones_of(layers, sheet, name, np.array([p[:2] for p in rows]))
++            result.update((p, tuple(zones[k].images)) for p, k in zip(rows, label))
++    return result
++
++
++def _images(layout, circuit, reference, labels):
++    """What the GND network sees of the current of every pad besides the pad of its return.
++
++    A current that enters a power sheet has its image on the GND sheets next to it at the same place. Above
++    them it returns under its trace to the opening for its via, which is where the planes are driven. Only
++    resistance takes it from there to the pins.
++    """
++    if reference is None:
++        return {}
++    layers, pads = layout.layers, {}
++    wires = {name: _wires(layout, net) for name, net in layout.nets.items()}
++
++    def enter(pin, back):
++        name = labels[pin]
++        places, links, lands = wires[name]
++        x, y, layer = places[pin]
++        contacts = []
++        for share, sheet, (x, y, radius) in _contacts((x, y, layer), layout.nets[name].sheets, links, lands):
++            z = layers[sheet.layer].z
++            far = layers[layer].z if layers[layer].z != z else back
++            _, zones = zones_of(layers, sheet, name, np.array([[x, y]]))
++            images, front = zones[0].images, []
++            if images:
++                between = [
++                    (abs(layers[k].z - z), i)
++                    for i, (k, _) in enumerate(images)
++                    if min(z, far) <= layers[k].z <= max(z, far)
++                ]
++                # Without a GND sheet on the way, the one below the plane or else the one above it.
++                ends, column = zones[0].stack[2:]
++                near = max(between)[1] if between else ends[1] if ends[1] is not None else ends[0]
++                front = [(layer, ("front", i, near, *column)) for i, (layer, _) in enumerate(images)]
++            contacts.append((share, front, images, (x, y, radius)))
++        return contacts
++
++    def leave(pin):
++        places, links, lands = wires[reference]
++        sheets = layout.nets[reference].sheets
++        found = _contacts(places[pin], sheets, links, lands) or [(1.0, None, (*places[pin][:2], LAND))]
++        everyone = [(k, None) for k in sheets[0].grounds.names]
++        return [(share, [], everyone, place) for share, _, place in found]
++
++    def height(pins):
++        return np.mean([layers[wires[labels[pin]][0][pin][2]].z for pin in pins])
++
++    for port in circuit.ports:
++        back = height(port.negative)
++        pads.update((pin, enter(pin, back)) for pin in port.positive)
++        pads.update((pin, leave(pin)) for pin in port.negative)
++    for part in circuit.parts:
++        for pin, other in ((part.a, part.b), (part.b, part.a)):
++            pads[pin] = leave(pin) if labels[pin] == reference else enter(pin, height([other]))
++    for name, (_, links, lands) in wires.items():
++        if name != reference:
++            seats = _seats(layers, layout.nets[name], name, links)
++            for p, images in seats.items():
++                # `_jumps` has the current of these vias.
++                if images and any(q[2] != p[2] and seats.get(q, images) != images for q, _ in links[p]):
++                    # Every sheet of the net that the via meets there can have other GND sheets next to it.
++                    known = pads.get(("via", *p[:2]), [(0.0, [], (), None)])[0][2]
++                    both = list({**dict(known), **dict(images)}.items())
++                    pads["via", *p[:2]] = [(0.0, [], both, (*p[:2], lands.get(p, 40e-6)))]
++    return pads
++
++
++def lifting(images, pad, pins):
++    """The share of the return of a pad that runs to its pins above the planes, and the images of its current."""
++    rows = defaultdict(list)
++    for c, (share, front, laws, _) in enumerate(images.get(pad, ())):
++        for layer, law in front:
++            for pin in pins:
++                for d, (part, *_) in enumerate(images[pin]):
++                    rows[law].append((("image", pin, d, layer), share * part / len(pins)))
++            rows[law].append((("image", pad, c, layer), -share))
++        for layer, law in laws:
++            rows[law].append((("image", pad, c, layer), share))
++    return rows
++
++
++def _over(g, images, pads, pins, node):
++    """A node in front of the pads of a component, behind the impedance of its current over the GND sheet.
++
++    shortcut: the sheet is taken as endless, and neighbouring components do not see each other there. Both
++    change a part of a milliohm; take the squares from the mesh of the sheet if that is not enough
++    """
++    places, laws = [], defaultdict(float)
++    for sign, group in ((1, pads), (-1, pins)):
++        for pad in group:
++            places += [(*place, sign * share / len(group)) for share, *_, place in images.get(pad, ())]
++    for pad in pads:
++        for share, front, through, _ in images.get(pad, ()):
++            for (_, law), (_, image) in zip(front, through):
++                if law[1] == law[2]:
++                    laws["over", law[1], image[1], *image[3:]] += share / len(pads)
++    if not laws:
++        return node
++    x, y, radius, current = np.array(places).T
++    far = np.maximum(np.hypot(x - x[:, None], y - y[:, None]), np.maximum.outer(radius, radius))
++    squares = -current @ np.log(far) @ current / (2 * pi)
++    for law, share in laws.items():
++        if squares * share > 1e-6:
++            node, last = g.new(), node
++            g.edges[law].append((node, last, 1 / (squares * share)))
++    return node
++
++
+ def return_gap(layer, layers, returns):
+     return min(
+         (abs(layer.z - layers[k].z) - (layer.t + layers[k].t) / 2 for k in returns if layers[k] != layer),
+@@ -112,6 +313,8 @@ class Task:
+     neighbours: dict = field(default_factory=dict)
+     short_returns: dict = field(default_factory=dict)
+     clearances: dict = field(default_factory=dict)
++    images: dict = field(default_factory=dict)
++    grounds: list = field(default_factory=list)
+ 
+ 
+ def plan(layout, circuit):
+@@ -152,6 +355,13 @@ def plan(layout, circuit):
+     for name in parent:
+         tasks[root(name)].nets[name] = layout.nets[name]
+     ground = {}
++    if ref is not None:
++        with layout.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
++            for pin, net in labels.items():
++                if net == ref:
++                    row = attrs(record(data, layout.terminals[pin][1]))
++                    ground[pin] = row["layer"], length(row["x"]), length(row["y"])
++    layout.images = _images(layout, circuit, ref, labels)
+     if ref is not None:
+         grid = barrels(layout, ref)
+         paths = spans(layout.layers, grid)
+@@ -160,11 +370,8 @@ def plan(layout, circuit):
+             task.return_vias = paths
+             task.short_returns = {span: a for span, a in grid.items() if span not in paths}
+             task.clearances = openings
+-        with layout.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
+-            for pin, (net, offset) in layout.terminals.items():
+-                if net == ref:
+-                    row = attrs(record(data, offset))
+-                    ground[pin] = (row["layer"], length(row["x"]), length(row["y"]))
++            task.images = layout.images
++            task.grounds = [(s.layer, s.solid) for s in layout.nets[ref].sheets]
+     for i, p in enumerate(circuit.ports):
+         task = tasks[root(labels[p.positive[0]])]
+         task.ports[i] = p
+@@ -187,12 +394,15 @@ def plan(layout, circuit):
+ 
+ @dataclass
+ class Bridge:
++    """A current into the GND network: where it lands, and the parts that only its law keeps there."""
++
+     spec: tuple
+     total: float
+     weights: np.ndarray
+     pins: tuple
+     sites: list
+-    sheet: tuple | None
++    lift: list
++    share: float  # of the power of the net, which says how exact it has to be
+ 
+ 
+ class Graph:
+@@ -212,6 +422,12 @@ class Graph:
+         self.modes = []
+         self.parallel = []
+         self.bundles = []
++        self.plates = defaultdict(list)
++        self.stacks = []
++        self.facing = []
++        self.riders = []
++        self.lifts = []  # edge, law, layer, places and sign of GND potentials in the voltages of edges
++        self.drops = defaultdict(dict)
+         self.drills = {}
+         self.ports = {}
+         self.warnings = set()
+@@ -225,16 +441,20 @@ class Graph:
+         g.edges = defaultdict(list, {k: v.copy() for k, v in self.edges.items()})
+         g.taps = defaultdict(list, {k: v.copy() for k, v in self.taps.items()})
+         g.surfaces, g.tri_edges = defaultdict(list), []
++        g.plates, g.stacks, g.riders, g.facing = defaultdict(list), [], [], []
++        g.lifts = []
++        g.drops = defaultdict(dict)
+         g.bridges, g.modes, g.warnings = self.bridges.copy(), self.modes.copy(), self.warnings.copy()
+         return g
+ 
+-    def bridge(self, spec, ids, weights, pins=(), sites=None, total=None, sheet=None):
++    def bridge(self, spec, ids, rows, lift, pins=(), sites=(), weights=None, total=None, share=1.0):
+         if total is None:
+-            total = sum(weights)
++            total = sum(rows)
+         if total <= 0:
+             return
+-        shape = np.asarray(weights) / total
+-        self.bridges.append((Bridge(spec, total, shape, pins, sites or [], sheet), list(zip(ids, shape))))
++        shape = np.asarray(rows) / total
++        bridge = Bridge(spec, total, shape if weights is None else weights, pins, sites, lift, share)
++        self.bridges.append((bridge, list(zip(ids, shape))))
+ 
+     def new(self):
+         i = len(self.parent)
+@@ -261,9 +481,61 @@ class Graph:
+         return key, len(self.edges[key]) - 1
+ 
+ 
++def _barrel(layers, grounds, sheets, x, y, layer, other):
++    """Part of the loop inductance of a via that the sheets do not carry themselves.
++
++    Between two sheets, of GND or of the net, the field around a barrel is that of the currents that spread
++    from it. The sheets and the GND network have it.
++    """
++    top, bottom = sorted((layer, other), key=lambda k: layers[k].z)
++    upper, lower = (any(s.layer == k and intersects_xy(s.solid, x, y) for s in sheets) for k in (top, bottom))
++    if upper and lower:
++        return 0.0
++    top, bottom = layers[top].z, layers[bottom].z
++    zs = sorted(layers[k].z for k, solid in grounds if intersects_xy(solid, x, y))
++    if not zs:
++        return 1.0
++    left = 0.0 if upper else max(0.0, min(bottom, zs[0]) - top)
++    left += 0.0 if lower else max(0.0, bottom - max(top, zs[-1]))
++    return left / (bottom - top)
++
++
++def _jumps(g, name, net, layers, unique):
++    """Vias between two sheets of a net: the image of their current moves from that of one sheet to the other.
++
++    The change is a source for the GND network there, and its voltage is in series with the via.
++    """
++    seats = _seats(layers, net, name, unique)
++    place = {unique[p]: p for p in seats}
++    groups = defaultdict(list)
++    for key, rows in g.edges.items():
++        for i, j, w in rows if key[0] == "metal" else ():
++            if i in place and j in place:
++                p, q = place[i], place[j]
++                if p[2] != q[2] and seats[p] != seats[q]:
++                    groups[key, seats[p], seats[q]].append((i, j, w, p, q))
++    for (key, *images), rows in groups.items():
++        for some in patches(np.array([p[:2] for *_, p, _ in rows]), SEAMS):
++            i, j, w, *ends = zip(*(rows[k] for k in some))
++            w = np.array(w)
++            share = w / w.sum()
++            g.bridge(
++                key,
++                [*i, *j],
++                np.r_[w, -w],
++                weights=np.empty(0),
++                total=w.sum(),
++                lift=[
++                    (law, [(("image", ("via", *p[:2]), 0, k), sign * part) for p, part in zip(end, share)])
++                    for sign, laws, end in zip((1, -1), images, ends)
++                    for k, law in laws
++                ],
++            )
++
++
+ def _microvias(g, groups, job=None, stray=None):
+     """Resolve even and odd currents in close parallel pairs. Do not pair isolated barrels."""
+-    for (_layer, _other, r, ell, skin, radius, height), rows in groups.items():
++    for (_layer, _other, r, ell, skin, radius, height, share), rows in groups.items():
+         used = set()
+         xy = np.asarray([row[:2] for row in rows])
+         unit = MU * height / (2 * pi)
+@@ -285,13 +557,14 @@ def _microvias(g, groups, job=None, stray=None):
+                 cap = 0.5 * MU * EPS * metal.er * height**2 / inductance
+                 stray[metal.loss][i, _layer, x, y] += cap
+                 stray[metal.loss][j, _other, x, y] += cap
++        inductances = inductances * share
+         if len(rows) > 1:
+             d, ix = cKDTree(xy).query(xy, k=2)
+             for a, (gap, b) in enumerate(zip(d[:, 1], ix[:, 1])):
+                 if b <= a or ix[b, 1] != a or not 2 * radius <= gap <= 6.5 * radius:
+                     continue
+                 ell = 0.5 * (inductances[a] + inductances[b])
+-                mutual = ell - unit * log(gap / radius)
++                mutual = ell - share * unit * log(gap / radius)
+                 if not 0 < mutual < ell:
+                     continue
+                 loss = skin * (0.5 * (skin_factors[a] + skin_factors[b])) ** 2
+@@ -373,7 +646,7 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+             # Preserve the exact DC area and the high-frequency outer circumference.
+             skin = MU * metal.sigma * ((outer**2 - inner**2) / (2 * outer)) ** 2
+             # A plated through via may contact several power planes between its endpoints.
+-            steps = [(0.0, i), (1.0, j)]
++            steps = [(0.0, i, layer), (1.0, j, other)]
+             for middle in sorted(plane_layers):
+                 if (pad_name, middle) not in job.pads:
+                     continue
+@@ -383,8 +656,17 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+                     if point not in unique:
+                         unique[point] = g.new()
+                         by_layer[middle].append((*point[:2], unique[point]))
+-                    steps.append((t, unique[point]))
++                    steps.append((t, unique[point], middle))
+                     g.drills[unique[point]] = outer
++            parts = []
++            for (ta, u, la), (tb, v, lb) in itertools.pairwise(sorted(steps)):
++                if g.is_ground:
++                    # The sheets carry the field around a barrel between them.
++                    share = float(la not in plane_layers or lb not in plane_layers)
++                else:
++                    share = _barrel(job.layers, job.grounds, net.sheets, x, y, la, lb)
++                parts.append((u, v, tb - ta, (tb - ta) * share))
++            share = sum(part[3] for part in parts)
+             if (
+                 len(steps) == 2
+                 and distance <= 4 * outer
+@@ -398,14 +680,14 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+                     w, h = job.pads.get((pad_name, end), (outer, 0.0))
+                     widening += job.layers[end].t / 2 * log(max(1.0, (min(w, h) if h else w) / outer))
+                 radius = outer * exp(widening / distance)
+-                groups[layer, other, r, ell, skin, radius, distance].append((x, y, i, j))
++                groups[layer, other, r, ell, skin, radius, distance, share].append((x, y, i, j))
+                 continue
+             elif len(steps) == 2 and factor:
+-                edge = g.copper(i, j, r, ell, skin)
+-                bundles[layer, other, outer, r, skin, distance].append((x, y, edge))
++                edge = g.copper(i, j, r, share * ell, skin)
++                bundles[layer, other, outer, r, skin, distance, share].append((x, y, edge))
+             else:
+-                for (ta, u), (tb, v) in itertools.pairwise(sorted(steps)):
+-                    g.copper(u, v, (tb - ta) * r, (tb - ta) * ell, skin)
++                for u, v, length_share, field_share in parts:
++                    g.copper(u, v, length_share * r, field_share * ell, skin)
+         else:
+             if layer != other:
+                 raise ValueError("서로 다른 층의 Trace · " + line.split()[0])
+@@ -435,30 +717,16 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+             stray[metal.loss][i, layer, x, y] += cap
+             stray[metal.loss][j, other, xx, yy] += cap
+     _microvias(g, groups, job, stray)
+-    for (layer, other, outer, r, skin, h), rows in bundles.items():
+-        if 1 < len(rows) <= 128:
++    for (layer, other, outer, r, skin, h, share), rows in bundles.items():
++        if 1 < len(rows) <= 128 and share:
+             xy = np.array([item[:2] for item in rows])
+             matrix, loss = loop_matrix(job, xy, layer, other, outer, with_skin=True)
+-            g.bundles.append(([item[2] for item in rows], skin, matrix * (MU * h / (2 * pi * r)), loss))
+-    nearest = (
+-        {
+-            layer: min(job.returns, key=lambda k: abs(job.layers[k].z - metal.z))
+-            for layer, metal in job.layers.items()
+-        }
+-        if job.returns
+-        else {}
+-    )
++            g.bundles.append(([item[2] for item in rows], skin, matrix * (share * MU * h / (2 * pi * r)), loss))
++    if job.reference and not g.is_ground:
++        _jumps(g, name, net, job.layers, unique)
+     for loss, charges in stray.items():
+-        ids, layers, xs, ys = zip(*charges)
+-        key = ("cap", loss)
+-        g.edges[key].extend((i, 0, w) for i, w in zip(ids, charges.values()))
+-        sites = defaultdict(list)
+-        for index, l in enumerate(layers):
+-            sites[nearest[l]].append(index)
+-        xy = np.column_stack((xs, ys))
+-        g.bridge(
+-            key, ids, list(charges.values()), sites=[(k, np.asarray(j), xy[j]) for k, j in sites.items()]
+-        )
++        # The return of a trace follows it, so that its charge needs no place on the GND sheets.
++        g.edges["cap", loss].extend((i, 0, w) for (i, *_), w in charges.items())
+     ports = set()
+     for port in job.ports.values():
+         for pin in port.negative if g.is_ground else port.positive:
+@@ -466,11 +734,19 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+                 x, y, layer, _ = nodes[pin]
+                 ports.add((x, y))
+     launches = sorted(ports)
++    if job.reference and not g.is_ground:
++        # Sheets of a net without GND between them lie in one cavity.
++        cavities = defaultdict(set)
++        for s in net.sheets:
++            above = sum(job.layers[k].z < job.layers[s.layer].z for k in job.returns)
++            cavities[above].add(s.layer)
++        for group in cavities.values():
++            share_places(g, [by_layer[k] for k in sorted(group)])
+     for sheet in net.sheets:
+         if calls is None:
+-            planar(g, name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz, data, launches)
++            planar(g, name, sheet, job.layers, by_layer[sheet.layer], max_hz, data, launches)
+         else:
+-            calls.append((name, sheet, job.layers[sheet.layer], by_layer[sheet.layer], max_hz, launches))
++            calls.append((name, sheet, job.layers, by_layer[sheet.layer], max_hz, launches))
+ 
+ 
+ def sheets(job, base, calls, seeds, check):
+@@ -480,6 +756,7 @@ def sheets(job, base, calls, seeds, check):
+         for *args, launches in calls:
+             check()
+             planar(g, *args, data, launches)
++    stacked(g)
+     return g
+ 
+ 
+@@ -497,7 +774,7 @@ def extract(job, max_hz=2e9, calls=None):
+         return ids[0]
+ 
+     for index, port in job.ports.items():
+-        positive = terminal(port.positive)
++        positive = _over(g, job.images, port.positive, port.negative, terminal(port.positive))
+         if job.reference:
+             negative = 0
+         else:
+@@ -513,12 +790,24 @@ def extract(job, max_hz=2e9, calls=None):
+         i = nodes[a][3]
+         key = ("part", part.model, 0.0, 0.0)
+         j = nodes[b][3] if b not in job.ground else 0
++        if j == 0:
++            i = _over(g, job.images, [a], [b], i)
+         g.edges[key].append((i, j, 1.0))
+         if j == 0:
+-            loads[key].append((i, b))
++            loads[key].append((i, b, a))
++    names = {}
++    for name, net in job.nets.items():
++        for offset in net.nodes:
++            names[offset] = name
+     for key, items in loads.items():
+-        xy = np.array([job.ground[b][1:] for i, b in items])
++        xy = np.array([job.ground[b][1:] for i, b, _ in items])
+         for idx in patches(xy, min(len(items), 4)):
+-            ids, pins = zip(*(items[i] for i in idx))
+-            g.bridge(key, ids, np.ones(len(ids)), pins=pins)
++            ids, pins, pads = zip(*(items[i] for i in idx))
++            lift = defaultdict(list)
++            for pad, pin in zip(pads, pins):
++                for law, rows in lifting(job.images, pad, [pin]).items():
++                    lift[law].extend((site, w / len(pads)) for site, w in rows)
++            g.bridge(key, ids, np.ones(len(ids)), list(lift.items()), pins)
++    if calls is None:
++        stacked(g)
+     return g
+diff --git a/pi_analyzer/ground.py b/pi_analyzer/ground.py
+index b3be1a7..2eed3b1 100644
+--- a/pi_analyzer/ground.py
++++ b/pi_analyzer/ground.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ 
+ from collections import defaultdict
+ from concurrent.futures import ThreadPoolExecutor
+-from dataclasses import dataclass
++from dataclasses import dataclass, field, replace
+ from math import log1p, pi
+ from mmap import ACCESS_READ, mmap
+ 
+@@ -14,14 +14,12 @@ from scipy import sparse
+ from scipy.spatial import cKDTree
+ 
+ from .adapt import refine, settled
+-from .geometry import Graph, Task, _net
++from .fields import Interpolation
++from .geometry import LAND, Graph, Task, _net, closed, lifting
+ from .geometry import sheets as mesh_sheets
+-from .mesh import MU
++from .mesh import MU, admittance_of, share_places
+ from .reduce import admittance, halted
+-from .reference import basis, metric
+-
+-# Radius of the access via that is assumed under a reference pad without copper.
+-LAND = 25e-6
++from .reference import basis, magnitudes, metric
+ 
+ 
+ @dataclass
+@@ -37,17 +35,23 @@ class Ground:
+     warnings: set
+     # Refinement passes, the last measured change, the starting cell count, and whether it settled.
+     refinement: tuple = (0, None, 0, True)
++    # The parts of the port currents that follow the planes: port, law and places.
++    images: list = field(default_factory=list)
+ 
+-    def indices(self, layer, xy):
+-        tree, ids = self.surfaces[layer]
+-        return ids[tree.query(xy)[1]]
++    def places(self, layer, xy):
++        """Three vertices around every place on a layer and its shares of them."""
++        find, faces = self.surfaces[layer]
++        face, bary = find(xy)
++        # Next to the copper it is the nearest place on it.
++        bary = np.maximum(bary, 0.0)
++        return faces[face], bary / bary.sum(axis=1, keepdims=True)
+ 
+ 
+ def _fields(ground, meshes, max_hz, threads, check):
+     """Return currents from each port sink to the part pads and to the sheet area it can reach."""
+-    coeff = [
+-        0.0 if e[0][0] == "part" else abs(admittance(e[0], 2j * pi * max_hz, None)) for e in ground.edges
+-    ]
++    jw = 2j * pi * np.array([max_hz])
++    row = np.array([0.0 if e[0][0] == "part" else admittance(e[0], jw, None)[0] for e in ground.edges])
++    coeff = magnitudes(ground, row, max_hz)
+     matrix = metric(ground, coeff)
+     # A current that had to leave an island through its gauge node would be a false singularity.
+     island = sparse.csgraph.connected_components(matrix, directed=False)[1]
+@@ -72,10 +76,10 @@ def _fields(ground, meshes, max_hz, threads, check):
+     load = sparse.csr_matrix((values, (rows, cols)), shape=shape)
+     check()
+     with ThreadPoolExecutor(threads) as pool:
+-        field = basis(matrix, load, ground.negative, None, check, load.shape[1], pool)
++        field = basis(ground, coeff, load, ground.negative, None, check, load.shape[1], pool)
+     field = field[:, : load.shape[1]]
+     energy = np.maximum((load.T @ field).diagonal(), 1e-300)
+-    return field, energy, {e[0]: c for e, c in zip(ground.edges, coeff)}
++    return field, energy
+ 
+ 
+ def build(layout, circuit, reference, max_hz, mesh=None, threads=1, check=halted, note=None):
+@@ -96,13 +100,29 @@ def build(layout, circuit, reference, max_hz, mesh=None, threads=1, check=halted
+     )
+     g = Graph(is_ground=True)
+     nodes = {}
+-    calls = None if mesh is None else []
++    calls = []
+     with job.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
+         _net(data, job, reference, net, g, nodes, max_hz, calls)
+-    if mesh is None:
+-        return _network(layout, circuit, reference, net, g, nodes)[0]
++    # Every GND sheet next to the planes has a contact where the current of a pad enters them.
++    held = defaultdict(list)
++    for pad, contacts in layout.images.items():
++        for c, (_, _, images, (x, y, radius)) in enumerate(contacts):
++            for k, _ in images:
++                node = g.new()
++                nodes["image", pad, c, k] = x, y, k, node
++                g.drills[node] = radius
++                held[k].append((x, y))
++                next(call for call in calls if call[1].layer == k)[3].append((x, y, node))
++    # The field around a via goes on through its opening in such a sheet, as if the copper did.
++    for i, (owner, sheet, *rest) in enumerate(calls):
++        if held[sheet.layer]:
++            places, small = np.array(held[sheet.layer]), sheet.apertures
++            open_ = cKDTree(places).query(small[:, :2])[0] > np.sqrt(small[:, 2] / pi)
++            sheet = replace(sheet, shape=closed(sheet.shape, places), apertures=small[open_])
++            calls[i] = owner, sheet, *rest
++    share_places(g, [call[3] for call in calls])
+     g.access = []
+-    tolerance, passes = mesh
++    tolerance, passes = mesh or (0.0, 0)
+     seeds, last, cells, changes = {}, None, [], [None]
+     for step in range(passes + 1):
+         check()
+@@ -120,7 +140,7 @@ def build(layout, circuit, reference, max_hz, mesh=None, threads=1, check=halted
+                 layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds, check), nodes
+             )
+         cells.append(ground.cells)
+-        field, energy, scale = _fields(ground, meshes, max_hz, threads, check)
++        field, energy = _fields(ground, meshes, max_hz, threads, check)
+         # Without a field there is nothing to refine.
+         done = not len(energy)
+         if last is not None:
+@@ -132,7 +152,11 @@ def build(layout, circuit, reference, max_hz, mesh=None, threads=1, check=halted
+             break
+         last = energy
+         grown = refine(
+-            seeds, meshes, [field[m[4]] for m in meshes], [scale[m[5]] / energy for m in meshes]
++            seeds,
++            meshes,
++            [field[m[4]] for m in meshes],
++            [abs(admittance_of(m[5], max_hz)) / energy for m in meshes],
++            shared=True,
+         )
+         done = grown == 0 and (changes[-1] or 0) < tolerance
+         if not grown or ground.cells + 2 * grown > max(4 * cells[0], cells[0] + 20000):
+@@ -143,6 +167,7 @@ def build(layout, circuit, reference, max_hz, mesh=None, threads=1, check=halted
+ 
+ def _network(layout, circuit, reference, net, g, nodes):
+     pins = {key: nodes[key][3] for key, (name, _) in layout.terminals.items() if name == reference}
++    pins.update({key: entry[3] for key, entry in nodes.items() if key[0] == "image"})
+     sheets = {}
+     for layer, patches in g.surfaces.items():
+         points, ids = zip(*patches)
+@@ -166,6 +191,11 @@ def _network(layout, circuit, reference, net, g, nodes):
+         if g.root(i) in connected:
+             continue
+         x, y, layer, _ = nodes[key]
++        if key[0] == "image":
++            # An image inside an opening returns through its rim.
++            tree, ids = sheets[layer]
++            g.tie(i, int(ids[tree.query((x, y))[1]]))
++            continue
+         metal = layout.layers[layer]
+         other = min(sheets, key=lambda k: abs(metal.z - layout.layers[k].z))
+         tree, ids = sheets[other]
+@@ -192,11 +222,6 @@ def _network(layout, circuit, reference, net, g, nodes):
+     for part in circuit.parts:
+         if part.a in pins and part.b in pins:
+             g.edges["part", part.model, 0.0, 0.0].append((pins[part.a], pins[part.b], 1.0))
+-    for s in net.sheets:
+-        for other, c, loss, sites in s.returns:
+-            if s.layer in sheets and other in sheets:
+-                a, b = [sheets[k][1][sheets[k][0].query(sites)[1]] for k in (s.layer, other)]
+-                g.edges["cap", loss].extend(zip(a, b, np.full(len(a), c / len(a))))
+     del connected
+     roots = np.fromiter((g.root(i) for i in range(len(g.parent))), np.int32)
+     base = np.cumsum(roots == np.arange(len(roots)), dtype=np.int32) - 1
+@@ -210,18 +235,31 @@ def _network(layout, circuit, reference, net, g, nodes):
+             edges[key].append(
+                 (idx[block[:, 0].astype(int)], idx[block[:, 1].astype(int)], block[:, 2].copy())
+             )
+-    for key, a, b, w in g.tri_edges:
+-        edges[key].append((idx[a], idx[b], w))
+     bundles = []
++    for key, a, b, w, rider in g.tri_edges:
++        if rider is None:
++            edges[key].append((idx[a], idx[b], w))
++            continue
++        rows, nodes_r, parts = rider
++        size = int(idx.max() + 1)
++        rider = sparse.csr_matrix((parts, (rows, idx[nodes_r])), shape=(len(a), size))
++        bundles.append((key, idx[a], idx[b], w, rider))
+     for key, groups in edges.items():
+         a, b, w = (np.concatenate(v) for v in zip(*groups))
+         keep = a != b
+         if np.any(keep):
+-            bundles.append((key, a[keep], b[keep], w[keep]))
++            bundles.append((key, a[keep], b[keep], w[keep], None))
+         groups.clear()
+     pins = {k: idx[i] for k, i in pins.items()}
+     negative = np.array([pins[p.negative[0]] for p in circuit.ports])
+-    surfaces = {layer: (tree, idx[ids]) for layer, (tree, ids) in sheets.items()}
++    surfaces = {}
++    for (_, layer), parts in g.plates.items():
++        shift = np.cumsum([0, *(len(points) for points, *_ in parts)])
++        faces = np.vstack([faces + k for (_, faces, *_), k in zip(parts, shift)])
++        find = Interpolation(
++            np.vstack([part[0] for part in parts]), faces, np.concatenate([part[2] for part in parts])
++        )
++        surfaces[layer] = find, idx[np.concatenate([part[3] for part in parts])][faces]
+     meshes = [(*m[:4], idx[m[4]], *m[5:]) for m in g.meshes]
+     network = Ground(
+         surfaces,
+@@ -234,4 +272,10 @@ def _network(layout, circuit, reference, net, g, nodes):
+         g.subgrid,
+         g.warnings,
+     )
++    network.images = [
++        (i, law, [(site, w / len(p.positive)) for site, w in rows])
++        for i, p in enumerate(circuit.ports)
++        for pad in p.positive
++        for law, rows in lifting(layout.images, pad, p.negative).items()
++    ]
+     return network, meshes, bare
+diff --git a/pi_analyzer/layout.py b/pi_analyzer/layout.py
+index efd8e86..a02ccfb 100644
+--- a/pi_analyzer/layout.py
++++ b/pi_analyzer/layout.py
+@@ -82,13 +82,14 @@ class Sheet:
+     layer: str
+     shape: sh.Geometry
+     fill: float
+-    capacitance: float = 0.0
+-    loss: float = 0.0
+-    gap: float = 0.0
+-    split: float = 1.0
+     contacts: dict = field(default_factory=dict)
+     apertures: np.ndarray = field(default_factory=lambda: np.empty((0, 4)))
+     returns: list = field(default_factory=list)
++    # The copper without its antipads, the sheets above and below it, nearest first, and those of GND.
++    solid: sh.Geometry = None
++    above: list = field(default_factory=list)
++    below: list = field(default_factory=list)
++    grounds: object = None
+ 
+ 
+ @dataclass
+diff --git a/pi_analyzer/mesh.py b/pi_analyzer/mesh.py
+index 350d785..43b6f9e 100644
+--- a/pi_analyzer/mesh.py
++++ b/pi_analyzer/mesh.py
+@@ -2,36 +2,49 @@
+ 
+ from __future__ import annotations
+ 
+-from dataclasses import replace
++from dataclasses import dataclass, replace
+ from itertools import pairwise
+-from math import log, pi, sqrt
++from math import ceil, floor, inf, log, log2, pi, sqrt
+ 
+ import numpy as np
+ import shapely as sh
+ from scipy import sparse
+ from scipy.spatial import Delaunay, cKDTree
+ 
+-from .apertures import local_fill, perforate, rings
+-from .fields import _modes, attach
++from .apertures import electric_fill, local_fill, perforate, rings
++from .fields import Interpolation, _modes, attach, ground
++from .fields import sheet as plane
+ 
+ MU = 4e-7 * pi
+ EPS = 8.8541878128e-12
++# Sections of a seam between two zones of a sheet that exchange current with the GND network.
++SEAMS = 12
+ 
+ 
+-def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
++def triangulate(polygon, pitch, contacts, seeds=None, clear=None, lines=()):
+     """Make a P1 mesh with a vertex at every distinct contact and seed, recovering all ring edges.
+ 
+     With the radius `clear` of every contact, no other free vertex is placed inside these circles
+-    and no grid point is left next to an edge.
++    and no grid point is left next to an edge. Edges of triangles follow the `lines` as far as they
++    keep a distance from the edges of the polygon. All grids are parts of one.
+     """
+     xmin, ymin, xmax, ymax = polygon.bounds
+-    h = max(pitch, sqrt((xmax - xmin) * (ymax - ymin) / 30000), max(xmax - xmin, ymax - ymin) / 30000)
++    least = max(sqrt((xmax - xmin) * (ymax - ymin) / 30000), max(xmax - xmin, ymax - ymin) / 30000)
++    h = pitch * 2 ** max(0, round(log2(least / pitch)))
+     boundary = sh.get_rings(sh.segmentize(polygon, h))
+     xy, ring = sh.get_coordinates(boundary, return_index=True)
+     start = np.flatnonzero(np.diff(ring) == 0)
+-    x, y = np.meshgrid(np.arange(xmin + h / 2, xmax, h), np.arange(ymin + h / 2, ymax, h))
++    x, y = (np.arange(ceil(low / h), floor(high / h) + 1) * h for low, high in ((xmin, xmax), (ymin, ymax)))
++    x, y = np.meshgrid(x, y)
+     keep = sh.contains_xy(polygon, x, y)
+     interior = np.column_stack((x[keep], y[keep]))
++    edges = sh.STRtree(sh.get_parts(polygon.boundary))
++
++    def beside(points, distance, tree=edges):
++        """Which of the places are this close to an edge."""
++        result = np.zeros(len(points), bool)
++        result[tree.query(sh.points(points), predicate="dwithin", distance=distance)[0]] = True
++        return result
+ 
+     def outside(free):
+         if clear is None or not len(free) or not len(contacts):
+@@ -43,22 +56,43 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
+         inside[near.col[near.data < clear[near.row]]] = True
+         return free[~inside]
+ 
+-    given = np.vstack((xy, contacts) if seeds is None else (xy, contacts, outside(seeds)))
++    given = np.vstack((xy, contacts))
++    follow, count = [], len(given)
++    for line in lines:
++        at, part = sh.get_coordinates(
++            sh.get_parts(sh.segmentize(sh.simplify(line, h / 10), h)), return_index=True
++        )
++        free = sh.contains_xy(polygon, *at.T)
++        free[free] = ~beside(at[free], 0.3 * h)
++        free[free] = cKDTree(given).query(at[free])[0] > 0.3 * h
++        number = count + np.cumsum(free) - 1
++        both = np.flatnonzero(free[:-1] & free[1:] & (part[:-1] == part[1:]))
++        follow.append(np.column_stack((number[both], number[both + 1])))
++        given = np.vstack((given, at[free]))
++        count = len(given)
++    follow = np.vstack((*follow, np.empty((0, 2), int)))
++    if seeds is not None:
++        # Some of them come from the other sheets.
++        given = np.vstack((given, outside(seeds[sh.contains_xy(polygon, *seeds.T) | beside(seeds, 1e-9)])))
+     if len(interior):
+         near = cKDTree(given).query(interior)[0]
+         interior = outside(interior[near > h * 0.22])
+         if clear is not None:
+             # A grid point just inside a long straight edge makes a flat triangle with it.
+-            edges = sh.STRtree(sh.get_parts(polygon.boundary))
+-            close = edges.query(sh.points(interior), predicate="dwithin", distance=0.3 * h)[0]
+-            interior = np.delete(interior, close, axis=0)
++            interior = interior[~beside(interior, 0.3 * h)]
++        if len(follow):
++            interior = interior[~beside(interior, 0.5 * h, sh.STRtree(sh.linestrings(given[follow])))]
+     fixed = np.vstack((given, interior))
+     extra = outside(rings(polygon, h, fixed))
+     points, ids = np.unique(np.vstack((fixed, extra)).round(12), axis=0, return_inverse=True)
+     pins = ids[len(xy) : len(xy) + len(contacts)]
+-    edges = np.column_stack((ids[start], ids[start + 1]))
++    edges = ids[np.vstack((np.column_stack((start, start + 1)), follow))]
++    soft = (np.arange(len(edges)) >= len(start))[edges[:, 0] != edges[:, 1]]
+     edges = edges[edges[:, 0] != edges[:, 1]]
+-    # A segment with an empty diameter disc is a Delaunay edge. Only split missing ones.
++    # A segment with an empty diameter disc is a Delaunay edge. The same line gets the same points on
++    # other sheets, which may have copper on its other side.
++    loose = np.vstack((contacts, interior, *([] if seeds is None else [seeds])))
++    loose = cKDTree(loose) if len(lines) and len(loose) else None
+     for step in range(40):
+         triangles = Delaunay(points).simplices
+         ne = len(points)
+@@ -66,16 +100,23 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
+         keys = np.minimum(triangles, b).astype(np.int64) * ne + np.maximum(triangles, b)
+         query = np.min(edges, axis=1) * ne + np.max(edges, axis=1)
+         missing = ~np.isin(query, keys)
++        if loose is not None:
++            ends = points[edges]
++            half = np.linalg.norm(ends[:, 1] - ends[:, 0], axis=1) / 2
++            missing |= (loose.query(ends.mean(axis=1))[0] < 0.999 * half) & (half > 0.05 * h)
++        if step == 6:
++            # Lines may cross. The mesh follows them as far as it takes little.
++            edges, missing, soft = edges[~soft], missing[~soft], soft[~soft]
+         if not np.any(missing):
+             break
+         if step == 3:
+             # Long parallel slots can otherwise propagate a split by one slot per pass.
+-            missing |= np.linalg.norm(points[edges[:, 0]] - points[edges[:, 1]], axis=1) > 0.65 * h
++            missing |= ~soft & (np.linalg.norm(points[edges[:, 0]] - points[edges[:, 1]], axis=1) > 0.65 * h)
+         a, b = edges[missing].T
+         mid = (points[a] + points[b]) / 2
+         lengths = np.linalg.norm(points[b] - points[a], axis=1)
+         tree = cKDTree(points)
+-        new, split = [], []
++        new, split, kind = [], [], []
+         for i, candidates in enumerate(tree.query_ball_point(mid, lengths * 0.5)):
+             lo, hi = a[i], b[i]
+             p0 = points[lo]
+@@ -93,7 +134,8 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
+             else:
+                 split.extend(((lo, ne + len(new)), (ne + len(new), hi)))
+                 new.append(mid[i])
+-        edges = np.vstack((edges[~missing], split))
++            kind.extend([soft[missing][i]] * (len(split) - len(kind)))
++        edges, soft = np.vstack((edges[~missing], split)), np.r_[soft[~missing], kind].astype(bool)
+         if new:
+             points = np.vstack((points, new))
+     else:
+@@ -140,7 +182,7 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
+     squares, surplus, total = np.zeros(count), np.zeros(count), np.ones(count)
+     if not count:
+         none = np.empty(0, int)
+-        return squares, (none, none, squares), np.zeros(n, bool)
++        return squares, (none, none, squares, none), np.zeros(n, bool)
+     owner = np.full(n, -1)
+     for index, row in enumerate(tied):
+         owner[row] = index
+@@ -262,11 +304,11 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
+     weight = np.bincount(group, conductance[leaving], minlength=len(pair))
+     well, outside = pair // n, pair % n
+     first = np.searchsorted(well, np.arange(count + 1))
+-    extra = [(pins[well], outside, beta[well] * total[well] * weight)]
++    extra = [(pins[well], outside, beta[well] * total[well] * weight, well)]
+     for index in np.flatnonzero(np.diff(first)):
+         nodes, shares = outside[first[index] : first[index + 1]], weight[first[index] : first[index + 1]]
+         p, q = np.triu_indices(len(nodes), 1)
+-        extra.append((nodes[p], nodes[q], -beta[index] * shares[p] * shares[q]))
++        extra.append((nodes[p], nodes[q], -beta[index] * shares[p] * shares[q], np.full(len(p), index)))
+     extra = tuple(np.concatenate(column) for column in zip(*extra))
+     return squares, extra, covered
+ 
+@@ -293,14 +335,453 @@ def spacing(layer, max_hz):
+     return min(2e-3, 1 / (36 * max_hz * sqrt(MU * EPS * layer.er)))
+ 
+ 
+-def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()):
++def _seen(xy, side):
++    """The sheets on one side that every place sees, nearest first and up to the first of GND."""
++    label, members = np.zeros(len(xy), int), [()]
++    for facing in side:
++        through = np.array([not (m and m[-1].ground) for m in members])[label]
++        at = np.flatnonzero(through)
++        if not len(at):
++            break
++        at = at[sh.contains_xy(facing.shape, *xy[at].T)]
++        if not len(at):
++            continue
++        code = 2 * label
++        code[at] += 1
++        kept, label = np.unique(code, return_inverse=True)
++        members = [members[k // 2] + ((facing,) if k % 2 else ()) for k in kept]
++    return label, members
++
++
++@dataclass
++class Grounds:
++    """The GND sheets from top to bottom, and the copper of other nets with the part of them that it hides."""
++
++    layers: dict
++    names: list
++    shapes: list
++    usual: list  # those that cover most of the board
++    copper: dict
++    cover: dict
++    extent: float
++
++    def around(self, above, below, inner, own=None):
++        """The GND sheets of a place and their column, as `fields.column` takes it.
++
++        Only the next ones are looked up there, with the copper `inner` between them. Farther away count
++        those that cover most of the board, and a mean of other copper.
++        """
++        z = {k: layer.z for k, layer in self.layers.items()}
++        behind = [k for k in self.usual if above and z[k] < z[above] or below and z[k] > z[below]]
++        there = [k for k in self.names if k in (above, own, below) or k in behind]
++        if not there:
++            return there, (((1e-12, 1.0),), (), 0.0)
++        gaps = []
++        for a, b in pairwise(self.layers[k] for k in there):
++            parts = {**self.cover, **inner}.items()
++            between = [(self.layers[k], part) for k, part in parts if part and a.z < z[k] < b.z]
++            height = b.z - a.z - (a.t + b.t) / 2 - sum(metal.t * part for metal, part in between)
++            gaps.append((MU * height, tuple((*metal_of(metal), part) for metal, part in between)))
++        return there, (tuple(metal_of(self.layers[k]) for k in there), tuple(gaps), MU * self.extent / 4)
++
++    def zones(self, xy, own):
++        """What lies next to every place of a GND sheet: a label per place, and the sheets with their column."""
++        me, rows = self.names.index(own), []
++        for side in (range(me - 1, -1, -1), range(me + 1, len(self.names))):
++            seen = np.full(len(xy), len(self.names))
++            for k in side:
++                at = np.flatnonzero(seen == len(self.names))
++                seen[at[sh.contains_xy(self.shapes[k], *xy[at].T)]] = k
++            rows.append(seen)
++        ends = [-inf, *(self.layers[k].z for k in self.names), inf]
++        inner = [k for k in self.copper if ends[me] < self.layers[k].z < ends[me + 2]]
++        rows += [sh.contains_xy(self.copper[k], *xy.T) for k in inner]
++        found, label = np.unique(np.array(rows), axis=1, return_inverse=True)
++        names = [*self.names, None]
++        return label.ravel(), [
++            self.around(names[up], names[down], dict(zip(inner, map(float, there))), own)
++            for up, down, *there in found.T
++        ]
++
++
++def metal_of(layer, crowding=1.0):
++    return 1 / (layer.t * layer.sigma), MU * layer.sigma * (layer.t / 2) ** 2 * crowding**2
++
++
++@dataclass
++class Zone:
++    """Part of a power sheet that has the same copper above and below it."""
++
++    index: int
++    stack: tuple  # the copper between the next GND sheets: metals, gaps and what ends it
++    at: int  # place among the sheets between the two
++    group: tuple  # places of the sheets of this net
++    count: int
++    images: list  # GND layer and law of the image of a current
++    sinks: dict  # GND layer: share of the displacement current
++    charge: float  # capacitance per area, as if other nets were absent
++    full: float  # the same with the next sheets of other nets as ground
++    loss: float
++    partners: dict  # next sheets of other nets and their places
++    mates: dict  # next sheets of this net and their places
++    links: dict  # places of those that face this sheet: capacitance per area
++    layered: bool  # whether the dielectric changes between the two next GND sheets
++
++
++def _zone(layers, sheet, name, index, above, below, crowding):
++    metals = [*reversed(above), None, *below]
++    at = len(above)
++    names = [m.layer if m else sheet.layer for m in metals]
++    spans = [span(layers, p, q) for p, q in pairwise(names)]
++    copper = []
++    for k, m in zip(names, metals):
++        copper.append(metal_of(layers[k], 1.0 if m else crowding))
++    ends = [side[-1].layer if side and side[-1].ground else None for side in (above, below)]
++    low, high = (layers[k].z if k else z for k, z in zip(ends, (-inf, inf)))
++    inner = {k: float(k in names) for k in sheet.grounds.copper if low < layers[k].z < high}
++    own, column = sheet.grounds.around(*ends, inner)
++    ends = [own.index(k) if k else None for k in ends]
++    gaps = [MU * height for height, *_ in spans]
++    charge = full = lost = 0.0
++    sinks, partners, mates, links = {}, {}, {}, {}
++    for side, way in ((above, spans[:at][::-1]), (below, spans[at:])):
++        flux = 0.0
++        for depth, (m, (height, part, loss)) in enumerate(zip(side, way), 1):
++            flux += part
++            c = EPS / flux * electric_fill(sheet, height) * m.fill
++            if depth == 1 and m.net != name:
++                full += c
++                if not m.ground:
++                    partners[m.net, m.layer] = at + (-depth if side is above else depth)
++            if m.ground:
++                charge += c
++                lost += c * loss
++                sinks[m.layer] = c
++            elif m.net == name:
++                mates[m.layer] = at + (-depth if side is above else depth)
++                if depth == 1:
++                    links[mates[m.layer] - (ends[0] is not None)] = c
++                break
++    if ends == [None, None]:
++        # Copper that no GND sheet faces has the inductance of a loop as large as itself.
++        copper.append((1e-12, 1.0))
++        gaps.append(MU * sqrt(sheet.shape.area) / 4)
++        ends[1], own = 0, []
++    first = ends[0] is not None
++    stack = tuple(copper), tuple(gaps), tuple(ends), column
++    return Zone(
++        index,
++        stack,
++        at - first,
++        tuple(k - first for k, m in enumerate(metals) if m is None or m.net == name),
++        len(copper) - sum(end is not None for end in ends),
++        [(layer, ("image", at - first, k, *stack)) for k, layer in enumerate(own)],
++        {layer: c / charge for layer, c in sinks.items()},
++        charge,
++        full,
++        lost / charge if charge else layers[sheet.layer].loss,
++        {key: k - first for key, k in partners.items()},
++        {key: k - first for key, k in mates.items()},
++        links,
++        first and ends[1] is not None and np.ptp([height / flux for height, flux, _ in spans]) > 1e-3,
++    )
++
++
++def zones_of(layers, sheet, name, xy, crowding=1.0):
++    """What lies above and below every place on a power sheet: a label per place and its zones."""
++    up, above = _seen(xy, sheet.above)
++    down, below = _seen(xy, sheet.below)
++    found, label = np.unique(np.column_stack((up, down)), axis=0, return_inverse=True)
++    return label.ravel(), [
++        _zone(layers, sheet, name, i, above[u], below[d], crowding) for i, (u, d) in enumerate(found)
++    ]
++
++
++def span(layers, a, b):
++    """Dielectric between two copper layers: height, height over permittivity and loss tangent.
++
++    Copper between them is taken as absent, and the dielectric below it fills its place.
++    """
++    rows = sorted(layers.values(), key=lambda v: v.z)
++    first, last = sorted((rows.index(layers[a]), rows.index(layers[b])))
++    top = rows[first].z + rows[first].t / 2
++    height = flux = lost = 0.0
++    for k in range(first, last):
++        below = rows[k + 1].z + rows[k + 1].t / 2 * (1 if k + 1 < last else -1)
++        part, top = below - top, below
++        height += part
++        flux += part / rows[k].er
++        lost += part / rows[k].er * rows[k].loss
++    if height < 1e-10:
++        raise ValueError(f"도체층 사이 유전체 두께 확인 필요 · {a}, {b}")
++    return height, flux, lost / flux
++
++
++def admittance_of(key, hz):
++    jw = np.array([2j * pi * hz])
++    return (plane if key[0] == "plane" else ground)(key[1:], jw)[0]
++
++
++def waves(points, a, b, count):
++    """Smooth patterns on a line of edges: for every connected part its standing waves of lowest order.
++
++    Their columns have the mean square one along the line. The other result has the weights of a voltage.
++    """
++    length = np.linalg.norm(points[a] - points[b], axis=1)
++    n = len(points)
++    mass = np.maximum(np.bincount(np.r_[a, b], np.r_[length, length] / 2, minlength=n), 1e-9)
++    adj = sparse.csr_matrix((1 / length, (a, b)), shape=(n, n))
++    adj = adj + adj.T
++    label = sparse.csgraph.connected_components(adj, directed=False)[1]
++    shapes = []
++    for part in range(label.max() + 1):
++        at = np.flatnonzero(label == part)
++        k = adj[at][:, at].toarray()
++        k = np.diag(k.sum(axis=1)) - k
++        root = np.sqrt(mass[at])
++        vec = np.linalg.eigh(k / root[:, None] / root)[1][:, :count]
++        for column in vec.T:
++            shape = np.zeros(n)
++            shape[at] = column / root
++            shapes.append(shape)
++    shapes = np.array(shapes).T
++    return shapes, shapes * mass[:, None]
++
++
++import os as _os
++RANK=int(_os.environ.get("RANK","16")); TOL=float(_os.environ.get("TOL","1e-3")); SAMPLES=int(_os.environ.get("SAMPLES","40"))
++def sampled(points, a, b, weights, zone, zones, pins, barrels, layers, mass):
++    """Potentials of the GND sheets below random currents between the contacts of a power sheet, from its own mesh."""
++    n = len(points); jw = np.array([2j * pi * float(_os.environ.get("FS","3e8"))])
++    from .fields import column, stack
++    every = sorted({k for z in zones for k, _ in z.images}, key=lambda k: layers[k].z)
++    table = np.zeros((len(zones), len(every)))
++    for z in zones:
++        for (k, _), part in zip(z.images, stack(z.stack, jw)[1][:, z.at, 0].real):
++            table[z.index, every.index(k)] = part
++    moving = np.ptp(table, axis=0) > 1e-2
++    names = [k for k, use in zip(every, moving) if use]
++    rows, cols, vals = [], [], []
++    shares = np.zeros((len(zones), len(names)))
++    here = np.zeros((len(names), n), bool)
++    for z in zones:
++        mine = zone == z.index
++        i, j, w = a[mine], b[mine], weights[mine]
++        m = np.zeros(len(names)); g = np.zeros((len(names), len(names)))
++        zz, im = stack(z.stack, jw)
++        y = (1 / zz[0, z.at, z.at] * jw[0]).real
++        pick = [q for q, (k, _) in enumerate(z.images) if k in names]
++        at = [names.index(z.images[q][0]) for q in pick]
++        if at:
++            m[at] = im[pick, z.at, 0].real
++            # The sheets that are left out carry no net current.
++            whole = np.linalg.inv((column(z.stack[3], jw)[1][:, :, 0] * jw[0]).real)
++            g[np.ix_(at, at)] = np.linalg.inv(whole[np.ix_(pick, pick)])
++        shares[z.index] = m
++        full = np.block([[np.array([[y]]), -y * m[None]], [-y * m[:, None], y * np.outer(m, m) + g]])
++        for p in range(len(names) + 1):
++            for q in range(len(names) + 1):
++                if full[p, q]:
++                    rows += [i + p * n, j + p * n, i + p * n, j + p * n]; cols += [i + q * n, j + q * n, j + q * n, i + q * n]
++                    vals += [w * full[p, q], w * full[p, q], -w * full[p, q], -w * full[p, q]]
++        for k in at:
++            here[k, i] = here[k, j] = True
++    size = n * (len(names) + 1)
++    k = sparse.csc_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(size, size))
++    # GND vias tie the sheets that they join
++    tree = cKDTree(points); ties = []
++    for (top, bottom), xy in barrels.items():
++        if not len(xy): continue
++        far, near = tree.query(xy[:, :2].astype(float))
++        joined = [names.index(l) for l in names if min(layers[top].z, layers[bottom].z) <= layers[l].z <= max(layers[top].z, layers[bottom].z)]
++        for p, q in pairwise(joined):
++            ok = (far < 1e-3) & here[p, near] & here[q, near]
++            ties.append((near[ok] + (p + 1) * n, near[ok] + (q + 1) * n))
++    scale = abs(k.diagonal()).max()
++    if ties:
++        p, q = (np.concatenate(x) for x in zip(*ties)); one = np.full(len(p), 1e3 * scale)
++        k = k + sparse.csc_matrix((np.r_[one, one, -one, -one], (np.r_[p, q, p, q], np.r_[p, q, q, p])), shape=(size, size))
++    k = k + sparse.diags(np.full(size, 1e-9 * scale))
++    rng = np.random.default_rng(1)
++    amp = rng.standard_normal((len(pins), SAMPLES))
++    vol = np.cos(np.pi * (points - points.min(0)) / np.ptp(points, axis=0))
++    smooth = np.array([mass * vol[:, 0] ** p * vol[:, 1] ** q for p in range(4) for q in range(4 - p)]).T
++    smooth = smooth / abs(smooth).sum(axis=0) @ rng.standard_normal((smooth.shape[1], SAMPLES))
++    src = np.zeros((n, SAMPLES)); np.add.at(src, pins, amp); src += smooth * np.sqrt(len(pins))
++    src -= mass[:, None] / mass.sum() * src.sum(axis=0)
++    home = np.zeros(n, int)
++    for z in zones: home[np.r_[a[zone == z.index], b[zone == z.index]]] = z.index
++    rhs = np.vstack([src, *(-shares[home, c][:, None] * src for c in range(len(names)))])
++    from scipy.sparse.linalg import splu
++    v = splu(k.tocsc(), permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.01, options={"SymmetricMode": True}).solve(rhs)
++    power = np.einsum("ns,ns->", rhs, v) / jw[0].imag
++    return names, shares, v[n:].reshape(len(names), n, SAMPLES), v[:n], power
++
++
++def seams(graph, points, ids, a, b, weights, zone, home, zones, keys, sample=None):
++    """Where the GND sheets next to a power sheet change, the image of its current moves between them.
++
++    The current that leaves the vertices on a seam into the other zone is a source there for the GND
++    network, and the GND potentials between the two images are a voltage in series with the sheet.
++    """
++    n = len(points)
++    names, shares, v, top, power = sample
++    found = []
++    for part in zones:
++        mine = zone == part.index
++        i, j, w = a[mine], b[mine], weights[mine]
++        half = sparse.csr_matrix((w, (i, j)), shape=(n, n))
++        stiff = half + half.T
++        stiff = sparse.diags(np.asarray(stiff.sum(axis=1)).ravel()) - stiff
++        # Edges of a single triangle of this zone are its border.
++        keys_of = np.minimum(i, j).astype(np.int64) * n + np.maximum(i, j)
++        border, times = np.unique(keys_of, return_counts=True)
++        border = border[times == 1]
++        tail, head = border // n, border % n
++        foreign = np.array([zones[k].images != part.images for k in range(len(zones))])[home]
++        group = np.unique(np.r_[tail, head])
++        group = group[foreign[group]]
++        if not len(group):
++            continue
++        inside = foreign[tail] & foreign[head]
++        length = np.linalg.norm(points[tail[inside]] - points[head[inside]], axis=1)
++        mass = np.bincount(np.searchsorted(group, np.r_[tail[inside], head[inside]]), np.r_[length, length] / 2, minlength=len(group))
++        root = np.sqrt(np.maximum(mass, 1e-9))
++        psi = np.einsum("nk,kns->ns", shares[part.index] - shares[home[group]], v[:, group]) * root[:, None]
++        cross = (stiff @ (top - np.einsum("k,kns->ns", shares[part.index], v)))[group] / root[:, None]
++        found.append((part, stiff, group, root, psi, cross / stack_of(part)))
++    if not found:
++        return
++    for part, stiff, group, root, psi, cross in found:
++        sizes = np.linalg.norm(psi), np.linalg.norm(cross)
++        if not min(sizes):
++            continue
++        scale = sqrt(sizes[1] / sizes[0])
++        u, size, _ = np.linalg.svd(np.hstack((psi * scale, cross / scale)) / sqrt(power), full_matrices=False)
++        share = size[size > TOL][:RANK] ** 2
++        u = u[:, size > TOL][:, :RANK]
++        if _os.environ.get("TALK"): print("   part", part.index, "nodes", len(group), "share of the power", sizes[0] * sizes[1] / power, "patterns", u.shape[1], flush=True)
++        if not u.shape[1]:
++            continue
++        shapes, values = u / root[:, None], u * root[:, None]
++        flow = stiff[:, group] @ shapes
++        # Branches that exchange no current with each other. Each has the current of its own pattern and
++        # of those with more power.
++        low = np.linalg.cholesky(shapes.T @ flow[group])
++        total = low.diagonal() ** 2
++        low = low / low.diagonal()
++        flow, values, share = flow @ np.linalg.inv(low).T, values @ low, share @ low**2
++        for column, strength in enumerate(total):
++            used = np.flatnonzero(flow[:, column])
++            lift = []
++            for other in np.unique(home[group]):
++                at = home[group] == other
++                for layer, law in zones[other].images:
++                    lift.append((law, [(("at", layer, points[group[at]]), values[at, column])]))
++            for layer, law in part.images:
++                lift.append((law, [(("at", layer, points[group]), -values[:, column])]))
++            graph.bridge(
++                keys[part.index],
++                ids[used],
++                flow[used, column],
++                weights=np.empty(0),
++                total=strength,
++                lift=lift,
++                share=min(1.0, share[column]),
++            )
++
++
++def stack_of(part):
++    from .fields import stack
++    return abs(stack(part.stack, np.array([2j * pi * 3e8]))[0][0, part.at, part.at])
++
++
++def share_places(graph, groups):
++    """The field of a current between two sheets is a potential on all of them. Their meshes share its places."""
++    places = {(x, y): node for rows in groups for x, y, node in rows}
++    for rows in groups:
++        there = {(x, y) for x, y, _ in rows}
++        for (x, y), i in places.items():
++            if (x, y) not in there:
++                node = graph.new()
++                graph.drills[node] = graph.drills.get(i, 40e-6)
++                rows.append((x, y, node))
++
++
++def drops(graph):
++    """Voltage from a contact to its vertex in the mesh, on all sheets that the field around it couples."""
++    groups = {}
++    for rows in graph.drops.values():
++        count = np.mean([count for *_, count in rows.values()])
++        for own, pairs, node, p, _ in rows.values():
++            if count <= 0:
++                graph.tie(node, p)
++                continue
++            graph.edges[own].append((node, p, 1 / count))
++            for mate, key in pairs.items():
++                if mate in rows:
++                    groups.setdefault(key, []).append((node, p, *rows[mate][2:4], -1 / count))
++    for key, rows in groups.items():
++        *nodes, weights = np.array(rows).T
++        a, b, c, d = (x.astype(int) for x in nodes)
++        _ride(graph, key, a, b, weights, np.column_stack((c, d)), np.array([[-1.0, 1.0]]).repeat(len(a), axis=0))
++
++
++def _ride(graph, key, a, b, weights, nodes, parts):
++    """Branches from `a` to `b` whose voltage has `parts` of the potentials of other `nodes` added."""
++    # A place on a vertex of the other mesh has rounding errors as the weights of the two others.
++    rows, cols = np.nonzero(abs(parts) > 1e-9)
++    nodes, parts = nodes[rows, cols], parts[rows, cols]
++    if graph.is_ground:
++        graph.tri_edges.append((key, a, b, weights, (rows, nodes, parts)))
++        return
++    first = len(graph.edges[key])
++    graph.edges[key].extend(zip(a, b, weights))
++    graph.riders.append((key, first + rows, nodes, parts))
++
++
++def stacked(graph):
++    """The cavity between two sheets of one net carries the difference of their currents.
++
++    Its branches lie on the mesh of the upper sheet, with the voltage of the lower one interpolated there.
++    """
++    drops(graph)
++    for name, layer, key, points, ids, charge in graph.facing:
++        plates = graph.plates.get((name, layer))
++        if plates:
++            near = cKDTree(np.vstack([p for p, *_ in plates])).query(points)[1]
++            graph.edges[key].extend(zip(ids, np.concatenate([row for *_, row in plates])[near], charge))
++    for name, layer, key, points, ids, a, b, weights in graph.stacks:
++        plates = graph.plates.get((name, layer))
++        if not plates:
++            continue
++        shift = np.cumsum([0, *(len(p) for p, *_ in plates)])
++        find = Interpolation(
++            np.vstack([p for p, *_ in plates]),
++            np.vstack([f + k for (_, f, *_), k in zip(plates, shift)]),
++            np.concatenate([w for *_, w, _ in plates]),
++        )
++        faces = np.vstack([row[faces] for _, faces, _, row in plates])
++        used, where = np.unique(np.r_[a, b], return_inverse=True)
++        at, bary = find(points[used])
++        first, last = where.reshape(2, -1)
++        nodes = np.hstack((faces[at[first]], faces[at[last]]))
++        _ride(graph, key, ids[a], ids[b], weights, nodes, np.hstack((-bary[first], bary[last])))
++
++
++def planar(graph, name, sheet, layers, locations, max_hz, data=None, terminals=()):
+     if not locations and not graph.is_ground:
+         graph.warnings.add("접점이 없는 전원면 제외 · 도체 연결 확인 필요")
+         return
++    layer = layers[sheet.layer]
+     sites = np.asarray(locations).reshape(-1, 3)
+     all_xy = sites[:, :2]
+     all_pins = sites[:, 2].astype(np.int64)
+-    size = spacing(layer, max_hz)
++    # One grid for all sheets. Where two of them have the same vertices, nothing is interpolated.
++    size = min(spacing(metal, max_hz) for metal in layers.values())
++    lines = [sh.boundary(s) for k, s in zip(sheet.grounds.names, sheet.grounds.shapes) if k != sheet.layer]
++    if not graph.is_ground:
++        lines += [sh.boundary(m.shape) for m in (*sheet.above, *sheet.below) if not m.ground]
+     shape, holes, resolved = perforate(sheet, terminals, data)
+     if resolved:
+         sheet = replace(sheet, shape=shape)
+@@ -316,7 +797,7 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
+             continue
+         if not len(inside) and poly.area < 1e-10:
+             continue
+-        pitch = max(10e-6, min(size, sqrt(poly.area / (270 if len(inside) else 12))))
++        pitch = size / 2 ** max(0, ceil(log2(size / max(10e-6, sqrt(poly.area / (270 if len(inside) else 12))))))
+         xmin, ymin, xmax, ymax = poly.bounds
+         # triangulate() never lays more than about 30,000 grid points over one outline.
+         if (xmax - xmin) * (ymax - ymin) > 30000 * size**2:
+@@ -333,9 +814,11 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
+         lands = np.array([graph.drills.get(node, 40e-6) for node in all_pins[inside]])
+         seeds = None if graph.seeds is None else graph.seeds.get(len(graph.meshes))
+         if graph.seeds is None:
+-            points, faces, areas, pins = triangulate(outline, pitch, all_xy[inside])
++            points, faces, areas, pins = triangulate(outline, pitch, all_xy[inside], lines=lines)
+         else:
+-            points, faces, areas, pins = triangulate(outline, pitch, all_xy[inside], seeds, 1.25 * lands)
++            points, faces, areas, pins = triangulate(
++                outline, pitch, all_xy[inside], seeds, 1.25 * lands, lines
++            )
+         graph.cells += len(faces)
+         first = len(graph.parent)
+         graph.parent.extend(range(first, first + len(points)))
+@@ -352,19 +835,46 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
+         ib = np.roll(faces, 1, axis=1).ravel()
+         solid = cot.ravel().copy()
+         cot *= fraction[:, None]
+-        # Local plane-pair voltage is relative to the facing sheet. GND carries the residual current.
+-        share = 1.0 if graph.is_ground else 0.0
+-        faces_dc = 1 + (1 - share) * sheet.split
+-        r = faces_dc / (layer.t * layer.sigma)
+-        ell = MU * sheet.gap * (1 - 0.5 * share)
+         crowding = 2.0 - np.average(fraction, weights=areas)
+-        skin = MU * layer.sigma * (layer.t * (2 - share) * sheet.split * crowding / faces_dc) ** 2
+-        key = ("metal", round(ell / r, 16), round(skin, 16))
++        graph.plates[name, sheet.layer].append((points, faces, areas, ids))
++        for mate, c, flux, loss, region in sheet.returns:
++            # Every vertex has the charge of the triangles around it towards the next sheet of its net.
++            middle = corners.mean(axis=1).T
++            first, last = layer.z, layers[mate].z
++            # Copper of another net between two GND sheets leaves less dielectric.
++            path = flux - sum(
++                layers[k].t / layers[k].er * sh.contains_xy(metal, *middle)
++                for k, metal in sheet.grounds.copper.items()
++                if first < layers[k].z < last
++            )
++            sh.prepare(region)
++            charge = areas * sh.contains_xy(region, *middle) * c / region.area / path
++            charge = np.bincount(faces.ravel(), np.repeat(charge / 3, 3), minlength=len(points))
++            used = charge > 0
++            graph.facing.append((name, mate, ("cap", loss), points[used], ids[used], charge[used]))
++        # The admittance of a zone for the voltages on all sheets, and that against every other one below it.
++        pairs = []
+         if graph.is_ground:
+             graph.surfaces[sheet.layer].append((points, ids))
+-            graph.tri_edges.append((key, ids[ia], ids[ib], cot.ravel() / r))
++            zone, around = sheet.grounds.zones(corners.mean(axis=1), sheet.layer)
++            keys, alone = [], []
++            for there, column in around:
++                i = there.index(sheet.layer)
++                keys.append(("ground", i, tuple(range(len(there))), *column))
++                alone.append(("ground", i, (i,), *column))
++                pairs.append({there[j]: ("ground", i, (j,), *column) for j in range(i + 1, len(there))})
+         else:
+-            graph.edges[key].extend(zip(ids[ia], ids[ib], cot.ravel() / r))
++            zone, zones = zones_of(layers, sheet, name, corners.mean(axis=1), crowding)
++            keys = alone = [("plane", part.at, part.group, part.group, *part.stack) for part in zones]
++            for part in zones:
++                below = [(mate, at) for mate, at in part.mates.items() if at > part.at]
++                pairs.append({mate: ("plane", part.at, (at,), part.group, *part.stack) for mate, at in below})
++        a, b, weights, branch = ia, ib, cot.ravel(), np.repeat(zone, 3)
++        # A vertex between two zones belongs to the one with the smaller inductance.
++        scale = np.array([1 / abs(admittance_of(key, max_hz)) for key in alone])
++        home = np.zeros(len(points), int)
++        for k in np.argsort(-scale, kind="stable"):
++            home[faces[zone == k]] = k
+         tied = cKDTree(points).query_ball_point(points[pins], lands) if len(pins) else []
+         for node, p, land, row in zip(all_pins[inside], pins, lands, tied):
+             if node in graph.drills or graph.seeds is not None:
+@@ -395,47 +905,92 @@ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()
+                 np.bincount(np.r_[ia, ib], np.tile(w, 2), len(points))[pins] for w in (cot.ravel(), solid)
+             ]
+             squares, extra, covered = wells(points, ia, ib, solid, pins, lands, tied, star[0] / star[1])
++            a, b, weights = np.r_[a, extra[0]], np.r_[b, extra[1]], np.r_[weights, extra[2]]
++            # The extra edges of a land are positive only together.
++            branch = np.r_[branch, home[pins[extra[3]]]]
++            # Refinement weighs the flux of every zone by its inductance, relative to the first one.
++            graph.meshes.append(
++                (
++                    points,
++                    faces,
++                    cot * (scale[0] / scale[zone])[:, None],
++                    fraction * (scale[0] / scale[zone]),
++                    ids,
++                    alone[0],
++                    1.0,
++                    covered[faces].any(axis=1),
++                )
++            )
++        for node, p, count in zip(nodes, pins, squares):
++            k = home[p]
++            here = graph.drops[name, *points[p].round(9)]
++            here[sheet.layer] = keys[k], pairs[k], int(node), int(ids[p]), max(count, 0.0)
++        for k, key in enumerate(keys):
++            mine = branch == k
++            row = a[mine], b[mine], weights[mine]
+             if graph.is_ground:
+-                graph.tri_edges.append((key, ids[extra[0]], ids[extra[1]], extra[2] / r))
++                graph.tri_edges.append((key, ids[row[0]], ids[row[1]], row[2], None))
+             else:
+-                graph.edges[key].extend(zip(ids[extra[0]], ids[extra[1]], extra[2] / r))
+-            graph.meshes.append((points, faces, cot, fraction, ids, key, r, covered[faces].any(axis=1)))
+-        for node, p, count in zip(nodes, pins, squares):
+-            graph.copper(node, int(ids[p]), r * count, ell * count, skin)
++                # An edge of another zone than that of its end sees the images of its own zone there.
++                first = len(graph.edges[key])
++                for end, sign in ((row[0], 1.0), (row[1], -1.0)):
++                    for h in np.unique(home[end]):
++                        if zones[h].images == zones[k].images:
++                            continue
++                        at = np.flatnonzero(home[end] == h)
++                        for part, turn in ((zones[h], sign), (zones[k], -sign)):
++                            for place, law in part.images:
++                                graph.lifts.append((key, first + at, law, place, points[end[at]], turn))
++                graph.edges[key].extend(zip(ids[row[0]], ids[row[1]], row[2]))
++            for mate, pair in pairs[k].items():
++                graph.stacks.append((name, mate, pair, points, ids, *row[:2], -row[2]))
+         if graph.is_ground:
+             continue
+-        weight = mass / shape.area
+-        if sheet.capacitance:
+-            graph.edges["cap", sheet.loss].extend(
+-                zip(ids, np.zeros(len(ids), int), sheet.capacitance * weight)
+-            )
++        if sheet.contacts or any(part.layered for part in zones):
+             wavelength = 1 / (max_hz * sqrt(MU * EPS * layer.er))
+             modal = _modes(points, mass, ia, ib, cot.ravel(), wavelength)
+-            for other, cap, _, _ in sheet.returns:
+-                # Use the same orthogonal charge distributions on both faces of the dielectric.
+-                for mode, eigenvalue in zip(modal[0].T, modal[1]):
+-                    magnetic = cap / sheet.capacitance * eigenvalue * poly.area / r
+-                    graph.bridge(
+-                        ("cap", sheet.loss),
+-                        ids,
+-                        cap * weight * mode,
+-                        sites=[(other, np.arange(len(points)), points)],
+-                        total=cap * weight.sum(),
+-                        sheet=(key, magnetic),
+-                    )
+-        if sheet.contacts:
+-            attach(
+-                graph,
+-                name,
+-                sheet,
+-                poly,
+-                points,
+-                faces,
+-                areas,
+-                mass,
+-                ids,
+-                modal,
+-                r,
+-                ell,
+-                skin,
++        # Charge of every zone on its vertices. Holes take part as `electric_fill` has it, not by their area.
++        # A vertex on a seam has the voltage of its own side, and the charge of the other side stays there.
++        unit = home[faces] == zone[:, None]
++        unit[~unit.any(axis=1)] = True
++        unit = unit * (areas * fraction / unit.sum(axis=1) * poly.area / (areas * fraction).sum())[:, None]
++        place = [
++            np.bincount(faces[zone == k].ravel(), unit[zone == k].ravel(), minlength=len(points))
++            for k in range(len(zones))
++        ]
++        own = np.array([row * part.charge for row, part in zip(place, zones)])
++        if own.any():
++            loss = float(own.sum(axis=1) @ [part.loss for part in zones] / own.sum())
++            graph.edges["cap", loss].extend(zip(ids, np.zeros(len(ids), int), own.sum(axis=0)))
++        # The displacement current enters the GND sheets where it lands. Its image follows the sheet, and
++        # towards another sheet of the net it becomes that of the other one. In a uniform dielectric
++        # the two are the same, and the GND network sees nothing of it.
++        if any(part.layered for part in zones):
++            whole = np.array(
++                [row * (part.charge + sum(part.links.values())) for row, part in zip(place, zones)]
+             )
++            charge, total = whole.sum(axis=0), whole.sum()
++            landing = [(k, w * row / total) for row, part in zip(own, zones) for k, w in part.sinks.items()]
++            for mode in modal[0].T:
++                graph.bridge(
++                    ("cap", loss),
++                    ids,
++                    charge * mode,
++                    total=total,
++                    sites=[
++                        (k, np.arange(len(points)) + i * len(points), points)
++                        for i, (k, _) in enumerate(landing)
++                    ],
++                    weights=np.concatenate([w * mode for _, w in landing]),
++                    lift=[
++                        ((law[0], side, *law[2:]), [(("at", layer_k, points), part_of * mode / total)])
++                        for row, whole_of, part in zip(place, whole, zones)
++                        for side, part_of in (
++                            (part.at, whole_of),
++                            *((k, -row * c) for k, c in part.links.items()),
++                        )
++                        for layer_k, law in part.images
++                    ],
++                )
++        if sheet.contacts:
++            attach(graph, name, sheet, poly, points, faces, areas, fraction, mass, ids, modal, zone, zones)
+diff --git a/pi_analyzer/reduce.py b/pi_analyzer/reduce.py
+index ad024fd..5f2746a 100644
+--- a/pi_analyzer/reduce.py
++++ b/pi_analyzer/reduce.py
+@@ -13,7 +13,7 @@ from scipy.sparse.linalg import splu
+ from threadpoolctl import threadpool_limits
+ 
+ from .adapt import refine, settled
+-from .fields import skin_tanh
++from .fields import ground, link, over, sheet, skin_tanh
+ from .geometry import extract, sheets
+ 
+ 
+@@ -64,7 +64,12 @@ def factor(matrix):
+     SuperLU then orders and predicts fill from A'+A. Row pivoting stays at threshold one.
+     """
+     try:
+-        return splu(matrix.tocsc(), permc_spec="MMD_AT_PLUS_A", options={"SymmetricMode": True})
++        return splu(
++            matrix.tocsc(),
++            permc_spec="MMD_AT_PLUS_A",
++            diag_pivot_thresh=0.01,
++            options={"SymmetricMode": True},
++        )
+     except RuntimeError as exc:
+         raise ValueError("회로 행렬이 특이합니다") from exc
+ 
+@@ -82,6 +87,14 @@ def admittance(spec, jw, models):
+         return 1 / (models[model] + r + jw * ell)
+     if kind == "cap":
+         return jw * complex(1.0, -args[0])
++    if kind == "plane":
++        return sheet(args, jw)
++    if kind == "ground":
++        return ground(args, jw)
++    if kind == "link":
++        return link(args, jw)
++    if kind == "over":
++        return 1 / over(args, jw)
+     tau, skin = args
+     if skin:
+         u = np.sqrt(jw * skin)
+@@ -139,7 +152,7 @@ def _index(graph):
+     ii = np.tile(np.arange(m), 2)
+     values = np.r_[np.ones(m), -np.ones(m)]
+     incidence = sparse.csr_matrix((values[valid], (ii[valid], jj[valid])), shape=(m, int(keep.sum())))
+-    if graph.parallel or graph.bundles:
++    if graph.parallel or graph.bundles or graph.riders:
+         start = dict(zip(groups, np.cumsum([0] + [len(e) for e in edges])))
+         locations = np.cumsum(real) - 1
+     if graph.parallel:
+@@ -173,6 +186,19 @@ def _index(graph):
+                 ((rot.T - np.eye(len(slots))).ravel(), (rows.ravel(), cols.ravel())), shape=(m, m)
+             )
+             incidence = incidence + delta @ incidence
++    for key, edge, node, weight in graph.riders:
++        row, col = start[key] + edge, index[roots[node]]
++        sel = real[row] & (col >= 0)
++        incidence = incidence + sparse.csr_matrix(
++            (weight[sel], (locations[row[sel]], col[sel])), shape=incidence.shape
++        )
++    graph.raised = []
++    if graph.lifts:
++        start = dict(zip(groups, np.cumsum([0] + [len(e) for e in edges])))
++        locations = np.cumsum(real) - 1
++        for key, edge, law, place, xy, sign in graph.lifts:
++            row = start[key] + edge
++            graph.raised.append((locations[row[real[row]]], law, place, xy[real[row]], sign))
+     drive = np.zeros((incidence.shape[1], len(pins) + len(graph.taps) + len(graph.bridges)))
+     for k, (u, v) in enumerate(pins):
+         for p, sign in ((u, 1), (v, -1)):
+@@ -223,6 +249,19 @@ def span(a, threads=1, check=halted, scale=None):
+     return basis
+ 
+ 
++def added(known, fresh, threads=1, check=halted):
++    """Orthonormal directions that the columns of `fresh` add to the orthonormal blocks `known`."""
++    norms = np.linalg.norm(fresh, axis=0)
++    fresh = fresh[:, norms > 0] / norms[norms > 0]
++    # Twice, because rounding of the first projection shows in the smallest additions.
++    for _ in range(2):
++        for block in known:
++            fresh = fresh - block @ (block.T @ fresh)
++        if fresh.shape[1]:
++            fresh = span(fresh, threads, check, 1.0)
++    return fresh
++
++
+ def samples(hz):
+     """Logarithmic sampling plus extra snapshots near high-frequency modes."""
+     goals = np.r_[np.geomspace(hz[0], hz[-1], 11), np.linspace(hz[0], hz[-1], 7)]
+@@ -263,11 +302,15 @@ def coefficients(law, hz, models):
+     return np.column_stack((coeff[:, other], coeff[:, metal] @ v.T))
+ 
+ 
+-def _galerkin(basis, incidence, weights, types, count, threads, check):
+-    """A real positive semidefinite stamp per frequency function. The scalars keep the frequency."""
++def _galerkin(basis, incidence, weights, types, count, threads, check, known=None):
++    """A real positive semidefinite stamp per frequency function. The scalars keep the frequency.
++
++    Those of the first columns of the basis can be `known`.
++    """
+     # CSR matmul flattens dense inputs in row order on every stamp.
+     basis = np.ascontiguousarray(basis)
+     stamps = np.zeros((count, basis.shape[1], basis.shape[1]))
++    old = 0 if known is None else known.shape[1]
+     order = np.argsort(types, kind="stable")
+     chunks = []
+     end = 0
+@@ -279,7 +322,7 @@ def _galerkin(basis, incidence, weights, types, count, threads, check):
+         check()
+         rows = chunk[1]
+         gradient = incidence[rows] @ basis
+-        return gradient.T @ (weights[rows, None] * gradient)
++        return gradient[:, old:].T @ (weights[rows, None] * gradient)
+ 
+     # A chunk in flight holds two dense blocks of its rows. Sums are taken in the order of the chunks.
+     room = psutil.virtual_memory().available * 0.25 // (2 * 8 * 16384 * basis.shape[1] + 1)
+@@ -288,10 +331,28 @@ def _galerkin(basis, incidence, weights, types, count, threads, check):
+         for first in range(0, len(chunks), width):
+             wave = chunks[first : first + width]
+             for (k, _), part in zip(wave, pool.map(product, wave)):
+-                stamps[k] += part
++                stamps[k, old:] += part
++    if old:
++        stamps[:, :old, :old] = known
++        stamps[:, :old, old:] = stamps[:, old:, :old].transpose(0, 2, 1)
+     return stamps
+ 
+ 
++def sizes(z, rails, slack=1.0):
++    """Magnitude of every port impedance, or `slack` times what it is between the ports of its rail.
++
++    A rail without a load is an open capacitor at low frequency. Its port impedance then hides the loops
++    between the ports, which are what remains of it with a load at one of them.
++    """
++    own = abs(np.einsum("fii->fi", z))
++    for ports in rails:
++        if len(ports) > 1:
++            part = z[:, ports][:, :, ports]
++            loop = np.einsum("fii->fi", part) - 2 * part.mean(axis=2) + part.mean(axis=(1, 2))[:, None]
++            own[:, ports] = np.minimum(own[:, ports], slack * abs(loop))
++    return own
++
++
+ # Change of the reduced response that still calls for a snapshot, how many may be added, and the dense
+ # work of one comparison in frequencies times unknowns cubed. What a last snapshot changes is not the
+ # error that is left: 1.2e-5 was seen before 4.5e-3, and 1e-4 is wanted.
+@@ -315,8 +376,13 @@ def project(graph, hz, models, threads=1, check=halted):
+         primary = len(graph.ports) + len(graph.taps)
+         # Select the strongest independent return drives by shunt admittance.
+         strengths = np.array(
+-            [abs(b.total * admittance(b.spec, jw, models)).max() for b, _ in graph.bridges]
++            [b.share * abs(b.total * admittance(b.spec, jw, models)).max() for b, _ in graph.bridges]
+         )
++        # Return bridges act through the GND network, which is itself reduced to a percent.
++        root = np.sqrt([b.share for b, _ in graph.bridges])
++        weight = np.ones((rhs.shape[1],) * 2)
++        weight[:primary, primary:] = weight[primary:, :primary].T[:] = root * SETTLED / 0.01
++        weight[primary:, primary:] = np.outer(root, root) * SETTLED / 0.01
+         extra = primary + np.argsort(-strengths, kind="stable")[: (6 if size > 15000 else 10)]
+         ends = grid[0], grid[-1]
+         # A constant, then the real and the imaginary voltages of every sample side by side.
+@@ -366,13 +432,12 @@ def project(graph, hz, models, threads=1, check=halted):
+                 gain = rest.transpose(0, 2, 1) @ np.linalg.solve(
+                     nodal[:, old:, old:] - left[:, :, many:], rest
+                 )
+-                scale = np.sqrt(abs(np.einsum("fii->fi", drive[:old].T @ x[:, :, :many] + gain)))
++                whole = drive[:old].T @ x[:, :, :many] + gain
++                # A change of 1e-4 in a loop between the ports is small enough.
++                scale = np.sqrt(sizes(whole, [list(range(len(graph.ports)))], 100.0))
+                 bound = scale[:, :, None] * scale[:, None, :]
+                 change = np.divide(abs(gain), bound, out=np.zeros(bound.shape), where=bound > 0)
+-                # Return bridges act through the GND network, which is itself reduced to a percent.
+-                change[:, primary:] *= SETTLED / 0.01
+-                change[:, :primary, primary:] *= SETTLED / 0.01
+-                return change.max(axis=2)
++                return (change * weight).max(axis=2)
+ 
+             return np.concatenate(
+                 list(pool.map(solve, [watch[i : i + step] for i in range(0, len(watch), step)]))
+@@ -432,15 +497,9 @@ def project(graph, hz, models, threads=1, check=halted):
+                 k = change.max(axis=1).argmax()
+                 grid.append(watch[k])
+                 voltage = voltages(watch[k], rhs[:, change[k] >= SETTLED])
+-                fresh = np.column_stack((voltage.real, voltage.imag))
+-                norms = np.linalg.norm(fresh, axis=0)
+-                fresh = fresh[:, norms > 0] / norms[norms > 0]
+-                # Twice, because rounding of the first projection shows in the smallest additions.
+-                for _ in range(2):
+-                    if fresh.shape[1]:
+-                        fresh = span(fresh - basis @ (basis.T @ fresh), threads, check, 1.0)
++                fresh = added([basis], np.column_stack((voltage.real, voltage.imag)), threads, check)
+                 basis, old = np.column_stack((basis, fresh)), basis.shape[1]
+-                stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
++                stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check, stamps)
+     drive = basis.T @ rhs
+     stamps, pack = _pack(coeff, stamps, [i for i, x in enumerate(specs) if x[0] == "metal"])
+     law = (list(specs), pack)
+diff --git a/pi_analyzer/reference.py b/pi_analyzer/reference.py
+index 818a689..571c6b4 100644
+--- a/pi_analyzer/reference.py
++++ b/pi_analyzer/reference.py
+@@ -2,14 +2,15 @@
+ 
+ from __future__ import annotations
+ 
+-from dataclasses import dataclass
++from dataclasses import dataclass, replace
+ from threading import Lock
+ 
+ import numpy as np
+ import psutil
+-from scipy import sparse
++from scipy import linalg, sparse
+ 
+-from .reduce import admittance, factor
++from .fields import share
++from .reduce import added, admittance, factor
+ 
+ # Change of the port impedance that still calls for exact fields, and how often they may be added.
+ # Errors of up to four times the last change were seen on a board with a model for every capacitor.
+@@ -25,40 +26,92 @@ class ReturnModel:
+     stamps: np.ndarray
+     # Contact columns, voltage fields on the nodes and their stamps, for a model to be extended.
+     trial: tuple = ()
++    # The last rows of `drive` are parts of the first ones, each with a law and its share per frequency.
++    owner: np.ndarray = ()
++    laws: tuple = ()
++    lifts: np.ndarray = ()
++    # Admittances of the GND branches that weigh its voltage fields.
++    weigh: np.ndarray = ()
++    # The voltages of the model in the stored fields.
++    transform: np.ndarray = ()
++
++    def currents(self, k):
++        """What the pads and bridges drive into the GND network at a frequency."""
++        count = len(self.drive) - len(self.owner)
++        if count == len(self.drive):
++            return self.drive
++        lift = sparse.csr_matrix(
++            (self.lifts[k], (self.owner, np.arange(len(self.owner)))), shape=(count, len(self.owner))
++        )
++        return self.drive[:count] - lift @ self.drive[count:]
+ 
+ 
+ def contacts(ground, bridges):
+-    """Columns map return currents to nodes. The transpose samples the same pad voltages."""
+-    ids = [ground.negative]
+-    weights = [np.ones(len(ground.negative))]
+-    sizes = [1] * len(ground.negative)
+-    for bridge in bridges:
+-        if bridge.pins:
+-            nodes = np.array([ground.pins[k] for k in bridge.pins])
+-        else:
+-            nodes = np.empty(len(bridge.weights), np.int32)
+-            for layer, idx, xy in bridge.sites:
+-                nodes[idx] = ground.indices(layer, xy)
+-        ids.append(nodes)
+-        sizes.append(len(nodes))
+-        weights.append(bridge.weights)
+-    cols = np.repeat(np.arange(len(sizes)), sizes)
+-    return sparse.coo_matrix(
+-        (np.concatenate(weights), (np.concatenate(ids), cols)), shape=(ground.size, len(sizes))
+-    ).tocsr()
+-
+-
+-def metric(ground, coeff):
+-    """Nodal matrix. Magnitudes of the admittances make it a positive real reference problem."""
+-    edges = ground.edges
++    """Columns map return currents to nodes. The transpose samples the same pad voltages.
++
++    More columns follow for the parts of these currents that a law keeps out of the GND network, with the
++    column that each of them belongs to and its law.
++    """
++    count = len(ground.negative)
++    parts = [(np.array([node]), np.ones(1)) for node in ground.negative]
++    lifts = list(ground.images)
++    for i, bridge in enumerate(bridges, count):
++        nodes, weights = [np.array([ground.pins[k] for k in bridge.pins], int)], [bridge.weights[: len(bridge.pins)]]
++        for layer, idx, xy in bridge.sites:
++            at, share_of = ground.places(layer, xy)
++            nodes.append(at.ravel())
++            weights.append((bridge.weights[idx, None] * share_of).ravel())
++        parts.append((np.concatenate(nodes), np.concatenate(weights)))
++        lifts.extend((i, law, rows) for law, rows in bridge.lift)
++    found = {}  # many patterns lie on the same places
++
++    def places(layer, xy):
++        key = layer, xy.tobytes()
++        if key not in found:
++            found[key] = ground.places(layer, xy)
++        return found[key]
++
++    for _, _, rows in lifts:
++        nodes, weights = [], []
++        for site, w in rows:
++            at, share_of = places(*site[1:]) if site[0] == "at" else ([[ground.pins[site]]], np.ones((1, 1)))
++            nodes.append(np.ravel(at))
++            weights.append((np.broadcast_to(w, len(at))[:, None] * share_of).ravel())
++        parts.append((np.concatenate(nodes), np.concatenate(weights)))
++    cols = np.repeat(np.arange(len(parts)), [len(nodes) for nodes, _ in parts])
++    nodes, weights = (np.concatenate(column) for column in zip(*parts))
++    f = sparse.csr_matrix((weights, (nodes, cols)), shape=(ground.size, len(parts)))
++    return f, np.array([i for i, *_ in lifts], int), tuple(law for _, law, _ in lifts)
++
++
++def magnitudes(ground, row, hz):
++    """Magnitudes of the admittances, for a positive real reference problem.
++
++    What GND sheets add to each other keeps its sign. The real part and the negative imaginary part of
++    the admittance matrix of resistances and inductances are both positive.
++    """
++    joint = [edge[0][0] in ("ground", "link") for edge in ground.edges]
++    return np.where(joint, row.real - row.imag, abs(row))
++
++
++def metric(ground, coeff, paired=True):
++    """Nodal matrix, with the coupling of the GND sheets to each other unless it is left out."""
++    edges = [e for e in ground.edges if e[4] is None]
+     if not edges:
+         return sparse.csr_matrix((ground.size, ground.size))
+     a, b = [np.concatenate([e[i] for e in edges]) for i in (1, 2)]
+-    y = np.concatenate([e[3] * c for e, c in zip(edges, coeff)])
++    y = np.concatenate([e[3] * c for e, c in zip(ground.edges, coeff) if e[4] is None])
+     adj = sparse.csr_matrix((y, (a, b)), shape=(ground.size, ground.size))
+     adj = adj + adj.T
+     adj.eliminate_zeros()
+-    return (sparse.diags(np.asarray(adj.sum(axis=1)).ravel()) - adj).tocsr()
++    result = sparse.diags(np.asarray(adj.sum(axis=1)).ravel()) - adj
++    for (_, a, b, w, rider), c in zip(ground.edges, coeff):
++        if paired and rider is not None:
++            m = np.arange(len(a))
++            diff = rider + sparse.csr_matrix((np.ones(len(a)), (m, a)), shape=rider.shape)
++            diff = diff - sparse.csr_matrix((np.ones(len(a)), (m, b)), shape=rider.shape)
++            result = result + diff.T @ sparse.diags(w * c) @ diff
++    return result.tocsr()
+ 
+ 
+ def hierarchy(matrix, direct=None):
+@@ -156,10 +209,10 @@ def _trial(levels, lu, b, check, lock=None, warn=None, a=None, steps=None):
+ def _sources(load, levels, lu, negative, importance, limit, spread, check):
+     if load.shape[1] <= limit:
+         return np.eye(load.shape[1])
+-    # Rank return-current patterns by their energy in the mesh. Keep every port group.
+-    active = np.unique(negative, return_index=True)[1]
+-    active = active[negative[active] != negative[0]]
+-    h = (load.tocsc()[:, len(negative) :] @ importance).tocsc()
++    # Rank return-current patterns by their energy in the mesh. Keep every port that drives the network.
++    load = load.tocsc()
++    active = np.flatnonzero(np.diff(load[:, : len(negative)].indptr))
++    h = (load[:, len(negative) :] @ importance).tocsc()
+     # The dense trial fields of both metrics stay within a quarter of the free memory.
+     room = psutil.virtual_memory().available // (64 * load.shape[0]) - len(active)
+     width = int(max(8, min(256, h.shape[1], room)))
+@@ -186,7 +239,7 @@ def _sources(load, levels, lu, negative, importance, limit, spread, check):
+     gram = sketch.T @ respond(sketch)
+     energy, v = np.linalg.eigh((gram + gram.T) / 2)
+     # What the patterns left out do to a port is settled by the fields that `extend` adds.
+-    width = max(8, min(width, np.count_nonzero(energy > 1.0e-4 * energy.max(initial=0.0))))
++    width = max(8, min(width, np.count_nonzero(energy > float(__import__("os").environ.get("ECUT","1e-4")) * energy.max(initial=0.0))))
+     directions = importance @ (sketch @ v[:, -width:])
+     q = np.zeros((load.shape[1], len(active) + directions.shape[1]))
+     q[active, np.arange(len(active))] = 1.0
+@@ -194,9 +247,10 @@ def _sources(load, levels, lu, negative, importance, limit, spread, check):
+     return q
+ 
+ 
+-def basis(matrix, f, negative, importance, check, limit=96, pool=None, warn=None):
++def basis(ground, coeff, f, negative, importance, check, limit=96, pool=None, warn=None):
+     """Use one voltage gauge. Keep independent constant voltages for floating copper islands."""
+-    _, labels = sparse.csgraph.connected_components(matrix, directed=False)
++    _, labels = sparse.csgraph.connected_components(metric(ground, abs(coeff), False), directed=False)
++    matrix = metric(ground, coeff)
+     groups = np.unique(labels[f.nonzero()[0]])
+     keep = np.isin(labels, groups)
+     fixed = negative[0]
+@@ -255,9 +309,9 @@ def _stamps(ground, fields, known, check, pool):
+     def rows(part):
+         check()
+         index, start = part
+-        _, a, b, w = ground.edges[index]
++        _, a, b, w, rider = ground.edges[index]
+         s = slice(start, start + step)
+-        diff = np.column_stack([u[a[s]] - u[b[s]] for u in fields])
++        diff = np.column_stack([u[a[s]] - u[b[s]] + (0 if rider is None else rider[s] @ u) for u in fields])
+         return diff[:, m:].T @ (w[s, None] * diff)
+ 
+     run = pool.map if pool and ground.size > 20000 else map
+@@ -268,11 +322,13 @@ def _stamps(ground, fields, known, check, pool):
+ 
+ 
+ def _current(b, jw, models):
+-    y = b.total * admittance(b.spec, jw, models)
+-    if b.sheet:
+-        key, k = b.sheet
+-        y += k * admittance(key, jw, models)
+-    return y
++    return b.total * admittance(b.spec, jw, models)
++
++
++def shares(laws, hz):
++    """Part of every listed current that follows the planes, per frequency."""
++    values = {law: share(law, 2j * np.pi * hz) for law in set(laws)}
++    return np.column_stack([values[law] for law in laws]) if laws else np.empty((len(hz), 0), complex)
+ 
+ 
+ def tables(ground, bridges, hz, models):
+@@ -293,58 +349,122 @@ def tables(ground, bridges, hz, models):
+ 
+ def project(ground, bridges, hz, models, importance, check, pool=None):
+     shunts, coeff = tables(ground, bridges, hz, models)
+-    f = contacts(ground, bridges)
++    f, owner, laws = contacts(ground, bridges)
++    lifts = shares(laws, hz)
+     limit = max(96, min(128, len(ground.negative)))
+-    # Return currents spread by resistance at the bottom of the sweep and by inductance at its top.
+-    u = np.column_stack(
+-        [
+-            basis(
+-                metric(ground, abs(c)),
+-                f,
+-                ground.negative,
+-                importance,
+-                check,
+-                limit,
+-                pool,
+-                ground.warnings.add,
+-            )
+-            for c in (coeff[-1], coeff[0])
+-        ]
+-    )
+-    return _galerkin(ground, f, [u], np.empty((len(ground.edges), 0, 0)), shunts, coeff, check, pool)
++    count = f.shape[1] - len(owner)
++
++    def drive(k):
++        part = sparse.csr_matrix((lifts[k].real, (np.arange(len(owner)), owner)), shape=(len(owner), count))
++        return f[:, :count] - f[:, count:] @ part
++
++    ends = {k: magnitudes(ground, coeff[k], hz[k]) for k in (-1, 0)}
++    _, labels = sparse.csgraph.connected_components(metric(ground, abs(coeff[-1]), False), directed=False)
++    groups = np.unique(labels[f.nonzero()[0]])
++    other = groups[groups != labels[ground.negative[0]]]
++    u = (labels[:, None] == other).astype(float)
++    model = ReturnModel(None, shunts, coeff, None, (), owner, laws, lifts, ends[-1])
++    return _galerkin(ground, f, [u], np.empty((len(ground.edges), 0, 0)), model, check, pool)
++
++
++def opened(ground, coeff, f, check, pool=None, warn=None):
++    """The response of the GND network to currents at one frequency, and the voltages of its floating islands."""
++    _, labels = sparse.csgraph.connected_components(metric(ground, abs(coeff), False), directed=False)
++    matrix = metric(ground, coeff)
++    groups = np.unique(labels[f.nonzero()[0]])
++    keep = np.isin(labels, groups)
++    fixed = ground.negative[0]
++    keep[fixed] = False
++    other = groups[groups != labels[fixed]]
++    if len(other) > 96:
++        raise ValueError("GND 메시의 분리된 영역이 너무 많습니다. 기준 비아 및 접점 확인 필요")
++    keep[np.unique(labels, return_index=True)[1][other]] = False
++    sub = matrix[keep][:, keep].tocsr()
++    levels, lu = hierarchy(sub)
++    lock = Lock()
+ 
++    def solve(load):
++        u = np.zeros(load.shape, complex)
+ 
+-def extend(ground, model, coeff, sinks, check, pool=None):
+-    """The model with the exact voltages of the contact currents `sinks` at one frequency added.
++        def block(i):
++            check()
++            u[keep, i : i + 8] = _trial(levels, lu, load[keep, i : i + 8], check, lock, warn, sub)
+ 
+-    It is the model itself when the iteration for these voltages does not converge.
++        list((pool.map if pool else map)(block, range(0, load.shape[1], 8)))
++        return u
++
++    return solve, (labels[:, None] == other).astype(float)
++
++
++def extend(ground, model, coeff, lifts, respond, check, pool=None):
++    """The model with the exact voltages that the ports make at one frequency added.
++
++    The rails answer to these voltages. Every round adds what the exact voltages of the present currents
++    have beyond the model. That is orthogonal to the model in the admittance matrix, which makes the
++    rounds a method of conjugate gradients for all ports at once.
+     """
+     f, fields, stamps = model.trial
+-    n = sinks.shape[1]
+-    load = sparse.csr_matrix(f @ sinks)
++    count = f.shape[1] - len(model.owner)
++    part = sparse.csr_matrix((lifts, (np.arange(len(lifts)), model.owner)), shape=(len(lifts), count))
++    load = (f[:, :count] - f[:, count:] @ part).tocsr()
+     said = []
+-    v = basis(metric(ground, coeff), load, ground.negative, None, check, max(96, n), pool, said.append)
+-    if said:
+-        ground.warnings.update(said)
+-        return model
+-    # The real and the imaginary part are two fields.
+-    v = v[:, :n].view(float)
+-    return _galerkin(ground, f, [*fields, v], stamps, model.shunts, model.coefficients, check, pool)
++    solve, _ = opened(ground, coeff, f, check, pool, said.append)
++    parts = [(np.column_stack(fields), model.transform)]
++    drive = model.drive[:count] - part.T @ model.drive[count:]
++    matrix = np.einsum("i,ijk->jk", coeff, model.stamps)
++    before = None
++    for step in range(INNER):
++        z, sinks = respond(drive, matrix)
++        v = np.linalg.solve(matrix, drive.T @ sinks)
++        exact = solve(load @ sinks)
++        if said:
++            ground.warnings.update(said)
++            return model
++        missing = exact.copy()
++        at = 0
++        for block, turn in parts:
++            missing -= block @ (turn @ v[at : at + turn.shape[1]])
++            at += turn.shape[1]
++        probe = load.T @ missing
++        inner = probe.T @ sinks
++        # What the model still lacks of the impedance seen by these currents.
++        lack = abs(inner).max() / max(abs(z).max(), 1e-30)
++        if TALK:
++            print(f"      inner {step} change {0 if before is None else 100 * (abs(z - before) / np.sqrt(abs(np.diag(z))[:, None] * abs(np.diag(z)))).max():9.4f} %", flush=True)
++        if before is not None and (abs(z - before) <= 1e-4 * np.sqrt(abs(np.diag(z))[:, None] * abs(np.diag(z)))).all():
++            break
++        before = z
++        scale = 1 / np.sqrt(np.maximum(abs(np.diag(inner)), 1e-300))
++        parts.append((missing * scale, np.eye(len(scale))))
++        drive = np.hstack((drive, probe * scale))
++        matrix = linalg.block_diag(matrix, scale[:, None] * (inner + inner.T) / 2 * scale)
++    return _galerkin(ground, f, [*fields, exact.view(float)], stamps, model, check, pool)
++
++
++TALK = bool(__import__("os").environ.get("INNERTALK"))
++INNER = 20
+ 
+ 
+-def _galerkin(ground, f, fields, known, shunts, coeff, check, pool):
++def _galerkin(ground, f, fields, known, model, check, pool):
++    # A sheet that only its capacitance holds floats far above the voltages that its currents make.
++    *old, new = fields
++    fields = [*old, added(old, new, 1, check)]
+     probes = np.column_stack([f.T @ u for u in fields])
+     stamps = _stamps(ground, fields, known, check, pool)
+     # Whiten independent voltage fields before solving the frequency-dependent GND system.
+-    gram = np.einsum("i,ijk->jk", abs(coeff[-1]), stamps)
++    gram = np.einsum("i,ijk->jk", model.weigh, stamps)
+     norm = np.maximum(np.diag(gram), np.sum(probes**2, axis=0))
+     scale = 1 / np.sqrt(np.maximum(norm, 1.0e-30))
+     gram = gram + probes.T @ probes
+     eig, rot = np.linalg.eigh(scale[:, None] * gram * scale)
+     keep = eig > 1.0e-11 * max(1.0, eig[-1]) if len(eig) else np.array([], bool)
+     transform = scale[:, None] * rot[:, keep] / np.sqrt(eig[keep])
+-    return ReturnModel(
+-        probes @ transform, shunts, coeff, transform.T @ stamps @ transform, (f, fields, stamps)
++    return replace(
++        model,
++        drive=probes @ transform,
++        stamps=transform.T @ stamps @ transform,
++        trial=(f, fields, stamps),
++        transform=transform,
+     )
+ 
+ 
+diff --git a/pi_analyzer/solver.py b/pi_analyzer/solver.py
+index aceac90..0424893 100644
+--- a/pi_analyzer/solver.py
++++ b/pi_analyzer/solver.py
+@@ -21,7 +21,7 @@ from .cuda import MAX_N, Cuda, CudaError
+ from .fields import coupling
+ from .geometry import plan
+ from .mesh import spacing
+-from .reduce import coefficients, prepare
++from .reduce import coefficients, prepare, sizes
+ 
+ # Taps up to which the coupling between planes is solved as a dense system. It does not follow the device.
+ DENSE = 256
+@@ -48,6 +48,8 @@ def _share(n):
+ 
+ def _matrices(coefficients, stamps):
+     """Complex system matrices from the real stamps, without a complex copy of the stamps."""
++    if np.iscomplexobj(stamps):
++        return np.einsum("fi,ijk->fjk", coefficients, stamps)
+     flat = stamps.reshape(len(stamps), -1)
+     a = np.empty((len(coefficients), flat.shape[1]), complex)
+     a.real = coefficients.real @ flat
+@@ -166,7 +168,7 @@ def _couple(tt, tp, row, col, values, engine):
+     if nt <= DENSE:
+         shape = (len(tp), nt, nt)
+         y = np.zeros(shape, complex)
+-        y[:, row, col] = y[:, col, row] = values
++        np.add.at(y, (slice(None), row, col), values)
+         ztt = np.zeros(shape, complex)
+         ztt[:, rows, cols] = blocks
+         x = engine.solve(np.eye(nt) - y @ ztt, y @ tp)
+@@ -175,7 +177,6 @@ def _couple(tt, tp, row, col, values, engine):
+ 
+     def close(k):
+         y = sparse.csr_matrix((values[k], (row, col)), shape=(nt, nt))
+-        y = y + y.T
+         ztt = sparse.csc_matrix((blocks[k], (rows, cols)), shape=(nt, nt))
+         try:
+             x = splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
+@@ -221,8 +222,9 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
+         """Currents of the frequencies from `first` on, as many as `out` and `tp` hold."""
+         part = slice(first, first + len(out))
+         if ng:
++            drive = np.stack([ground.currents(k) for k in range(part.start, part.stop)])
+             # N is the physical current sink at the port's negative terminal.
+-            out[:, nports:, :nports] = -ground.drive[:nports].T
++            out[:, nports:, :nports] = -drive[:, :nports].transpose(0, 2, 1)
+             out[:, nports:, nports:] = -_matrices(ground.coefficients[part], ground.stamps)
+         for p, t, response, span in systems:
+             r = response[part]
+@@ -232,7 +234,7 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
+             tp[:, t[:, None], p] = r[:, n:m, :n]
+             if not ng or span.start == span.stop:
+                 continue
+-            h = ground.drive[nports + span.start : nports + span.stop]
++            h = drive[:, nports + span.start : nports + span.stop]
+             y = ground.shunts[part, span]
+             by = y[:, :, None] * h
+             mapped = r[:, :, m:] @ by
+@@ -256,8 +258,11 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
+             current = out[:, nports:, :nports]
+             v = engine.solve(-out[:, nports:, nports:], current)
+             z[block] += current.transpose(0, 2, 1) @ v
++        else:
++            v = np.empty((stop - start, 0, nports))
+         if sinks is None:
+             continue
++        drive = np.stack([ground.currents(k) for k in range(start, stop)])
+         sinks[block, :nports] = -np.eye(nports)
+         tap = x[:, :, :nports] + x[:, :, nports:] @ v
+         for p, t, response, span in systems:
+@@ -265,7 +270,7 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
+             n = len(p)
+             m = n + len(t)
+             y = ground.shunts[block, span, None]
+-            lift = y * (ground.drive[nports + span.start : nports + span.stop] @ v)
++            lift = y * (drive[:, nports + span.start : nports + span.stop] @ v)
+             rise = r[:, m:, n:m] @ tap[:, t] + r[:, m:, m:] @ lift
+             rise[:, :, p] += r[:, m:, :n]
+             sinks[block, nports + span.start : nports + span.stop] = y * rise - lift
+@@ -292,12 +297,11 @@ def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update,
+     can matter to a port. Exact voltages of the port currents at one frequency settle both there.
+     """
+     model = reference.reduce_network(network, local, hz, models, check, engine.pool)
+-    if not len(model.drive.T):
+-        return model
+     # Half of the places by ratio and half by distance, however coarse or dense the sweep is.
+     watch = np.unique(np.r_[np.geomspace(hz[0], hz[-1], 50), np.linspace(hz[0], hz[-1], 50)])
+     tones, watched = rails(watch)
+     shunts, coeff = reference.tables(network, [b for *_, items in local for b in items], watch, tones)
++    lifts = reference.shares(model.laws, watch)
+ 
+     def response(part, sinks=None):
+         return _interface(
+@@ -308,7 +312,7 @@ def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update,
+             watch[part],
+             engine,
+             lambda *_: check(),
+-            replace(model, shunts=shunts[part], coefficients=coeff[part]),
++            replace(model, shunts=shunts[part], coefficients=coeff[part], lifts=lifts[part]),
+             sinks,
+         )
+ 
+@@ -319,14 +323,22 @@ def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update,
+         # The added fields stay within a quarter of the free memory.
+         if 64 * network.size * n > psutil.virtual_memory().available:
+             break
+-        sinks = np.empty((1, len(model.drive), n), complex)
+-        response(slice(k, k + 1), sinks)
+         known = model
+-        model = reference.extend(network, known, coeff[k], sinks[0], check, engine.pool)
++
++        def respond(drive, matrix):
++            """Impedance of the ports at this frequency and the currents that they drive into the GND network."""
++            sinks = np.empty((1, len(drive), n), complex)
++            at = replace(known, drive=drive, owner=(), lifts=(), coefficients=np.ones((1, 1)), stamps=matrix[None])
++            part = slice(k, k + 1)
++            z = _interface([(ports, names, r[part], items) for ports, names, r, items in watched], pairs, modes, n,
++                watch[part], engine, lambda *_: check(), replace(at, shunts=shunts[part]), sinks)
++            return z[0], sinks[0]
++
++        model = reference.extend(network, known, coeff[k], lifts[k], respond, check, engine.pool)
+         if model is known:
+             break
+         after = response(slice(None))
+-        scale = np.sqrt(abs(np.einsum("fii->fi", after)))
++        scale = np.sqrt(sizes(after, [ports for ports, *_ in local]))
+         bound = scale[:, :, None] * scale[:, None, :]
+         moved = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
+         moved = moved.max(axis=(1, 2))
+@@ -563,11 +575,13 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
+                 break
+             update(99, f"공진 피크 보강 · 주파수 {len(hz) - requested + len(fresh):,}개 추가")
+             tones, again = rails(fresh)
+-            ref = ref_model and reference.ReturnModel(
+-                ref_model.drive,
+-                *reference.tables(network, [b for *_, items in local for b in items], fresh, tones),
+-                ref_model.stamps,
+-            )
++            ref = None
++            if ref_model:
++                shunts, coeff = reference.tables(
++                    network, [b for *_, items in local for b in items], fresh, tones
++                )
++                lifts = reference.shares(ref_model.laws, fresh)
++                ref = replace(ref_model, shunts=shunts, coefficients=coeff, lifts=lifts)
+             more = _assemble(again, pairs, modes, n, fresh, z0, engine, lambda *_: check(), ref)
+             order = np.argsort(np.r_[hz, fresh], kind="stable")
+             hz = np.r_[hz, fresh][order]

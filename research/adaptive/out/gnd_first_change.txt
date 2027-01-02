@@ -1,0 +1,21 @@
+corner     power: first change   3.498 % passes 6 | GND: first change  0.220 % passes 2 | ratio    15.9
+field03    power: first change   3.945 % passes 7 | GND: first change  0.096 % passes 1 | ratio    41.0
+field2     power: first change   2.697 % passes 7 | GND: first change  0.180 % passes 2 | ratio    15.0
+gpair      power: first change   0.827 % passes 3 | GND: first change  1.477 % passes 4 | ratio     0.6
+lowz       power: first change  12.281 % passes 8 | GND: first change  0.195 % passes 2 | ratio    62.8
+lshape     power: first change   0.726 % passes 3 | GND: first change  0.004 % passes 1 | ratio   173.7
+neck2      power: first change  14.315 % passes 8 | GND: first change  0.110 % passes 1 | ratio   130.5
+neck2free  power: first change   1.954 % passes 8 | GND: first change  0.107 % passes 1 | ratio    18.2
+neckfree   power: first change   2.240 % passes 8 | GND: first change  0.037 % passes 1 | ratio    60.5
+neckvia    power: first change  14.817 % passes 7 | GND: first change  0.047 % passes 1 | ratio   315.5
+overlap    power: first change   0.232 % passes 4 | GND: first change  0.064 % passes 1 | ratio     3.6
+row3       power: first change   3.056 % passes 6 | GND: first change  0.119 % passes 1 | ratio    25.7
+slotend    power: first change  29.838 % passes 8 | GND: first change  0.053 % passes 1 | ratio   563.4
+staple     power: first change  58.763 % passes 8 | GND: first change  0.088 % passes 1 | ratio   666.3
+straddle   power: first change  17.365 % passes 8 | GND: first change  0.580 % passes 2 | ratio    29.9
+thin       power: first change   9.248 % passes 8 | GND: first change  0.105 % passes 1 | ratio    88.5
+twolayer   power: first change   0.253 % passes 2 | GND: first change  0.025 % passes 1 | ratio    10.3
+vias200    power: first change   0.621 % passes 3 | GND: first change  0.118 % passes 1 | ratio     5.3
+ratio power/GND first change: min 0.6 P10 4.8 median 35.5 P90 389.9 max 666.3
+first GND change %: min 0.004 median 0.106 max 1.477
+first power change %: min 0.232 median 3.277 max 58.763

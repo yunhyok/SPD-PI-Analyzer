@@ -1,0 +1,135 @@
+--- a/pi_analyzer/geometry.py
++++ b/pi_analyzer/geometry.py
+@@ -4,6 +4,7 @@
+ 
+ import copy
+ import itertools
++import os
+ from collections import defaultdict
+ from dataclasses import dataclass, field
+ from math import cos, exp, hypot, log, log1p, pi, radians, sin
+@@ -27,16 +28,24 @@
+ LIFT = True  # every rail is referred to the GND potential at its own height and place
+ 
+ 
+-def lifts(layout, reference, net):
++SWITCH = os.environ.get("SWITCH", "")
++
++
++def lifts(layout, reference, net, at=None):
+     """GND layers and weights that the potential of a rail is referred to: linear in the height."""
+     own = [s.layer for s in layout.nets[reference].sheets]
+     layers = layout.layers
+     sheets = layout.nets[net].sheets
+     if not own or not sheets:
+         return []
+-    z = layers[max(sheets, key=lambda s: s.capacitance or 0.0).layer].z
++    key = at if at and "sheet" in SWITCH else max(sheets, key=lambda s: s.capacitance or 0.0).layer
++    z = layers[key].z
+     up = [k for k in own if layers[k].z < z]
+     down = [k for k in own if layers[k].z > z]
++    if "block" in SWITCH:  # a sheet of the same net hides what lies behind it
++        mine = [layers[s.layer].z for s in sheets]
++        up = [k for k in up if not any(layers[k].z < m < z for m in mine)]
++        down = [k for k in down if not any(z < m < layers[k].z for m in mine)]
+     a = max(up, key=lambda k: layers[k].z) if up else None
+     b = min(down, key=lambda k: layers[k].z) if down else None
+     if a is None or b is None:
+@@ -138,12 +147,21 @@
+                     area = region.area * first.fill * second.fill
+                     if area <= 0:
+                         continue
+-                    c = EPS * a.er * region.area * electric_fill(first, distance) * electric_fill(second, distance) / distance
++                    er = a.er
++                    if "gndc" in SWITCH:  # the dielectrics of the cavity in series
++                        row = [a, *mid, b]
++                        er = distance / sum((q.z - p.z - (p.t + q.t) / 2) / p.er for p, q in itertools.pairwise(row))
++                    c = EPS * er * region.area * electric_fill(first, distance) * electric_fill(second, distance) / distance
+                     first.returns.append((bottom, c, a.loss, quadrature(region)))
+                     for s in (first, second):
+                         s.gap += area / distance
+                         s.faced.append(region)
+                         s.mid = (inner / distance, MU * sigma * (thick / 2) ** 2) if mid and THICK else ()
++        if len(own) == 3 and "gnd3" in SWITCH:
++            for k, f in zip(own, (2.0, 1e-6, 2.0)):
++                for u, s in groups[k]:
++                    if u == reference:
++                        s.gap /= f
+         for k in own:
+             for u, s in groups[k]:
+                 if u == reference and s.gap:
+@@ -194,6 +212,7 @@
+     clearances: dict = field(default_factory=dict)
+     lift: dict = field(default_factory=dict)
+     owner: dict = field(default_factory=dict)
++    refs: dict = field(default_factory=dict)
+ 
+ 
+ def plan(layout, circuit):
+@@ -266,8 +285,9 @@
+             task.lift = {name: lifts(layout, ref, name) for name in task.nets}
+             for name in task.nets:
+                 for s in layout.nets[name].sheets:
+-                    s.images = tuple((k, w, *image(layout, ref, k)) for k, w in task.lift[name])
++                    s.images = tuple((k, w, *image(layout, ref, k)) for k, w in lifts(layout, ref, name, s.layer))
+             task.owner = labels
++            task.refs = {(name, s.layer): dict(lifts(layout, ref, name, s.layer)) for name in task.nets for s in layout.nets[name].sheets}
+     jobs = [task for task in tasks.values() if task.ports]
+     if len(jobs) != len(tasks):
+         raise ValueError("포트와 연결되지 않은 수동소자 NET이 있습니다. 활성 NET을 확인하세요.")
+@@ -464,6 +484,17 @@
+                 ell = 0.0
+             # Preserve the exact DC area and the high-frequency outer circumference.
+             skin = MU * metal.sigma * ((outer**2 - inner**2) / (2 * outer)) ** 2
++            if "jump" in SWITCH and not g.is_ground and layer in plane_layers and other in plane_layers:
++                # The images change their GND layer where the current changes its sheet. The sheets carry the field.
++                one, two = job.refs[name, layer], job.refs[name, other]
++                ell = 0.0 if "bare" in SWITCH else ell
++                key = ("metal", round(ell / r, 16), round(skin, 16))
++                g.edges[key].append((i, j, 1 / r))
++                g.bridge(key, [i, j], [1 / r, -1 / r], total=1 / r)
++                b = g.bridges[-1][0]
++                b.weights = np.empty(0)
++                b.lift = {k: [(("at", k, np.array([[x, y]])), np.array([one.get(k, 0.0) - two.get(k, 0.0)]))] for k in {*one, *two}}
++                continue
+             # A plated through via may contact several power planes between its endpoints.
+             steps = [(0.0, i), (1.0, j)]
+             for middle in sorted(plane_layers):
+--- a/pi_analyzer/ground.py
++++ b/pi_analyzer/ground.py
+@@ -110,7 +110,7 @@
+                 row = attrs(record(data, layout.terminals[pad][1]))
+                 x, y = length(row["x"]), length(row["y"])
+                 nodes.setdefault("at", {})[pad] = x, y
+-                for k, w in lifts(layout, reference, labels[pad]):
++                for k, w in lifts(layout, reference, labels[pad], row["layer"]):
+                     images[pad, k] = g.new(), w
+                     next(c for c in calls if c[1].layer == k)[3].append((x, y, images[pad, k][0]))
+     nodes["images"] = images
+--- a/pi_analyzer/mesh.py
++++ b/pi_analyzer/mesh.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ from dataclasses import replace
+ from itertools import pairwise
+ from math import log, pi, sqrt
+@@ -294,6 +295,7 @@
+ 
+ 
+ LIFT = True
++SWITCH = os.environ.get("SWITCH", "")
+ 
+ 
+ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()):
+@@ -449,6 +451,8 @@
+                         sheet=(key, magnetic),
+                     )
+         if sheet.contacts:
++            if "pairr" in SWITCH:  # the series term of the sheet holds its images too
++                r = r * (1 + sum(part for part, *_ in key[3]))
+             attach(
+                 graph,
+                 name,

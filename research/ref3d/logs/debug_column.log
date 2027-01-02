@@ -1,0 +1,4 @@
+expected 1/(jwC): [0.-374.481j 0. -18.724j]
+gap dofs 18786 Z: [7.487-374.306j 0.374 -18.212j] ratio to expected: [0.9995 0.9727]
+column dofs 94062 Z: [7.487-374.323j 0.374 -18.226j] ratio to expected: [0.9996 0.9734]
+column_nostretch dofs 17595 Z: [7.487-374.326j 0.374 -18.226j] ratio to expected: [0.9996 0.9734]

@@ -1,0 +1,8 @@
+Part 2: |Z| error in percent against the analytic series, FR4 loss; self = three ports, transfer = three pairs
+  P2 + rule, pitch 2 lambda/36         14565 unknowns lin 1-10 GHz    self median  0.043 P90  0.133 max   0.19 | transfer median  0.024 P90  0.090 max    0.24   (68 s)
+  P2 + rule, pitch 2 lambda/36         14565 unknowns lin 5-10 GHz    self median  0.078 P90  0.166 max   0.19 | transfer median  0.038 P90  0.132 max    0.24   (68 s)
+     P2 rule squares [-0.1262 -0.1256 -0.1405]; P1 rule squares [0. 0. 0.]
+
+real	1m16.248s
+user	1m0.785s
+sys	0m5.498s

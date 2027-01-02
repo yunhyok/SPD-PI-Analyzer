@@ -1,0 +1,4 @@
+single sum against double series, relative difference per frequency (max over entries):
+[1.32188601e-10 6.24281279e-08 5.49467456e-05 8.73799204e-05
+ 2.65245081e-03]
+ok

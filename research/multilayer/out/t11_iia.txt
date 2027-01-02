@@ -1,0 +1,20 @@
+mode sums against out/ref_iia.npz: entrywise |dZ| / |Z| median 1.4e-08, max 2.6e-05 (that file is the three-sheet solve of exact25d)
+iia: d1 = 0.05 mm (G1-P), d2 = 0.2 mm (P-G2, the cavity the ports cross); c1 = 0.80 (share of the cavity G1-P), rail gap 40 um, split 0.68
+percent against the exact solution: 1e+05-1e+07 | 1e+07-1e+08 | 1e+08-1e+09 | 1e+09-3e+09 (Zii med/P90, Zij med/P90)
+  v0.4.0 adaptive (measured)              0.00/    0.0   0.00/   0.0 |    0.29/    1.9   0.01/   0.1 |   32.95/   81.8   1.93/   6.2 |   28.75/   36.1   2.22/  19.5
+  modal rule (predicted, no bridge path)    0.00/    0.0   0.00/   0.0 |    0.28/    1.8   0.01/   0.0 |   32.49/   80.2   0.75/   2.9 |   29.86/   50.3   1.06/  32.0
+  contact form (measured, proto)          0.00/    0.0   0.00/   0.0 |    0.35/    2.3   0.01/   0.1 |   40.82/   99.6   0.89/   3.4 |   37.70/   57.1   1.19/  31.9
+  contact form (predicted)                0.00/    0.0   0.00/   0.0 |    0.36/    2.4   0.01/   0.0 |   41.24/  100.6   0.73/   2.8 |   38.02/   57.4   1.06/  32.0
+  contact form, mu d/2, ties resistive (measured)    0.00/    0.0   0.00/   0.0 |    0.39/    2.6   0.01/   0.0 |   45.46/  107.1   0.87/   2.5 |   41.80/   60.7   1.88/  32.7
+  contact form, mu d, via L (measured)    0.00/    0.0   0.00/   0.0 |    0.06/    0.4   0.01/   0.1 |    5.05/   20.1   1.32/   4.8 |    3.06/   39.2   0.92/  31.7
+  contact form, mu d, ties resistive (measured)    0.00/    0.0   0.00/   0.0 |    0.01/    0.1   0.00/   0.0 |    0.50/    2.4   0.25/   0.6 |    4.37/   37.5   1.60/  32.4
+  pair form (predicted)                   0.00/    0.0   0.00/   0.0 |    0.06/    0.3   0.00/   0.0 |    1.52/    4.8   0.14/   0.5 |    0.83/    1.0   0.21/   0.8
+  pair form, shares c(w) (predicted)      0.00/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0 |    0.09/    0.4   0.16/   0.7 |    0.12/    0.7   0.19/   0.8
+  share of cavity 1: geometric 0.800; from the impedances at 10 MHz 0.766+0.026j, 100 MHz 0.782+0.015j, 1 GHz 0.795+0.005j
+  L11 at 97 MHz, pH: exact 252.5 = rail 59.9 + G1-G2 cavity 192.6; contact form (predicted) 169.9; modal rule (predicted) 188.3; pair form 260.7; v0.4.0 186.1; proto contact 171.1
+  L11 at 295 MHz, pH: exact 248.2 = rail 56.6 + G1-G2 cavity 191.6; contact form (predicted) 164.4; modal rule (predicted) 183.2; pair form 252.3; v0.4.0 181.0; proto contact 165.4
+port 2 closed on 1 mohm, |Z - Z_exact| / |Z_exact| percent median/P90 per band:
+  modal rule (predicted)                 25.80/   26.9 |   25.45/   26.3 |   38.27/  405.1 |   30.74/   55.2   at 1.0 MHz: R   6.735 mohm (exact   5.378), L   389.8 pH (exact   534.2)
+  contact form (predicted)               33.40/   34.9 |   32.45/   33.6 |   47.14/  517.4 |   39.30/   61.3   at 1.0 MHz: R   7.162 mohm (exact   5.378), L   354.0 pH (exact   534.2)
+  pair form (predicted)                  28.69/   34.8 |    6.43/    7.6 |    4.40/   17.5 |    1.17/    1.4   at 1.0 MHz: R   7.177 mohm (exact   5.378), L   556.1 pH (exact   534.2)
+  pair form, shares c(w) (predicted)      0.00/    0.0 |    0.00/    0.0 |    0.14/    1.6 |    0.14/    1.2   at 1.0 MHz: R   5.378 mohm (exact   5.378), L   534.2 pH (exact   534.2)

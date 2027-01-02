@@ -1,0 +1,39 @@
+fr4 tand=0.02 d=0.1mm
+  frequencies [GHz] [ 0.1   1.    2.6   4.55  7.3  10.  ]
+  analytic |Z11|  [1.78784043 0.94076003 0.70106502 2.70838644 5.40203327 4.24411874] 
+  analytic |Z21|  [1.88527482 0.52013535 0.07080945 0.0919656  0.81702559 0.55313062]
+  h=0.40mm q=1.18 ring=40 nodes=  17989 lumped  |dZ|/|Z| self, max of 3 ports: 1.2e-04 3.0e-03 1.1e-02 3.7e-03 8.6e-03 1.5e-02 | transfer 21,31: 1.4e-07 5.4e-05 2.5e-03 9.0e-03 2.8e-02 6.4e-02
+  h=0.40mm q=1.18 ring=40 nodes=  17989 50/50   |dZ|/|Z| self, max of 3 ports: 1.2e-04 3.1e-03 1.5e-02 4.4e-03 4.1e-03 9.0e-03 | transfer 21,31: 1.4e-07 1.2e-05 5.9e-04 1.4e-03 4.4e-03 1.3e-02
+    (2 s)
+  h=0.20mm q=1.18 ring=40 nodes=  62724 lumped  |dZ|/|Z| self, max of 3 ports: 9.8e-05 2.4e-03 1.1e-02 3.3e-03 2.2e-03 5.9e-03 | transfer 21,31: 3.3e-08 1.4e-05 6.6e-04 2.3e-03 7.0e-03 1.6e-02
+  h=0.20mm q=1.18 ring=40 nodes=  62724 50/50   |dZ|/|Z| self, max of 3 ports: 9.8e-05 2.5e-03 1.2e-02 3.4e-03 2.7e-03 4.9e-03 | transfer 21,31: 3.3e-08 2.8e-06 1.6e-04 3.8e-04 1.2e-03 3.5e-03
+    (9 s)
+  h=0.20mm q=1.09 ring=72 nodes=  69563 lumped  |dZ|/|Z| self, max of 3 ports: 3.5e-05 8.7e-04 3.4e-03 1.1e-03 2.1e-03 4.2e-03 | transfer 21,31: 3.2e-08 1.3e-05 6.4e-04 2.3e-03 6.9e-03 1.6e-02
+  h=0.20mm q=1.09 ring=72 nodes=  69563 50/50   |dZ|/|Z| self, max of 3 ports: 3.5e-05 8.8e-04 4.2e-03 1.3e-03 1.1e-03 2.4e-03 | transfer 21,31: 3.2e-08 2.7e-06 1.5e-04 3.5e-04 1.2e-03 3.4e-03
+    (11 s)
+  h=0.20mm q=1.045 ring=144 nodes= 102268 lumped  |dZ|/|Z| self, max of 3 ports: 1.1e-05 2.6e-04 7.1e-04 2.8e-04 2.2e-03 3.5e-03 | transfer 21,31: 3.2e-08 1.3e-05 5.4e-04 2.2e-03 6.4e-03 1.5e-02
+  h=0.20mm q=1.045 ring=144 nodes= 102268 50/50   |dZ|/|Z| self, max of 3 ports: 1.1e-05 2.7e-04 1.3e-03 4.2e-04 5.4e-04 1.4e-03 | transfer 21,31: 3.2e-08 2.9e-06 8.8e-05 2.7e-04 1.2e-03 3.4e-03
+    (19 s)
+  h=0.10mm q=1.045 ring=144 nodes= 275951 lumped  |dZ|/|Z| self, max of 3 ports: 8.8e-06 2.2e-04 8.6e-04 2.8e-04 5.1e-04 1.1e-03 | transfer 21,31: 8.1e-09 3.3e-06 1.6e-04 5.8e-04 1.7e-03 4.0e-03
+  h=0.10mm q=1.045 ring=144 nodes= 275951 50/50   |dZ|/|Z| self, max of 3 ports: 8.8e-06 2.2e-04 1.1e-03 3.2e-04 2.9e-04 6.2e-04 | transfer 21,31: 7.9e-09 7.4e-07 3.8e-05 9.0e-05 3.0e-04 8.5e-04
+    (79 s)
+low loss tand=0.002 d=0.2mm
+  frequencies [GHz] [ 0.1   1.    2.6   4.55  7.3  10.  ]
+  analytic |Z11|  [ 3.58146186  1.84395747  1.31454675  5.34759356 10.84490552  7.19609435] 
+  analytic |Z21|  [3.77049134 1.02523557 0.16948981 0.07576302 1.48774042 1.8823173 ]
+  h=0.40mm q=1.18 ring=40 nodes=  17989 lumped  |dZ|/|Z| self, max of 3 ports: 1.2e-04 3.1e-03 3.1e-02 3.1e-03 9.8e-03 3.0e-01 | transfer 21,31: 1.3e-07 5.2e-05 2.9e-03 3.5e-02 4.0e-02 2.7e-01
+  h=0.40mm q=1.18 ring=40 nodes=  17989 50/50   |dZ|/|Z| self, max of 3 ports: 1.2e-04 3.1e-03 4.6e-02 5.3e-03 4.8e-03 3.4e-02 | transfer 21,31: 1.3e-07 1.2e-05 5.7e-04 6.0e-03 1.1e-02 2.8e-02
+    (2 s)
+  h=0.20mm q=1.18 ring=40 nodes=  62724 lumped  |dZ|/|Z| self, max of 3 ports: 9.5e-05 2.5e-03 3.3e-02 3.2e-03 9.9e-04 9.1e-02 | transfer 21,31: 3.2e-08 1.3e-05 7.7e-04 8.8e-03 1.0e-02 8.2e-02
+  h=0.20mm q=1.18 ring=40 nodes=  62724 50/50   |dZ|/|Z| self, max of 3 ports: 9.5e-05 2.5e-03 3.7e-02 3.8e-03 2.9e-03 9.8e-03 | transfer 21,31: 3.2e-08 2.8e-06 1.6e-04 1.6e-03 2.9e-03 7.2e-03
+    (9 s)
+  h=0.20mm q=1.09 ring=72 nodes=  69563 lumped  |dZ|/|Z| self, max of 3 ports: 3.4e-05 8.8e-04 9.2e-03 9.3e-04 2.3e-03 9.0e-02 | transfer 21,31: 3.1e-08 1.3e-05 7.5e-04 8.9e-03 9.9e-03 8.2e-02
+  h=0.20mm q=1.09 ring=72 nodes=  69563 50/50   |dZ|/|Z| self, max of 3 ports: 3.4e-05 8.9e-04 1.3e-02 1.5e-03 1.3e-03 8.7e-03 | transfer 21,31: 3.1e-08 2.7e-06 1.5e-04 1.5e-03 2.9e-03 7.1e-03
+    (11 s)
+  h=0.20mm q=1.045 ring=144 nodes= 102268 lumped  |dZ|/|Z| self, max of 3 ports: 1.0e-05 2.6e-04 7.0e-04 2.6e-04 2.7e-03 8.7e-02 | transfer 21,31: 3.1e-08 1.3e-05 6.6e-04 8.9e-03 9.2e-03 7.9e-02
+  h=0.20mm q=1.045 ring=144 nodes= 102268 50/50   |dZ|/|Z| self, max of 3 ports: 1.0e-05 2.7e-04 4.1e-03 5.5e-04 7.3e-04 7.8e-03 | transfer 21,31: 3.1e-08 2.9e-06 8.3e-05 1.1e-03 2.7e-03 6.7e-03
+    (21 s)
+
+real	2m42.705s
+user	2m29.135s
+sys	0m8.314s

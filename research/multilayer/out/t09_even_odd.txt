@@ -1,0 +1,60 @@
+
+== ii0: 0 ties
+part 1: even + odd cavities against the 3-sheet solution of exact25d: largest |dZ| / |Z| = 4.51e-05, largest entrywise 5.83e-05
+part 2: percent against the exact solution (t05 columns)
+                                   1e+05-1e+07 Zii med/P90  Zij  | 1e+07-1e+08 Zii med/P90  Zij  | 1e+08-1e+09 Zii med/P90  Zij  | 1e+09-3e+09 Zii med/P90  Zij 
+  v0.4.0 adaptive (measured)          0.00/    0.0   0.00/   0.0 |    0.02/    0.1   0.01/   0.1 |    2.33/   35.5   1.67/  24.6 |   18.65/   38.9  22.41/ 121.6
+  pair form (predicted)               0.00/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0
+  contact form (measured, proto): largest |Z| = 6.7e+16 ohm (G1 floats in the GND network)
+  C at 100 kHz from Z11: exact 431.59 pF, v0.4.0 431.60 pF, one cavity eps A / d = 431.42 pF
+
+== ii4: 4 ties
+part 1: even + odd cavities against the 3-sheet solution of exact25d: largest |dZ| / |Z| = 2.69e-05, largest entrywise 2.69e-05
+part 2: percent against the exact solution (t05 columns)
+                                   1e+05-1e+07 Zii med/P90  Zij  | 1e+07-1e+08 Zii med/P90  Zij  | 1e+08-1e+09 Zii med/P90  Zij  | 1e+09-3e+09 Zii med/P90  Zij 
+  v0.4.0 adaptive (measured)          0.00/    0.0   0.00/   0.0 |    0.01/    0.0   0.01/   0.1 |    1.39/    6.7   2.39/  12.1 |    5.92/   26.0   8.53/  27.3
+  modal rule (predicted)              0.00/    0.0   0.00/   0.0 |    0.01/    0.0   0.01/   0.0 |    0.86/    6.4   0.73/   4.4 |   13.75/   46.5  17.31/  65.8
+  contact form (measured, proto)      0.00/    0.0   0.00/   0.0 |    0.09/    0.5   0.01/   0.1 |   15.52/   67.3   0.87/   5.7 |   27.30/   39.7  17.40/  66.1
+  contact form (predicted)            0.00/    0.0   0.00/   0.0 |    0.10/    0.6   0.01/   0.0 |   16.00/   69.2   0.71/   4.2 |   27.88/   40.2  17.35/  65.7
+  contact form, GND sheets mu d       0.00/    0.0   0.00/   0.0 |    0.01/    0.0   0.00/   0.0 |    0.31/    5.2   0.19/   4.0 |   13.38/   46.8  18.67/  60.9
+  pair form (predicted)               0.00/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0 |    0.01/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0
+  modal rule: predicted vs v0.4.0: | |Zii| ratio - 1 | median 0.00 %, P90 7.14 %, max 123.8 %
+  contact form: predicted vs proto: | |Zii| ratio - 1 | median 0.00 %, P90 1.01 %, max 6.7 %
+  L11 at  29.0 MHz, pH: exact  157.4 = even  85.4 + odd  72.0 | v0.4.0 measured  153.6, predicted  154.4 = rail  85.0 + GND network  42.6 + pattern term  26.8 | contact form measured  128.7, predicted  127.6
+  L11 at  96.5 MHz, pH: exact  139.6 = even  71.3 + odd  68.3 | v0.4.0 measured  137.8, predicted  138.6 = rail  71.5 + GND network  41.3 + pattern term  25.8 | contact form measured  113.7, predicted  112.8
+  L11 at 295.0 MHz, pH: exact  135.4 = even  69.0 + odd  66.4 | v0.4.0 measured  133.9, predicted  134.4 = rail  69.0 + GND network  40.3 + pattern term  25.1 | contact form measured  110.1, predicted  109.3
+  local terms at port 1, squares: Gres (4 modes kept) 0.769; odd cavity with the ties, static: 1.224 (network), L seen at 295 MHz: exact 135.4 pH
+
+== ii12: 12 ties
+part 1: even + odd cavities against the 3-sheet solution of exact25d: largest |dZ| / |Z| = 2.70e-05, largest entrywise 2.70e-05
+part 2: percent against the exact solution (t05 columns)
+                                   1e+05-1e+07 Zii med/P90  Zij  | 1e+07-1e+08 Zii med/P90  Zij  | 1e+08-1e+09 Zii med/P90  Zij  | 1e+09-3e+09 Zii med/P90  Zij 
+  v0.4.0 adaptive (measured)          0.00/    0.0   0.00/   0.0 |    0.02/    0.1   0.00/   0.0 |    1.68/    8.6   0.83/   4.4 |    3.22/    8.5   1.43/  20.5
+  modal rule (predicted)              0.00/    0.0   0.00/   0.0 |    0.01/    0.1   0.00/   0.0 |    1.43/    7.8   0.42/   2.1 |    4.01/   25.6   0.37/  26.6
+  contact form (measured, proto)      0.00/    0.0   0.00/   0.0 |    0.10/    0.6   0.00/   0.0 |   17.35/   67.3   0.47/   2.3 |   25.30/   48.7   0.52/  26.5
+  contact form (predicted)            0.00/    0.0   0.00/   0.0 |    0.11/    0.6   0.00/   0.0 |   17.58/   68.2   0.38/   1.9 |   25.61/   48.8   0.32/  26.6
+  contact form, GND sheets mu d       0.00/    0.0   0.00/   0.0 |    0.01/    0.0   0.00/   0.0 |    0.08/    1.2   0.01/   0.2 |    2.65/   23.6   0.61/  27.0
+  pair form (predicted)               0.00/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0 |    0.01/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0
+  modal rule: predicted vs v0.4.0: | |Zii| ratio - 1 | median 0.00 %, P90 0.86 %, max 44.1 %
+  contact form: predicted vs proto: | |Zii| ratio - 1 | median 0.00 %, P90 0.53 %, max 3.1 %
+  L11 at  29.0 MHz, pH: exact  152.5 = even  85.4 + odd  67.1 | v0.4.0 measured  147.3, predicted  147.8 = rail  85.0 + GND network  36.0 + pattern term  26.8 | contact form measured  121.6, predicted  121.1
+  L11 at  96.5 MHz, pH: exact  134.9 = even  71.3 + odd  63.6 | v0.4.0 measured  131.6, predicted  132.2 = rail  71.5 + GND network  34.8 + pattern term  25.8 | contact form measured  106.8, predicted  106.4
+  L11 at 295.0 MHz, pH: exact  130.6 = even  69.0 + odd  61.6 | v0.4.0 measured  127.5, predicted  128.1 = rail  69.0 + GND network  33.9 + pattern term  25.1 | contact form measured  103.3, predicted  103.0
+  local terms at port 1, squares: Gres (4 modes kept) 0.769; odd cavity with the ties, static: 1.035 (network), L seen at 295 MHz: exact 130.6 pH
+
+== iinear: 14 ties
+part 1: even + odd cavities against the 3-sheet solution of exact25d: largest |dZ| / |Z| = 2.70e-05, largest entrywise 2.70e-05
+part 2: percent against the exact solution (t05 columns)
+                                   1e+05-1e+07 Zii med/P90  Zij  | 1e+07-1e+08 Zii med/P90  Zij  | 1e+08-1e+09 Zii med/P90  Zij  | 1e+09-3e+09 Zii med/P90  Zij 
+  v0.4.0 adaptive (measured)          0.00/    0.0   0.00/   0.0 |    0.01/    0.1   0.00/   0.0 |    2.81/   16.8   0.52/   3.1 |    5.53/   10.5   1.10/   7.9
+  modal rule (predicted)              0.00/    0.0   0.00/   0.0 |    0.01/    0.1   0.00/   0.0 |    3.11/   16.5   0.29/   1.7 |    3.61/    6.2   0.35/   3.2
+  contact form (measured, proto)      0.00/    0.0   0.00/   0.0 |    0.08/    0.5   0.00/   0.0 |   11.65/   61.2   0.31/   1.8 |   19.93/   31.2   0.44/   3.1
+  contact form (predicted)            0.00/    0.0   0.00/   0.0 |    0.08/    0.5   0.00/   0.0 |   11.86/   62.3   0.26/   1.5 |   20.37/   31.5   0.32/   3.3
+  contact form, GND sheets mu d       0.00/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0 |    0.02/    0.4   0.00/   0.1 |    0.83/    8.1   0.16/   3.7
+  pair form (predicted)               0.00/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0 |    0.01/    0.0   0.00/   0.0 |    0.00/    0.0   0.00/   0.0
+  modal rule: predicted vs v0.4.0: | |Zii| ratio - 1 | median 0.00 %, P90 0.56 %, max 28.6 %
+  contact form: predicted vs proto: | |Zii| ratio - 1 | median 0.00 %, P90 0.59 %, max 3.9 %
+  L11 at  29.0 MHz, pH: exact  138.5 = even  85.4 + odd  53.1 | v0.4.0 measured  142.4, predicted  142.2 = rail  85.0 + GND network  30.3 + pattern term  26.8 | contact form measured  115.9, predicted  115.4
+  L11 at  96.5 MHz, pH: exact  121.7 = even  71.3 + odd  50.4 | v0.4.0 measured  126.8, predicted  126.7 = rail  71.5 + GND network  29.4 + pattern term  25.8 | contact form measured  101.3, predicted  100.9
+  L11 at 295.0 MHz, pH: exact  117.8 = even  69.0 + odd  48.7 | v0.4.0 measured  122.9, predicted  122.8 = rail  69.0 + GND network  28.6 + pattern term  25.1 | contact form measured   98.0, predicted   97.7
+  local terms at port 1, squares: Gres (4 modes kept) 0.769; odd cavity with the ties, static: 0.872 (network), L seen at 295 MHz: exact 117.8 pH

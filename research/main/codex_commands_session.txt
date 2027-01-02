@@ -1,0 +1,447 @@
+연구 기록(docs/method-research.md) 10절의 PowerShell 블록 9개를 실행한 기록. 2027-01-01, 커밋 a4f67df.
+환경: Linux, PowerShell 7.4.6, git 2.43.0, Python 3.12.3. core.autocrlf=true로 클론한 폴더에서 실행.
+바꿔 준 것은 셋뿐: D: 드라이브 = 작업 폴더 안의 폴더(New-PSDrive), .venv\Scripts\python.exe와 git = 인자의 `\`를 `/`로, `D:\`를 그 폴더로 바꿔 넘기는 셸 스크립트.
+"PS>"는 실행한 문장 그대로. 기준 파일(PowerSI) 자리에는 v0.4.0이 낸 Touchstone을 두었으므로 accuracy의 수치는 정확도가 아님.
+<W>는 작업 폴더. 도면별 `완료` 줄, 빈 줄, 표의 구분선, 둘째부터의 differ 머리글, 차이가 0인 행, 되풀이되는 표와 줄, 오류 추적의 가운데는 `…`로 줄였음.
+================ 블록 9개의 구문 검사 ([Management.Automation.Language.Parser])
+PowerShell 7.4.6
+block01 errors 0; block02 errors 0; block03 errors 0; block04 errors 0; block05 errors 0; block06 errors 0; block07 errors 0; block08 errors 0; block09 errors 0
+================ v0.4.0 지시서 02절의 변수, 10.2 첫 블록과 둘째 블록
+PS> $env:PYTHONUTF8 = "1"
+PS> [Console]::OutputEncoding = [Text.Encoding]::UTF8
+PS> $py = ".venv\Scripts\python.exe"
+PS> $check = "tests\real_boards.py"
+PS> $boards = "D:\pi-check\boards"
+PS> $out = "D:\pi-check\out"
+PS> git fetch origin
+PS> git switch --detach origin/claude/beautiful-curie-131v8x
+HEAD is now at a4f67df Drop names of run transcripts that are not in the repository
+PS> git diff --stat v0.4.0 -- pi_analyzer tests/real_boards.py
+PS> $patches = [ordered]@{ … 문서의 아홉 줄 그대로 … }
+PS> foreach ($name in $patches.Keys) {
+  git worktree add --detach "..\spd-$name" v0.4.0
+  git -C "..\spd-$name" apply "$PWD\$($patches[$name])"
+  git -C "..\spd-$name" status --short
+}
+… 폴더마다 `Preparing worktree (detached HEAD ffd08a5)`, `HEAD is now at ffd08a5 …` 두 줄 생략
+ M pi_analyzer/mesh.py
+ M pi_analyzer/mesh.py
+ M pi_analyzer/geometry.py
+ M pi_analyzer/geometry.py
+ M pi_analyzer/adapt.py
+ M pi_analyzer/mesh.py
+ M pi_analyzer/fields.py
+ M pi_analyzer/mesh.py
+ M pi_analyzer/fields.py
+ M pi_analyzer/mesh.py
+ M pi_analyzer/fields.py
+ M pi_analyzer/mesh.py
+================ 10.2 둘째 블록을 다시 실행
+PS> foreach ($name in $patches.Keys) { … }
+Preparing worktree (detached HEAD ffd08a5)
+fatal: '../spd-g0' already exists
+error: patch failed: pi_analyzer/mesh.py:293
+error: pi_analyzer/mesh.py: patch does not apply
+ M pi_analyzer/mesh.py
+… 아홉 폴더 모두 같은 꼴. 실행 뒤 폴더의 내용은 바뀌지 않음
+================ 10.2의 번들 지시. 인터넷이 되는 클론과 되지 않는 클론을 따로 만들어 실행
+######## the bundle instruction of 10.2, on a clone with internet
+PS> git bundle create research.bundle v0.4.0..origin/claude/beautiful-curie-131v8x
+PS> git bundle list-heads research.bundle
+a4f67df017ef4ae8c5f1003e86d337bf4fd72aa0 refs/remotes/origin/claude/beautiful-curie-131v8x
+######## on the clone without internet, as written in 10.2
+PS> git fetch research.bundle claude/beautiful-curie-131v8x
+fatal: couldn't find remote ref claude/beautiful-curie-131v8x
+[exit code 128]
+######## corrected
+PS> git fetch research.bundle origin/claude/beautiful-curie-131v8x
+From research.bundle
+ * remote-tracking branch origin/claude/beautiful-curie-131v8x -> FETCH_HEAD
+PS> git switch --detach FETCH_HEAD
+HEAD is now at a4f67df Drop names of run transcripts that are not in the repository
+PS> git diff --stat v0.4.0 -- pi_analyzer tests/real_boards.py
+================ 패치와 작업 폴더의 줄 끝 조합 (bash, git apply --check, 패치 9개)
+checkout LF: mesh.py w/lf
+  patch files with LF: 9 apply, 0 do not
+  patch files with CRLF: 0 apply, 9 do not, last message: error: patch failed: pi_analyzer/mesh.py:293
+checkout CRLF: mesh.py w/crlf
+  patch files with LF: 9 apply, 0 do not
+  patch files with CRLF: 9 apply, 0 do not
+================ 10.3 기준선과 0단계. $one을 문서 그대로, 그다음 "demo"로
+PS> & $py $check solve $boards $out\adaptive --mesh adaptive --limit 180
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> $one = "도면 파일 이름"
+PS> & $py $check solve $boards $out\el-base --tree ..\spd-el --mesh adaptive --only $one
+PS> & $py $check differ $boards $out\adaptive $out\el-base
+a · 결과 없음(el-base) · 표와 전체에서 제외
+… 같은 줄 8개 더
+| 도면 | 최대 차이 | 위치 | 자체 중앙값 / P90 / 최대 | 초 | GiB | S 최대 특이값 | 새 경고 |
+PS> $one = "demo"
+PS> & $py $check solve $boards $out\el-base --tree ..\spd-el --mesh adaptive --only $one
+… demo 완료
+PS> & $py $check differ $boards $out\adaptive $out\el-base
+a · 결과 없음(el-base) · 표와 전체에서 제외
+… 같은 줄 7개 더
+| demo | 2.6e-11 | 0.01 MHz · 3-3 | 0.00% / 0.00% / 0.00% | 0 → 0 | 0.1 → 0.1 | 0.999998060 | 없음 |
+================ 10.3 1단계
+PS> & $py $check solve $boards $out\g0 --tree ..\spd-g0 --mesh adaptive --limit 180
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check solve $boards $out\g05 --tree ..\spd-g05 --mesh adaptive --limit 180
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check solve $boards $out\f --tree ..\spd-f --mesh adaptive --limit 180
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check accuracy $boards $out\adaptive $out\g05 $out\g0 $out\f | Tee-Object $out\research-1.md
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | adaptive | g05 | g0 | f | g05 개선 비율 | g0 개선 비율 | f 개선 비율 |
+| b | 0.00% / 0.00% / 0.00% | 35.09% / 63.23% / 91.08% | 65.18% / 89.17% / 97.21% | 48.15% / 76.36% / 91.91% | 0.0% | 0.0% | 0.0% |
+| demo | 0.00% / 0.00% / 0.00% | 32.82% / 76.23% / 81.96% | 42.92% / 187.64% / 241.51% | 7.94% / 17.90% / 19.19% | 0.0% | 0.0% | 0.0% |
+| 전체 | 0.00% / 0.00% / 0.00% | 18.68% / 39.08% / 253.58% | 37.47% / 72.68% / 539.86% | 0.00% / 0.00% / 91.91% | 0.0% | 0.0% | 0.0% |
+### 대역별 · 크기 오차 중앙값 / P90 · 위상차 중앙값 · 크기 절대차 중앙값
+| 대역 | adaptive | g05 | g0 | f |
+| 0 MHz 이상, 500 MHz 미만 · 8,440개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 0.00% / 2.88% · 0.00° · 0.12 mΩ | 0.00% / 5.79% · 0.00° · 0.25 mΩ | 0.00% / 0.00% · 0.00° · 0.00 mΩ |
+| 500 MHz 이상, 1000 MHz 미만 · 466개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 20.06% / 41.38% · 0.56° · 123.14 mΩ | 39.26% / 79.23% · 1.78° · 246.02 mΩ | 0.00% / 0.00% · 0.00° · 0.00 mΩ |
+| 1000 MHz 이상 · 463개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 17.52% / 36.36% · 0.90° · 228.26 mΩ | 35.33% / 67.38% · 2.48° · 464.36 mΩ | 0.00% / 0.00% · 0.00° · 0.00 mΩ |
+| 500 MHz 이상 · 929개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 18.68% / 39.08% · 0.67° · 151.25 mΩ | 37.47% / 72.68% · 1.94° · 294.20 mΩ | 0.00% / 0.00% · 0.00° · 0.00 mΩ |
+| 0 MHz 이상 · 9,369개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 0.00% / 15.94% · 0.00° · 0.26 mΩ | 0.00% / 31.34% · 0.00° · 0.53 mΩ | 0.00% / 0.00% · 0.00° · 0.00 mΩ |
+… 도면 a, b0, c, d, e, f, g의 행과 공진 피크, 전달 임피던스 표 생략
+PS> & $py $check differ $boards $out\adaptive $out\g05
+| a | 2.7e+00 | 326.1 MHz · 3-3 | 0.00% / 18.05% / 154.23% | 0 → 0 | 0.1 → 0.1 | 0.999994066 | 없음 |
+| b | 1.1e+01 | 541.9 MHz · 3-3 | 0.00% / 36.28% / 1,021.11% | 0 → 0 | 0.1 → 0.1 | 0.999998220 | 없음 |
+| b0 | 3.2e+00 | 582.7 MHz · 1-1 | 0.00% / 12.85% / 250.56% | 0 → 0 | 0.1 → 0.1 | 0.999998220 | 없음 |
+| c | 1.7e+00 | 303.3 MHz · 1-1 | 0.00% / 9.98% / 140.27% | 0 → 0 | 0.1 → 0.1 | 0.999997033 | 없음 |
+| d | 6.2e+00 | 435.9 MHz · 4-4 | 0.00% / 30.08% / 534.91% | 1 → 1 | 0.2 → 0.2 | 0.999998022 | 공진 피크 5개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장 |
+| demo | 1.2e+00 | 1,000 MHz · 2-2 | 1.36% / 11.66% / 57.51% | 0 → 0 | 0.1 → 0.1 | 0.999998125 | 없음 |
+| e | 4.0e+00 | 377.1 MHz · 2-2 | 0.00% / 17.30% / 326.83% | 0 → 0 | 0.1 → 0.1 | 0.999997733 | 없음 |
+| f | 3.2e+00 | 326.1 MHz · 3-3 | 0.00% / 19.52% / 197.02% | 0 → 0 | 0.1 → 0.1 | 0.999995683 | 없음 |
+| g | 1.8e+00 | 350.7 MHz · 3-3 | 0.00% / 9.68% / 128.53% | 0 → 0 | 0.1 → 0.1 | 0.999995549 | 없음 |
+PS> & $py $check differ $boards $out\adaptive $out\g0
+| a | 5.8e+00 | 377.1 MHz · 3-3 | 0.00% / 40.97% / 557.79% | 0 → 0 | 0.1 → 0.1 | 0.999994066 | 없음 |
+| b | 3.6e+01 | 724.4 MHz · 3-3 | 0.00% / 62.25% / 3,481.56% | 0 → 0 | 0.1 → 0.1 | 0.999998220 | 없음 |
+| b0 | 1.1e+01 | 724.4 MHz · 3-3 | 0.00% / 24.20% / 1,015.62% | 0 → 0 | 0.1 → 0.1 | 0.999998220 | 없음 |
+| c | 4.8e+00 | 350.7 MHz · 3-3 | 0.00% / 20.23% / 355.72% | 0 → 0 | 0.1 → 0.1 | 0.999997033 | 없음 |
+| d | 1.5e+01 | 468.7 MHz · 5-5 | 0.00% / 66.55% / 1,357.80% | 1 → 1 | 0.2 → 0.2 | 1.000000000 | 공진 피크 5개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장 |
+| demo | 1.1e+00 | 1,000 MHz · 1-1 | 3.72% / 23.50% / 75.20% | 0 → 0 | 0.1 → 0.1 | 0.999998190 | 공진 피크 2개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장 |
+| e | 9.4e+00 | 504 MHz · 3-3 | 0.00% / 34.21% / 918.20% | 0 → 0 | 0.1 → 0.1 | 0.999997733 | 없음 |
+| f | 6.9e+00 | 377.1 MHz · 4-4 | 0.00% / 45.81% / 665.59% | 0 → 0 | 0.1 → 0.1 | 0.999995683 | 없음 |
+| g | 4.2e+00 | 377.1 MHz · 5-5 | 0.00% / 20.05% / 355.47% | 0 → 0 | 0.1 → 0.1 | 0.999995549 | 없음 |
+PS> & $py $check differ $boards $out\adaptive $out\f
+… 차이 0.0e+00인 행 · a
+| b | 1.3e+01 | 582.7 MHz · 3-3 | 0.00% / 51.67% / 1,135.42% | 0 → 0 | 0.1 → 0.1 | 0.999998220 | 없음 |
+… 차이 0.0e+00인 행 · b0, c, d
+| demo | 1.7e-01 | 562.3 MHz · 1-1 | 0.31% / 2.76% / 16.10% | 0 → 0 | 0.1 → 0.1 | 0.999998060 | 없음 |
+… 차이 0.0e+00인 행 · e, f, g
+================ 10.3 2단계
+PS> & $py $check solve $boards $out\l8 --tree ..\spd-l8 --mesh adaptive --limit 360
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check solve $boards $out\m --tree ..\spd-m --mesh adaptive --limit 180
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check solve $boards $out\d --tree ..\spd-d --mesh adaptive --limit 180
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check accuracy $boards $out\adaptive $out\l8 $out\m $out\d | Tee-Object $out\research-2.md
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | adaptive | l8 | m | d | l8 개선 비율 | m 개선 비율 | d 개선 비율 |
+| demo | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% | 62.69% / 110.88% / 156.10% | 0.0% | 0.0% | 0.0% |
+| 전체 | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 156.10% | 0.0% | 0.0% | 0.0% |
+… 대역별, 공진 피크, 전달 임피던스 표 생략
+PS> & $py $check differ $boards $out\adaptive $out\l8
+… 차이 0.0e+00인 행 · a, b, b0, c, d, demo, e, f, g
+PS> & $py $check differ $boards $out\adaptive $out\m
+… 차이 0.0e+00인 행 · a, b, b0, c, d, demo, e, f, g
+PS> & $py $check differ $boards $out\adaptive $out\d
+… 차이 0.0e+00인 행 · a, b, b0, c, d
+| demo | 7.5e+00 | 1,000 MHz · 3-3 | 0.08% / 4.23% / 746.25% | 0 → 0 | 0.1 → 0.1 | 0.999998060 | 없음 |
+… 차이 0.0e+00인 행 · e, f, g
+PS> Select-String -Path $out\adaptive\*.log, $out\l8\*.log -Pattern "한도 도달"
+================ 10.3 2단계의 fine 비교
+PS> & $py $check solve $boards $out\fine --mesh fine --limit 360
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check differ $boards $out\adaptive $out\fine
+| demo | 1.3e-03 | 1,000 MHz · 3-3 | 0.00% / 0.02% / 0.12% | 0 → 1 | 0.1 → 0.1 | 0.999998060 | 없음 |
+| e | 2.0e-01 | 1,860 MHz · 1-4 | 0.00% / 0.10% / 5.98% | 0 → 2 | 0.1 → 0.1 | 0.999997733 | 없음 |
+PS> & $py $check differ $boards $out\l8 $out\fine
+… 표가 위의 `$out\adaptive $out\fine`와 같음
+PS> & $py $check solve D:\pi-check\limit $out\limit-fine --mesh fine --points 61
+… corner, neckvia, field03 완료
+PS> & $py $check differ D:\pi-check\limit $out\limit-adaptive $out\limit-fine
+| corner | 4.4e-02 | 968.2 MHz · 1-1 | 0.00% / 0.65% / 4.24% | 0 → 0 | 0.1 → 0.1 | 0.999998868 | 없음 |
+| field03 | 1.2e-01 | 468.7 MHz · 7-7 | 0.01% / 1.40% / 6.55% | 1 → 2 | 0.1 → 0.1 | 0.999999534 | 적응형 메시 · 목표 변화 0.5%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요 |
+| neckvia | 1.7e-01 | 968.2 MHz · 2-2 | 0.01% / 1.06% / 13.39% | 0 → 1 | 0.1 → 0.1 | 0.999998955 | 없음 |
+PS> & $py $check differ D:\pi-check\limit $out\limit-l8 $out\limit-fine
+| corner | 4.4e-02 | 968.2 MHz · 1-1 | 0.00% / 0.65% / 4.24% | 0 → 0 | 0.1 → 0.1 | 0.999998868 | 없음 |
+| field03 | 2.0e-02 | 1,204 MHz · 2-4 | 0.00% / 0.12% / 0.57% | 1 → 2 | 0.1 → 0.1 | 0.999999534 | 적응형 메시 · 목표 변화 0.5%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요 |
+| neckvia | 1.7e-01 | 968.2 MHz · 2-2 | 0.01% / 1.06% / 13.39% | 0 → 1 | 0.1 → 0.1 | 0.999998955 | 없음 |
+================ `한도 도달` 검색의 대조 실험. 한도 4회에 걸리는 합성 도면(field03)이 든 폴더. corner, neckvia의 세분화 줄은 생략
+PS> & $py $check solve D:\pi-check\limit $out\limit-adaptive --mesh adaptive --points 61
+… corner, neckvia, field03 완료
+PS> & $py $check solve D:\pi-check\limit $out\limit-l8 --tree ..\spd-l8 --mesh adaptive --points 61
+… corner, neckvia, field03 완료
+PS> & $py $check differ D:\pi-check\limit $out\limit-adaptive $out\limit-l8
+… 차이 0.0e+00인 행 · corner
+| field03 | 1.1e-01 | 468.7 MHz · 7-7 | 0.01% / 1.29% / 6.02% | 1 → 1 | 0.1 → 0.1 | 0.999999534 | 없음 |
+… 차이 0.0e+00인 행 · neckvia
+PS> Select-String -Path $out\limit-adaptive\*.log, $out\limit-l8\*.log -Pattern "한도 도달"
+<W>/D/pi-check/out/limit-adaptive/field03.log:33:적응형 메시 · 목표 변화 2%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+PS> Select-String -Path $out\limit-adaptive\*.log, $out\limit-l8\*.log -Pattern "전원면 세분화"
+<W>/D/pi-check/out/limit-adaptive/field03.log:25:적응형 메시 · 목표 변화 2% · 전원면 세분화 4회 · 시작 삼각형 732개 · 마지막 변화 5.14% · GND 세분화 1회 · 시작 삼각형 606개 · 마지막 변화 0.17%
+<W>/D/pi-check/out/limit-l8/field03.log:28:적응형 메시 · 목표 변화 2% · 전원면 세분화 7회 · 시작 삼각형 732개 · 마지막 변화 1.07% · GND 세분화 1회 · 시작 삼각형 606개 · 마지막 변화 0.17%
+PS> Select-String -Path $out\limit-adaptive\*.log, $out\limit-l8\*.log -Pattern "메시 간격 확대"
+PS> Select-String -Path $out\no-such-folder\*.log, $out\limit-adaptive\*.log -Pattern "한도 도달"
+Select-String: Cannot find path 'D:/pi-check/out/no-such-folder' because it does not exist.
+================ 10.3 3단계. GPU 없음
+PS> & $py $check solve $boards $out\pat04 --tree ..\spd-pat04 --mesh adaptive --limit 180
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check solve $boards $out\mass055 --tree ..\spd-mass055 --mesh adaptive --limit 180
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check accuracy $boards $out\adaptive $out\pat04 $out\mass055 | Tee-Object $out\research-3.md
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | adaptive | pat04 | mass055 | pat04 개선 비율 | mass055 개선 비율 |
+| demo | 0.00% / 0.00% / 0.00% | 0.01% / 0.03% / 0.03% | 0.01% / 0.03% / 0.03% | 0.0% | 0.0% |
+| e | 0.00% / 0.00% / 0.00% | 0.34% / 2.30% / 7.17% | 0.35% / 2.36% / 7.81% | 0.0% | 0.0% |
+| 전체 | 0.00% / 0.00% / 0.00% | 0.06% / 0.99% / 7.17% | 0.06% / 0.99% / 7.81% | 0.0% | 0.0% |
+… 대역별, 공진 피크, 전달 임피던스 표 생략
+PS> & $py $check differ $boards $out\adaptive $out\pat04
+| demo | 3.3e-04 | 1,000 MHz · 1-1 | 0.00% / 0.00% / 0.03% | 0 → 0 | 0.1 → 0.1 | 0.999998060 | 없음 |
+| e | 1.1e-01 | 1,860 MHz · 1-6 | 0.00% / 0.04% / 6.69% | 0 → 1 | 0.1 → 0.2 | 0.999997733 | 없음 |
+PS> & $py $check differ $boards $out\adaptive $out\mass055
+| demo | 3.3e-04 | 1,000 MHz · 1-1 | 0.00% / 0.00% / 0.03% | 0 → 0 | 0.1 → 0.1 | 0.999998060 | 없음 |
+| e | 1.2e-01 | 1,860 MHz · 5-5 | 0.00% / 0.04% / 7.25% | 0 → 1 | 0.1 → 0.2 | 0.999997733 | 없음 |
+PS> & $py $check solve $boards $out\pat04-cpu --tree ..\spd-pat04 --mesh adaptive --only $one --backend cpu
+… demo 완료
+PS> & $py $check solve $boards $out\pat04-cuda --tree ..\spd-pat04 --mesh adaptive --only $one --backend cuda
+demo · 0초 · 0.1 GiB · 실패 1 · <W>/D/pi-check/out/pat04-cuda/demo.log 확인
+[exit code 1]
+PS> & $py $check differ $boards $out\pat04-cpu $out\pat04-cuda
+a · 결과 없음(pat04-cpu, pat04-cuda) · 표와 전체에서 제외
+… 같은 줄 4개 더
+demo · 결과 없음(pat04-cuda) · 표와 전체에서 제외
+e · 결과 없음(pat04-cpu, pat04-cuda) · 표와 전체에서 제외
+… 같은 줄 2개 더
+PS> Select-String -Path $out\adaptive\*.log -Pattern "메시 간격 확대"
+================ `메시 간격 확대` 검색의 대조 실험. 도면 a를 12 GHz까지 해석
+PS> & $py $check solve D:\pi-check\wide $out\wide-adaptive --mesh adaptive
+… a 완료
+PS> & $py $check solve D:\pi-check\wide $out\wide-pat04 --tree ..\spd-pat04 --mesh adaptive
+… a 완료
+PS> & $py $check differ D:\pi-check\wide $out\wide-adaptive $out\wide-pat04
+| a | 1.3e-02 | 1.2e+04 MHz · 1-1 | 0.01% / 0.15% / 1.26% | 40 → 25 | 1.1 → 1.1 | 0.999884914 | 없음 |
+PS> Select-String -Path $out\wide-adaptive\*.log -Pattern "메시 간격 확대"
+<W>/D/pi-check/out/wide-adaptive/a.log:28:평면 크기에 비해 최고 주파수가 높아 메시 간격 확대 · 고주파 공진 오차 가능
+================ 10.4 두 블록. 포트 이름이 있는 기준 파일
+PS> $syn = "D:\pi-check\syn"
+PS> New-Item -ItemType Directory -Force $syn | Out-Null
+PS> Copy-Item research\ref25d\boards\a.spd, research\ref25d\boards\b.spd, research\ref25d\boards\d.spd, research\main\boards\b0.spd $syn
+PS> & $py $check solve $syn $out\syn-adaptive --mesh adaptive
+… a, b, b0, d 완료
+PS> & $py $check solve $syn $out\syn-g0 --tree ..\spd-g0 --mesh adaptive
+… a, b, b0, d 완료
+PS> & $py $check solve $syn $out\syn-f --tree ..\spd-f --mesh adaptive
+… a, b, b0, d 완료
+PS> & $py $check accuracy $syn $out\syn-adaptive $out\syn-g0 $out\syn-f | Tee-Object $out\research-syn.md
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | syn-adaptive | syn-g0 | syn-f | syn-g0 개선 비율 | syn-f 개선 비율 |
+| a | 0.00% / 0.00% / 0.00% | 30.42% / 43.00% / 54.10% | 0.00% / 0.00% / 0.00% | 0.0% | 0.0% |
+| b | 0.00% / 0.00% / 0.00% | 77.40% / 93.60% / 97.22% | 60.56% / 87.05% / 93.79% | 0.0% | 0.0% |
+| b0 | 0.00% / 0.00% / 0.00% | 61.99% / 269.12% / 615.14% | 0.00% / 0.00% / 0.00% | 0.0% | 0.0% |
+| d | 0.00% / 0.00% / 0.00% | 58.47% / 79.28% / 106.56% | 0.00% / 0.00% / 0.00% | 0.0% | 0.0% |
+| 전체 | 0.00% / 0.00% / 0.00% | 57.88% / 85.12% / 615.14% | 0.00% / 48.46% / 93.79% | 0.0% | 0.0% |
+… 대역별, 공진 피크, 전달 임피던스 표 생략
+PS> & $py research\main\first_minimum.py $syn "PowerSI" | Tee-Object $out\research-syn-minimum.md
+| 도면 | 포트 | 최소가 되는 주파수 (MHz) | 최솟값 (mΩ) | 100 MHz 포트 인덕턴스 (pH) |  <- PowerSI
+| b | P1 | 425.1 | 34.86 | 337.4 |
+| b0 | P1 | 534.4 | 34.10 | 214.6 |
+… 나머지 11행 생략. 주파수 격자가 아래 표와 달라 최소점이 1% 안에서 다름
+b ÷ b0, P1의 최소점 주파수 비: 0.796
+d ÷ a, P1의 최소점 주파수 비: 1.220
+PS> & $py research\main\first_minimum.py . "v0.4.0" | Tee-Object -Append $out\research-syn-minimum.md
+| 도면 | 포트 | 최소가 되는 주파수 (MHz) | 최솟값 (mΩ) | 100 MHz 포트 인덕턴스 (pH) |  <- v0.4.0
+| a | P1 | 268.4 | 25.05 | 250.3 |
+| a | P2 | 290.7 | 22.83 | 217.0 |
+| a | P3 | 302.6 | 21.12 | 199.9 |
+| b | P1 | 425.1 | 34.86 | 337.4 |
+| b | P2 | 416.7 | 35.87 | 349.3 |
+| b | P3 | 446.9 | 31.55 | 307.5 |
+| b0 | P1 | 535.1 | 34.00 | 214.5 |
+| b0 | P2 | 519.3 | 35.78 | 225.8 |
+| b0 | P3 | 591.4 | 29.72 | 179.6 |
+| d | P1 | 327.8 | 19.52 | 166.8 |
+| d | P2 | 355.1 | 17.47 | 144.7 |
+| d | P3 | 369.6 | 16.48 | 133.3 |
+| d | P4 | 373.3 | 16.03 | 132.0 |
+b ÷ b0, P1의 최소점 주파수 비: 0.795
+d ÷ a, P1의 최소점 주파수 비: 1.221
+================ 10.4 둘째 블록의 뒤쪽. 포트 이름이 없는 기준 파일
+PS> & $py $check accuracy $syn $out\syn-adaptive $out\syn-g0 $out\syn-f | Tee-Object $out\research-syn.md
+a · 포트 이름 대조 필요 · 1번 P1 / 기준 None
+b · 포트 이름 대조 필요 · 1번 P1 / 기준 None
+b0 · 포트 이름 대조 필요 · 1번 P1 / 기준 None
+d · 포트 이름 대조 필요 · 1번 P1 / 기준 None
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+… 대역별, 공진 피크, 전달 임피던스 표 생략
+PS> & $py research\main\first_minimum.py $syn "PowerSI" | Tee-Object $out\research-syn-minimum.md
+a.s3p: no port names P1.. in the file, its first 3 ports are used in file order
+b.s3p: no port names P1.. in the file, its first 3 ports are used in file order
+b0.s3p: no port names P1.. in the file, its first 3 ports are used in file order
+d.s16p: no port names P1.. in the file, its first 4 ports are used in file order
+… 표는 위와 같음
+b ÷ b0, P1의 최소점 주파수 비: 0.796
+d ÷ a, P1의 최소점 주파수 비: 1.220
+================ first_minimum.py check
+PS> & $py research\main\first_minimum.py check .
+check passed: 13 rows read back from Touchstone as computed
+================ 도면 하나의 대역별 표. 그 도면만 든 폴더
+PS> $each = "D:\pi-check\each"
+PS> New-Item -ItemType Directory -Force $each | Out-Null
+PS> Copy-Item "$boards\b.*" $each
+PS> Get-ChildItem $each | ForEach-Object Name
+b.s3p
+b.spd
+PS> & $py $check accuracy $each $out\adaptive $out\g05 $out\g0 $out\f
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | adaptive | g05 | g0 | f | g05 개선 비율 | g0 개선 비율 | f 개선 비율 |
+| b | 0.00% / 0.00% / 0.00% | 35.09% / 63.23% / 91.08% | 65.18% / 89.17% / 97.21% | 48.15% / 76.36% / 91.91% | 0.0% | 0.0% | 0.0% |
+| 전체 | 0.00% / 0.00% / 0.00% | 35.09% / 63.23% / 91.08% | 65.18% / 89.17% / 97.21% | 48.15% / 76.36% / 91.91% | 0.0% | 0.0% | 0.0% |
+### 대역별 · 크기 오차 중앙값 / P90 · 위상차 중앙값 · 크기 절대차 중앙값
+| 대역 | adaptive | g05 | g0 | f |
+| 0 MHz 이상, 500 MHz 미만 · 543개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 0.00% / 2.68% · 0.00° · 0.37 mΩ | 0.00% / 5.36% · 0.00° · 0.75 mΩ | 0.00% / 3.69% · 0.00° · 0.52 mΩ |
+| 500 MHz 이상, 1000 MHz 미만 · 30개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 45.35% / 75.83% · 1.51° · 386.66 mΩ | 76.86% / 92.55% · 15.45° · 752.81 mΩ | 59.81% / 86.90% · 3.72° · 536.42 mΩ |
+| 1000 MHz 이상 · 30개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 29.31% / 36.56% · 0.39° · 749.94 mΩ | 58.61% / 69.71% · 1.34° · 1438.73 mΩ | 40.78% / 50.88% · 0.88° · 1044.12 mΩ |
+| 500 MHz 이상 · 60개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 35.09% / 63.23% · 0.66° · 522.37 mΩ | 65.18% / 89.17% · 3.00° · 1044.53 mΩ | 48.15% / 76.36% · 1.54° · 726.46 mΩ |
+| 0 MHz 이상 · 603개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ | 0.00% / 29.99% · 0.00° · 0.78 mΩ | 0.00% / 55.49% · 0.00° · 1.55 mΩ | 0.00% / 41.10% · 0.00° · 1.07 mΩ |
+… 공진 피크, 전달 임피던스 표 생략
+PS> & $py $check accuracy $boards $out\adaptive $out\g05 --only b | Select-Object -First 9
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | adaptive | g05 | g05 개선 비율 |
+| a | 0.00% / 0.00% / 0.00% | 15.36% / 22.48% / 35.59% | 0.0% |
+| b | 0.00% / 0.00% / 0.00% | 35.09% / 63.23% / 91.08% | 0.0% |
+… `--only`를 줘도 아홉 도면이 모두 나옴
+================ 한 폴더에 결과가 없는 도면이 있을 때
+PS> New-Item -ItemType Directory -Force $out\g0-partial | Out-Null
+PS> Copy-Item $out\g0\* $out\g0-partial
+PS> Remove-Item $out\g0-partial\b.npz
+PS> & $py $check accuracy $boards $out\adaptive $out\g0-partial $out\f | Select-Object -First 16
+b · 결과 없음(g0-partial) · 표와 전체에서 제외
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | adaptive | g0-partial | f | g0-partial 개선 비율 | f 개선 비율 |
+| demo | 0.00% / 0.00% / 0.00% | 42.92% / 187.64% / 241.51% | 7.94% / 17.90% / 19.19% | 0.0% | 0.0% |
+| 전체 | 0.00% / 0.00% / 0.00% | 35.28% / 70.39% / 539.86% | 0.00% / 0.00% / 19.19% | 0.0% | 0.0% |
+PS> & $py $check accuracy $boards $out\adaptive $out\f | Select-Object -First 16
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | adaptive | f | f 개선 비율 |
+| b | 0.00% / 0.00% / 0.00% | 48.15% / 76.36% / 91.91% | 0.0% |
+| demo | 0.00% / 0.00% / 0.00% | 7.94% / 17.90% / 19.19% | 0.0% |
+| 전체 | 0.00% / 0.00% / 0.00% | 0.00% / 0.00% / 91.91% | 0.0% |
+================ 제한 시간을 넘긴 도면과 다시 실행
+PS> & $py $check solve $boards $out\slow --tree ..\spd-g0 --mesh adaptive --only d demo --limit 0.015
+d · 1초 · 0.1 GiB · 실패 -9 · <W>/D/pi-check/out/slow/d.log 확인
+demo · 1초 · 0.1 GiB · 완료
+[exit code 1]
+PS> Get-Content -Encoding utf8 -Tail 1 $out\slow\d.log
+0.015분 초과 · 중단
+PS> Get-ChildItem $out\slow | ForEach-Object Name
+d.log
+d.memory
+demo.log
+demo.memory
+demo.npz
+PS> & $py $check solve $boards $out\slow --tree ..\spd-g0 --mesh adaptive --only d demo --limit 180
+d · 2초 · 0.2 GiB · 완료
+demo · 결과가 이미 있어 건너뜀
+================ 변수를 넣지 않은 새 창
+PS> & $py $check solve $boards $out\f --tree ..\spd-f --mesh adaptive --limit 180
+InvalidOperation: The expression after '&' in a pipeline element produced an object that was not valid. It must result in a command name, a script block, or a CommandInfo object.
+PS> & $py $check solve $boards $out\el-base --tree ..\spd-el --mesh adaptive --only $one
+real_boards.py: error: argument --only: expected at least one argument
+[exit code 2]
+================ spd-el 전체 도면 (10.7 첫 행)
+PS> & $py $check solve $boards $out\el --tree ..\spd-el --mesh adaptive
+… a, c, b, b0, f, e, g, d, demo 완료
+PS> & $py $check differ $boards $out\adaptive $out\el
+| a | 1.5e-09 | 0.001 MHz · 2-3 | 0.00% / 0.00% / 0.00% | 0 → 1 | 0.1 → 0.1 | 0.999994066 | 없음 |
+| b | 2.3e-09 | 0.001 MHz · 3-3 | 0.00% / 0.00% / 0.00% | 0 → 0 | 0.1 → 0.1 | 0.999998220 | 없음 |
+| b0 | 2.3e-09 | 0.001 MHz · 3-3 | 0.00% / 0.00% / 0.00% | 0 → 0 | 0.1 → 0.1 | 0.999998220 | 없음 |
+| c | 2.8e-09 | 0.001921 MHz · 1-1 | 0.00% / 0.00% / 0.00% | 0 → 0 | 0.1 → 0.1 | 0.999997033 | 없음 |
+| d | 3.1e-08 | 0.001545 MHz · 3-3 | 0.00% / 0.00% / 0.00% | 1 → 2 | 0.2 → 0.2 | 0.999998022 | 없음 |
+| demo | 2.6e-11 | 0.01 MHz · 3-3 | 0.00% / 0.00% / 0.00% | 0 → 0 | 0.1 → 0.1 | 0.999998060 | 없음 |
+| e | 1.9e-08 | 0.001075 MHz · 3-3 | 0.00% / 0.00% / 0.00% | 0 → 2 | 0.1 → 0.1 | 0.999997733 | 없음 |
+| f | 3.0e-10 | 0.001787 MHz · 1-1 | 0.00% / 0.00% / 0.00% | 0 → 1 | 0.1 → 0.1 | 0.999995683 | 없음 |
+| g | 5.0e-10 | 0.001075 MHz · 2-4 | 0.00% / 0.00% / 0.00% | 0 → 2 | 0.1 → 0.1 | 0.999995549 | 없음 |
+================ first_minimum.py가 멈추는 경우. 급수의 포트 반경을 130, 400 µm로 바꾼 Touchstone
+PS> & $py research\main\first_minimum.py D:\pi-check\series130 "series, port radius 130 um"
+Traceback (most recent call last):
+  … first_minimum.py:101  assert 0 < i < len(size) - 1, f"{board} P{port + 1}: the minimum lies on the edge of 10-800 MHz"
+AssertionError: b P3: the minimum lies on the edge of 10-800 MHz
+[exit code 1]
+PS> & $py research\main\first_minimum.py D:\pi-check\series400 "series, port radius 400 um"
+Traceback (most recent call last):
+  … first_minimum.py:101  assert 0 < i < len(size) - 1, f"{board} P{port + 1}: the minimum lies on the edge of 10-800 MHz"
+AssertionError: b P3: the minimum lies on the edge of 10-800 MHz
+[exit code 1]
+================ 같은 파일을 고친 first_minimum.py로. t-fm = 제안한 수정을 넣은 폴더
+PS> & $py ..\t-fm\research\main\first_minimum.py D:\pi-check\series130 "series, port radius 130 um"
+| 도면 | 포트 | 최소가 되는 주파수 (MHz) | 최솟값 (mΩ) | 100 MHz 포트 인덕턴스 (pH) |  <- series, port radius 130 um
+| b | P1 | 685.3 | 25.64 | 128.3 |
+| b | P3 | 811.5 | 19.93 | 95.4 |
+b ÷ b0, P1의 최소점 주파수 비: 1.000
+PS> & $py ..\t-fm\research\main\first_minimum.py D:\pi-check\series400 "series, port radius 400 um"
+| 도면 | 포트 | 최소가 되는 주파수 (MHz) | 최솟값 (mΩ) | 100 MHz 포트 인덕턴스 (pH) |  <- series, port radius 400 um
+| b | P1 | 756.9 | 23.91 | 104.4 |
+| b | P3 | 942.1 | 16.85 | 71.5 |
+b ÷ b0, P1의 최소점 주파수 비: 1.000
+PS> & $py ..\t-fm\research\main\first_minimum.py D:\pi-check\cut500 "series cut at 500 MHz"
+| 도면 | 포트 | 최소가 되는 주파수 (MHz) | 최솟값 (mΩ) | 100 MHz 포트 인덕턴스 (pH) |  <- series cut at 500 MHz
+| b | P1 | nan | 287.06 | 153.5 |
+| b | P3 | nan | 393.56 | 120.6 |
+b ÷ b0, P1의 최소점 주파수 비: nan
+d ÷ a, P1의 최소점 주파수 비: 1.000
+================ 기준 파일이 999 MHz에서 끝날 때
+PS> & $py $check accuracy D:\pi-check\below $out\below
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | below |
+| a | 0.00% / 0.00% / 0.00% |
+| b | 0.00% / 0.00% / 0.00% |
+| 전체 | 0.00% / 0.00% / 0.00% |
+### 대역별 · 크기 오차 중앙값 / P90 · 위상차 중앙값 · 크기 절대차 중앙값
+| 대역 | below |
+| 0 MHz 이상, 500 MHz 미만 · 2,364개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ |
+| 500 MHz 이상, 1000 MHz 미만 · 420개 | 0.00% / 0.00% · 0.00° · 0.00 mΩ |
+Traceback (most recent call last):
+  … real_boards.py:270  p50, p90 = np.percentile(size[part], (50, 90))
+IndexError: index -1 is out of bounds for axis 0 with size 0
+[exit code 1]
+================ d를 P1~P4만으로 만들었을 때. d.s4p는 해석 급수, a.s3p는 v0.4.0의 것이라 비의 값에는 뜻이 없음
+PS> & $py $check accuracy D:\pi-check\hand $out\hand
+Traceback (most recent call last):
+  … real_boards.py:224  raise ValueError(f"{board.stem} · 포트 수 {len(names)} / 기준 {len(ref[2])}")
+ValueError: d · 포트 수 16 / 기준 4
+[exit code 1]
+PS> & $py $check accuracy D:\pi-check\hand2 $out\hand | Select-Object -First 7
+### 자체 임피던스 크기 오차 · 500 MHz 이상 · 중앙값 / P90 / 최대
+| 도면 | hand |
+| a | 0.00% / 0.00% / 0.00% |
+| 전체 | 0.00% / 0.00% / 0.00% |
+PS> & $py research\main\first_minimum.py D:\pi-check\hand2 "d.s4p without d.spd" | Select-Object -Last 1
+d ÷ a, P1의 최소점 주파수 비: 1.161
+================ Touchstone을 넣기 전에 만든 결과가 있을 때
+PS> & $py $check solve D:\pi-check\early $out\early --mesh adaptive
+… a · 결과가 이미 있어 건너뜀
+PS> & $py $check accuracy D:\pi-check\early $out\early
+a · early · 기준 주파수 464개 중 0개만 비교
+Traceback (most recent call last):
+  … real_boards.py:245  at = [int(abs(hz - f).argmin()) for f in (5e8, 1e9, 2e9)]
+ValueError: attempt to get argmin of an empty sequence
+[exit code 1]
+================ 한글 검색의 확인용 검색
+PS> Select-String -Path $out\adaptive\*.log -Pattern "적응형 메시" | Group-Object Filename | ForEach-Object { "$($_.Name) $($_.Count)" }
+… 로그 9개에 1건씩
+PS> (Select-String -Path $out\adaptive\*.log -Pattern "적응형 메시").Count
+9
+================ BOM 없는 .ps1의 한글 검색어를 시스템 코드 페이지로 읽었을 때를 흉내 낸 것 (문자열을 바꿔 검색. 5.1에서 실행한 것이 아님)
+code page 949: '메시 간격 확대' -> '硫붿떆 媛꾧꺽 ?뺣?'
+  matches 0, last command ok: True
+code page 949: '한도 도달' -> '?쒕룄 ?꾨떖'
+Select-String: The string ?쒕룄 ?꾨떖 is not a valid regular expression
+control: 1 match
+control as written: 9
+pattern read as code page 949: '?곸쓳??硫붿떆' -> 0
+pattern read as code page 1252: 'ì ì‘í˜• ë©”ì‹œ' -> 0
+log read as Latin-1 (another default of the shell): 0

@@ -1,0 +1,6 @@
+cavity {'a': np.float64(0.04), 'b': np.float64(0.02), 'cap': np.float64(3.5416751251200016e-07), 'r': np.float64(0.0019157088122605363), 'key': ('metal', np.float64(6.55964546e-08), np.float64(2.36147237e-08)), 'xy': [[0.002, 0.01], [0.029, 0.006]]}
+start mesh 3482 cells against the series, |dZij|/|Zij| at 42 frequencies: below 100 MHz max 0.0001%  median 0.0000%  max 2.27% at 5.310 GHz
+cavlow {'a': np.float64(0.04), 'b': np.float64(0.02), 'cap': np.float64(3.5416751251200016e-07), 'r': np.float64(0.0019157088122605363), 'key': ('metal', np.float64(6.55964546e-08), np.float64(2.36147237e-08)), 'xy': [[0.002, 0.01], [0.029, 0.006]]}
+start mesh 3482 cells against the series, |dZij|/|Zij| at 42 frequencies: below 100 MHz max 0.0001%  median 0.0000%  max 2.34% at 5.310 GHz
+cav3 {'a': np.float64(0.06), 'b': np.float64(0.045), 'cap': np.float64(3.5416751251200005e-07), 'r': np.float64(0.0019157088122605363), 'key': ('metal', np.float64(6.55964546e-08), np.float64(2.36147237e-08)), 'xy': [[0.005, 0.007], [0.031, 0.022], [0.052, 0.04]]}
+start mesh 8036 cells against the series, |dZij|/|Zij| at 42 frequencies: below 100 MHz max 0.0002%  median 0.0001%  max 8.72% at 5.000 GHz

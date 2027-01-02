@@ -1,0 +1,14 @@
+union a1=1.0 a2=1.0 d=1.5: capacity radius 1.4376, equal-area radius 1.3622 (equal-area error +8.57e-3 sq), largest land alone +57.77e-3 sq: dofs 30543/35450/45580, 1.9 s
+  Z11      0.785465 0.785480 0.785485   last change +5.1e-06   exact.py 0.785487  difference -2.2e-06 sq
+union a1=1.0 a2=0.6 d=1.2: capacity radius 1.0420, equal-area radius 1.1277 (equal-area error -12.58e-3 sq), largest land alone +6.55e-3 sq: dofs 58877/67560/83145, 4.6 s
+  Z11      0.817604 0.817621 0.817626   last change +4.8e-06   exact.py 0.836700  difference -1.9e-02 sq
+union a1=1.0 a2=0.4 d=1.0: capacity radius 0.6948, equal-area radius 1.0425 (equal-area error -64.58e-3 sq), largest land alone -57.96e-3 sq: dofs 64326/74675/90474, 5.6 s
+  Z11      0.833796 0.833812 0.833817   last change +5.0e-06   exact.py 0.901212  difference -6.7e-02 sq
+union a1=1.0 a2=0.8 d=0.5: capacity radius 0.9489, equal-area radius 1.0615 (equal-area error -17.85e-3 sq), largest land alone -8.35e-3 sq: dofs 29415/36314/48408, 1.6 s
+  Z11      0.832870 0.832887 0.832892   last change +5.0e-06   exact.py 0.851602  difference -1.9e-02 sq
+union a1=1.0 a2=0.5 d=1.45: capacity radius 1.0295, equal-area radius 1.1163 (equal-area error -12.88e-3 sq), largest land alone +4.63e-3 sq: dofs 37937/43297/53614, 2.3 s
+  Z11      0.814584 0.814601 0.814607   last change +5.9e-06   exact.py 0.838626  difference -2.4e-02 sq
+
+real	0m17.127s
+user	0m10.376s
+sys	0m0.623s

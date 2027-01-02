@@ -1,0 +1,8 @@
+cell 0.8 x 0.8 mm, h 0.1, er 4.0, hole r 0.25, air below 2.0 mm
+no hole: C 226.6672 fF  (er eps0 A / h = 226.6672 fF, ratio 1.000000)
+order 2 rim 0.050 mm: unknowns    3760  plate area 0.44365 (exact 0.44365)  C 188.6829 fF  eta 0.5462  equivalent inset 0.0652 mm = 0.652 h
+order 2 rim 0.020 mm: unknowns   14322  plate area 0.44365 (exact 0.44365)  C 186.3745 fF  eta 0.5794  equivalent inset 0.0597 mm = 0.597 h
+order 3 rim 0.020 mm: unknowns   47194  plate area 0.44365 (exact 0.44365)  C 185.8679 fF  eta 0.5867  equivalent inset 0.0585 mm = 0.585 h
+order 3 rim 0.010 mm: unknowns  121584  plate area 0.44365 (exact 0.44365)  C 185.6417 fF  eta 0.5899  equivalent inset 0.0580 mm = 0.580 h
+order 4 rim 0.010 mm: unknowns  286525  plate area 0.44365 (exact 0.44365)  C 185.5308 fF  eta 0.5915  equivalent inset 0.0577 mm = 0.577 h
+program formula (apertures.electric_fill, appended after the run): inset 0.0694 mm -> eta 0.5218

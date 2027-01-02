@@ -1,0 +1,6 @@
+t = 1.0000: diagonal 0.33333 off-diagonal 0.00000 -> lumped part alpha = +1.0000; max |rule - blend| = 0.0e+00; smallest eigenvalue +0.3333
+t = 0.6667: diagonal 0.16667 off-diagonal 0.08333 -> lumped part alpha = +0.0000; max |rule - blend| = 0.0e+00; smallest eigenvalue +0.0833
+t = 0.8604: diagonal 0.25000 off-diagonal 0.04167 -> lumped part alpha = +0.5000; max |rule - blend| = 5.6e-17; smallest eigenvalue +0.2083
+t = 0.8985: diagonal 0.27083 off-diagonal 0.03125 -> lumped part alpha = +0.6250; max |rule - blend| = 5.6e-17; smallest eigenvalue +0.2396
+t = 0.3333: diagonal 0.11111 off-diagonal 0.11111 -> lumped part alpha = -0.3333; max |rule - blend| = 4.2e-17; smallest eigenvalue -0.0000
+200 random symmetric rules with 24 points each: largest |rule - blend| = 1.7e-16

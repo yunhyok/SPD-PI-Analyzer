@@ -1,0 +1,285 @@
+--- a/pi_analyzer/geometry.py
++++ b/pi_analyzer/geometry.py
+@@ -12,6 +12,7 @@
+ 
+ import numpy as np
+ from scipy.spatial import cKDTree
++from shapely import unary_union
+ 
+ from .apertures import electric_fill
+ from .fields import quadrature
+@@ -20,6 +21,40 @@
+ from .returns import barrels, loop_factor, loop_matrix, microvia_factors, spans
+ 
+ 
++GND_ONLY = True  # GND sheets carry the field between GND sheets, whatever lies between them
++GND_VIA_L = False  # the field around a GND via in such a cavity is that of the sheets
++LIFT = True  # every rail is referred to the GND potential at its own height and place
++
++
++def lifts(layout, reference, net):
++    """GND layers and weights that the potential of a rail is referred to: linear in the height."""
++    own = [s.layer for s in layout.nets[reference].sheets]
++    layers = layout.layers
++    sheets = layout.nets[net].sheets
++    if not own or not sheets:
++        return []
++    z = layers[max(sheets, key=lambda s: s.capacitance or 0.0).layer].z
++    up = [k for k in own if layers[k].z < z]
++    down = [k for k in own if layers[k].z > z]
++    a = max(up, key=lambda k: layers[k].z) if up else None
++    b = min(down, key=lambda k: layers[k].z) if down else None
++    if a is None or b is None:
++        return [(a or b, 1.0)]
++    p = layers[max(sheets, key=lambda s: s.capacitance or 0.0).layer]
++    # Dielectric heights, as for the gaps of the sheets.
++    above = sum(d for d in gaps(layers, a, p.name if hasattr(p, "name") else None, z, -1))
++    below = sum(d for d in gaps(layers, b, None, z, 1))
++    return [(a, below / (above + below)), (b, above / (above + below))]
++
++
++def gaps(layers, k, _name, z, side):
++    """Dielectric between a layer at height z and GND layer k."""
++    lo, hi = sorted((layers[k].z, z))
++    t = {round(v.z, 12): v.t for v in layers.values()}
++    inner = sum(v.t for v in layers.values() if lo + 1e-12 < v.z < hi - 1e-12)
++    yield hi - lo - (t[round(lo, 12)] + t[round(hi, 12)]) / 2 - inner
++
++
+ def pair_planes(layout, reference):
+     """Use intersecting facing copper. Each active sheet carries its own displacement current."""
+     layers = layout.layers
+@@ -70,6 +105,36 @@
+                         sheet.split += area / distance
+                     if mutual:
+                         sheet.contacts[pair] = (sites, c, area / distance)
++    own = [k for k in ordered if any(u == reference for u, _ in groups[k])] if reference else []
++    if GND_ONLY and len(own) > 1:
++        for k in own:
++            for u, s in groups[k]:
++                if u == reference:
++                    s.returns, s.gap, s.split, s.faced = [], 0.0, 0.0, []
++        for top, bottom in itertools.pairwise(own):
++            a, b = layers[top], layers[bottom]
++            # Power sheets in between are transparent: the height of the cavity is that of its dielectrics.
++            mid = [layers[k] for k in ordered if a.z < layers[k].z < b.z]
++            distance = b.z - a.z - (a.t + b.t) / 2 - sum(m.t for m in mid)
++            for u, first in groups[top]:
++                for v, second in groups[bottom]:
++                    if u != reference or v != reference or not first.shape.intersects(second.shape):
++                        continue
++                    region = first.shape.intersection(second.shape)
++                    area = region.area * first.fill * second.fill
++                    if area <= 0:
++                        continue
++                    c = EPS * a.er * region.area * electric_fill(first, distance) * electric_fill(second, distance) / distance
++                    first.returns.append((bottom, c, a.loss, quadrature(region)))
++                    for s in (first, second):
++                        s.gap += area / distance
++                        s.faced.append(region)
++        for k in own:
++            for u, s in groups[k]:
++                if u == reference and s.gap:
++                    # Normalized below by the whole area: keep the value of the faced part.
++                    s.gap *= s.shape.area / unary_union(s.faced).area
++                    s.split = s.gap
+     for name, net in layout.nets.items():
+         for sheet in net.sheets:
+             layer = layers[sheet.layer]
+@@ -112,6 +177,8 @@
+     neighbours: dict = field(default_factory=dict)
+     short_returns: dict = field(default_factory=dict)
+     clearances: dict = field(default_factory=dict)
++    lift: dict = field(default_factory=dict)
++    owner: dict = field(default_factory=dict)
+ 
+ 
+ def plan(layout, circuit):
+@@ -179,6 +246,10 @@
+         if ref in (a, b):
+             pin = part.a if a == ref else part.b
+             task.ground[pin] = ground[pin]
++    if ref is not None and LIFT:
++        for task in tasks.values():
++            task.lift = {name: lifts(layout, ref, name) for name in task.nets}
++            task.owner = labels
+     jobs = [task for task in tasks.values() if task.ports]
+     if len(jobs) != len(tasks):
+         raise ValueError("포트와 연결되지 않은 수동소자 NET이 있습니다. 활성 NET을 확인하세요.")
+@@ -370,6 +441,8 @@
+             r = distance / (metal.sigma * pi * (outer**2 - inner**2))
+             factor = None if g.is_ground else loop_factor(job, x, y, layer, other, outer)
+             ell = MU * distance / (2 * pi) * (factor or log1p(0.25e-3 / outer))
++            if g.is_ground and not GND_VIA_L and layer in plane_layers and other in plane_layers:
++                ell = 0.0
+             # Preserve the exact DC area and the high-frequency outer circumference.
+             skin = MU * metal.sigma * ((outer**2 - inner**2) / (2 * outer)) ** 2
+             # A plated through via may contact several power planes between its endpoints.
+@@ -456,9 +529,10 @@
+         for index, l in enumerate(layers):
+             sites[nearest[l]].append(index)
+         xy = np.column_stack((xs, ys))
+-        g.bridge(
+-            key, ids, list(charges.values()), sites=[(k, np.asarray(j), xy[j]) for k, j in sites.items()]
+-        )
++        if not LIFT:
++            g.bridge(
++                key, ids, list(charges.values()), sites=[(k, np.asarray(j), xy[j]) for k, j in sites.items()]
++            )
+     ports = set()
+     for port in job.ports.values():
+         for pin in port.negative if g.is_ground else port.positive:
+@@ -515,10 +589,22 @@
+         j = nodes[b][3] if b not in job.ground else 0
+         g.edges[key].append((i, j, 1.0))
+         if j == 0:
+-            loads[key].append((i, b))
++            loads[key].append((i, b, a))
++    names = {}
++    for name, net in job.nets.items():
++        for offset in net.nodes:
++            names[offset] = name
+     for key, items in loads.items():
+-        xy = np.array([job.ground[b][1:] for i, b in items])
++        xy = np.array([job.ground[b][1:] for i, b, _ in items])
+         for idx in patches(xy, min(len(items), 4)):
+-            ids, pins = zip(*(items[i] for i in idx))
++            ids, pins, pads = zip(*(items[i] for i in idx))
+             g.bridge(key, ids, np.ones(len(ids)), pins=pins)
++            if LIFT:
++                b = g.bridges[-1][0]
++                extra, weights = [], []
++                for pad in pads:
++                    for k, w in job.lift[job.owner[pad]]:
++                        extra.append(("image", pad, k))
++                        weights.append(-w / len(pads))
++                b.pins, b.weights = (*pins, *extra), np.r_[b.weights, weights]
+     return g
+--- a/pi_analyzer/ground.py
++++ b/pi_analyzer/ground.py
+@@ -14,7 +14,8 @@
+ from scipy.spatial import cKDTree
+ 
+ from .adapt import refine, settled
+-from .geometry import Graph, Task, _net
++from .geometry import LIFT, Graph, Task, _net, lifts
++from .layout import attrs, length, record
+ from .geometry import sheets as mesh_sheets
+ from .mesh import MU
+ from .reduce import admittance, halted
+@@ -96,13 +97,25 @@
+     )
+     g = Graph(is_ground=True)
+     nodes = {}
+-    calls = None if mesh is None else []
++    calls = []
+     with job.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
+         _net(data, job, reference, net, g, nodes, max_hz, calls)
+-    if mesh is None:
+-        return _network(layout, circuit, reference, net, g, nodes)[0]
++    images = {}
++    if LIFT:
++        labels = {k: v[0] for k, v in layout.terminals.items()}
++        pads = [k for p in circuit.ports for k in p.positive]
++        pads += [a if labels[a] != reference else b for a, b in ((q.a, q.b) for q in circuit.parts) if (labels[a] == reference) != (labels[b] == reference)]
++        with job.path.open("rb") as f, mmap(f.fileno(), 0, access=ACCESS_READ) as data:
++            for pad in dict.fromkeys(pads):
++                row = attrs(record(data, layout.terminals[pad][1]))
++                x, y = length(row["x"]), length(row["y"])
++                nodes.setdefault("at", {})[pad] = x, y
++                for k, w in lifts(layout, reference, labels[pad]):
++                    images[pad, k] = g.new(), w
++                    next(c for c in calls if c[1].layer == k)[3].append((x, y, images[pad, k][0]))
++    nodes["images"] = images
+     g.access = []
+-    tolerance, passes = mesh
++    tolerance, passes = mesh or (0.0, 0)
+     seeds, last, cells, changes = {}, None, [], [None]
+     for step in range(passes + 1):
+         check()
+@@ -143,6 +156,8 @@
+ 
+ def _network(layout, circuit, reference, net, g, nodes):
+     pins = {key: nodes[key][3] for key, (name, _) in layout.terminals.items() if name == reference}
++    terminals = set(pins)
++    pins.update({("image", *k): i for k, (i, _) in nodes["images"].items()})
+     sheets = {}
+     for layer, patches in g.surfaces.items():
+         points, ids = zip(*patches)
+@@ -165,6 +180,13 @@
+     for key, i in pins.items():
+         if g.root(i) in connected:
+             continue
++        if key not in terminals:
++            # An image inside an opening returns through its rim.
++            pad, k = key[1:]
++            row = nodes["at"][pad]
++            tree, ids = sheets[k]
++            g.tie(i, int(ids[tree.query(row)[1]]))
++            continue
+         x, y, layer, _ = nodes[key]
+         metal = layout.layers[layer]
+         other = min(sheets, key=lambda k: abs(metal.z - layout.layers[k].z))
+@@ -220,6 +242,7 @@
+             bundles.append((key, a[keep], b[keep], w[keep]))
+         groups.clear()
+     pins = {k: idx[i] for k, i in pins.items()}
++    idx_of = pins
+     negative = np.array([pins[p.negative[0]] for p in circuit.ports])
+     surfaces = {layer: (tree, idx[ids]) for layer, (tree, ids) in sheets.items()}
+     meshes = [(*m[:4], idx[m[4]], *m[5:]) for m in g.meshes]
+@@ -234,4 +257,11 @@
+         g.subgrid,
+         g.warnings,
+     )
++    network.images = [
++        (i, idx_of[("image", pad, k)], -w / len(p.positive))
++        for i, p in enumerate(circuit.ports)
++        for pad in p.positive
++        for (q, k), (_, w) in nodes["images"].items()
++        if q == pad
++    ]
+     return network, meshes, bare
+--- a/pi_analyzer/mesh.py
++++ b/pi_analyzer/mesh.py
+@@ -293,6 +293,9 @@
+     return min(2e-3, 1 / (36 * max_hz * sqrt(MU * EPS * layer.er)))
+ 
+ 
++LIFT = True
++
++
+ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()):
+     if not locations and not graph.is_ground:
+         graph.warnings.add("접점이 없는 전원면 제외 · 도체 연결 확인 필요")
+@@ -411,7 +414,7 @@
+             )
+             wavelength = 1 / (max_hz * sqrt(MU * EPS * layer.er))
+             modal = _modes(points, mass, ia, ib, cot.ravel(), wavelength)
+-            for other, cap, _, _ in sheet.returns:
++            for other, cap, _, _ in () if LIFT else sheet.returns:
+                 # Use the same orthogonal charge distributions on both faces of the dielectric.
+                 for mode, eigenvalue in zip(modal[0].T, modal[1]):
+                     magnetic = cap / sheet.capacitance * eigenvalue * poly.area / r
+--- a/pi_analyzer/reference.py
++++ b/pi_analyzer/reference.py
+@@ -43,9 +43,18 @@
+         sizes.append(len(nodes))
+         weights.append(bridge.weights)
+     cols = np.repeat(np.arange(len(sizes)), sizes)
+-    return sparse.coo_matrix(
++    extra = getattr(ground, "images", [])
++    if extra:
++        ports, nodes, w = zip(*extra)
++        ids.append(np.array(nodes))
++        weights.append(np.array(w))
++        cols = np.r_[cols, ports]
++    f = sparse.coo_matrix(
+         (np.concatenate(weights), (np.concatenate(ids), cols)), shape=(ground.size, len(sizes))
+     ).tocsr()
++    f.sum_duplicates()
++    f.eliminate_zeros()
++    return f
+ 
+ 
+ def metric(ground, coeff):

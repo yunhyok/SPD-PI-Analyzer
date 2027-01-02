@@ -1,0 +1,16 @@
+1. HOLES_CORE c takes the triangles whose centroid is closer to the port via than 0.566 mm - c x 0.25 mm
+   (MG, no crowding, no hole cut, kernel 1.5; R(1 kHz); centroids of the last mesh)
+   adaptive core off  R 7.32789 mOhm, power triangles 2,395, passes 4+1, centroids at 0.523 0.653 0.726 0.764 mm
+   adaptive core 1.0  R 7.32789 mOhm, power triangles 2,395, passes 4+1, bound 0.316 mm, centroids at 0.523 0.653 0.726 0.764 mm
+   adaptive core 0.5  R 7.12608 mOhm, power triangles 1,732, passes 3+1, bound 0.441 mm, centroids at 0.438 0.653 0.726 0.819 mm
+   adaptive core 0.0  R 7.12608 mOhm, power triangles 1,732, passes 3+1, bound 0.566 mm, centroids at 0.438 0.653 0.726 0.819 mm
+   fine     core off  R 7.33063 mOhm, power triangles 7,235, passes 8+1, centroids at 0.327 0.502 0.523 0.583 mm
+   fine     core 1.0  R 7.33063 mOhm, power triangles 7,235, passes 8+1, bound 0.316 mm, centroids at 0.327 0.502 0.523 0.583 mm
+   fine     core 0.5  R 7.16452 mOhm, power triangles 7,195, passes 8+1, bound 0.441 mm, centroids at 0.327 0.502 0.523 0.583 mm
+   fine     core 0.0  R 6.98520 mOhm, power triangles 7,217, passes 8+1, bound 0.566 mm, centroids at 0.327 0.502 0.523 0.583 mm
+
+2. split s 1, h 1 must equal the MG rule: R(1 kHz) over the board without holes (adaptive mesh of the solid board)
+   adaptive  MG, no crowding 1.1769 (11,570 triangles, passes 4+1) | split 1,1 1.1741 (5,200 triangles, passes 1+1)
+   2 passes  MG, no crowding 1.1760 (6,635 triangles, passes 2+2) | split 1,1 1.1761 (6,642 triangles, passes 2+2)
+   3 passes  MG, no crowding 1.1769 (8,586 triangles, passes 3+3) | split 1,1 1.1767 (8,603 triangles, passes 3+3)
+   4 passes  MG, no crowding 1.1771 (11,570 triangles, passes 4+4) | split 1,1 1.1770 (11,641 triangles, passes 4+4)

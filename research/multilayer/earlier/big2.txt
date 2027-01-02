@@ -1,0 +1,2 @@
+  base16.spd stop 1 GHz waves [3, 5] median  2.03 P90   7.87 max    25 | below 100 MHz P90  6.97 | 4.9 s / 3.5 s
+  base16.spd stop 2 GHz waves [4, 5] median  1.99 P90   7.87 max    70 | below 100 MHz P90  7.01 | 5.2 s / 3.5 s

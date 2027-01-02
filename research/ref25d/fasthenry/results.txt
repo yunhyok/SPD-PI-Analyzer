@@ -1,0 +1,58 @@
+# known answer
+bar 10 x 1 x 1 mm: FastHenry L = 5.7043 nH, R = 172.414 uohm; Grover formula 5.6946 nH, rho l / A = 172.414 uohm
+
+seg 40 s   2.5 mm: FastHenry R 1.0459 mohm L 0.1306 nH (2 s) | plane pair, discs 0.25 mm: R 0.7424 L 0.1073; 0.35 mm: R 0.6369 L 0.0921
+seg 40 s   5.0 mm: FastHenry R 1.2971 mohm L 0.1667 nH (2 s) | plane pair, discs 0.25 mm: R 0.9953 L 0.1439; 0.35 mm: R 0.8898 L 0.1286
+seg 40 s  10.0 mm: FastHenry R 1.6090 mohm L 0.2114 nH (2 s) | plane pair, discs 0.25 mm: R 1.3118 L 0.1896; 0.35 mm: R 1.2062 L 0.1744
+seg 40 s  15.0 mm: FastHenry R 1.8935 mohm L 0.2520 nH (2 s) | plane pair, discs 0.25 mm: R 1.6059 L 0.2321; 0.35 mm: R 1.5003 L 0.2169
+gap 0.125 mm between the centre planes; differences to the nearest distance (what the planes alone add):
+seg 40 s 2.5 ->  5.0 mm: dR FastHenry 0.2512 mohm, plane pair 0.2529 (0.2529), ratio 0.9935 | dL FastHenry 36.13 pH, plane pair 36.55 (36.55), ratio 0.9885; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 31.42 pH
+seg 40 s 2.5 -> 10.0 mm: dR FastHenry 0.5631 mohm, plane pair 0.5693 (0.5693), ratio 0.9890 | dL FastHenry 80.88 pH, plane pair 82.29 (82.29), ratio 0.9829; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 62.85 pH
+seg 40 s 2.5 -> 15.0 mm: dR FastHenry 0.8477 mohm, plane pair 0.8634 (0.8634), ratio 0.9818 | dL FastHenry 121.43 pH, plane pair 124.81 (124.80), ratio 0.9729; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 81.23 pH
+
+seg 40 s   2.5 mm: FastHenry R 1.0631 mohm L 0.2633 nH (2 s) | plane pair, discs 0.25 mm: R 0.7424 L 0.2257; 0.35 mm: R 0.6369 L 0.1936
+seg 40 s   5.0 mm: FastHenry R 1.3143 mohm L 0.3389 nH (2 s) | plane pair, discs 0.25 mm: R 0.9953 L 0.3025; 0.35 mm: R 0.8898 L 0.2705
+seg 40 s  10.0 mm: FastHenry R 1.6262 mohm L 0.4325 nH (3 s) | plane pair, discs 0.25 mm: R 1.3118 L 0.3987; 0.35 mm: R 1.2062 L 0.3667
+seg 40 s  15.0 mm: FastHenry R 1.9108 mohm L 0.5168 nH (3 s) | plane pair, discs 0.25 mm: R 1.6059 L 0.4881; 0.35 mm: R 1.5003 L 0.4561
+gap 0.25 mm between the centre planes; differences to the nearest distance (what the planes alone add):
+seg 40 s 2.5 ->  5.0 mm: dR FastHenry 0.2512 mohm, plane pair 0.2529 (0.2529), ratio 0.9934 | dL FastHenry 75.66 pH, plane pair 76.87 (76.87), ratio 0.9844; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 66.08 pH
+seg 40 s 2.5 -> 10.0 mm: dR FastHenry 0.5631 mohm, plane pair 0.5693 (0.5693), ratio 0.9890 | dL FastHenry 169.21 pH, plane pair 173.06 (173.06), ratio 0.9777; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 132.16 pH
+seg 40 s 2.5 -> 15.0 mm: dR FastHenry 0.8477 mohm, plane pair 0.8634 (0.8634), ratio 0.9818 | dL FastHenry 253.55 pH, plane pair 262.46 (262.46), ratio 0.9660; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 170.81 pH
+
+seg 40 s   2.5 mm: FastHenry R 1.0976 mohm L 0.5178 nH (3 s) | plane pair, discs 0.25 mm: R 0.7424 L 0.4624; 0.35 mm: R 0.6369 L 0.3967
+seg 40 s   5.0 mm: FastHenry R 1.3488 mohm L 0.6716 nH (3 s) | plane pair, discs 0.25 mm: R 0.9953 L 0.6199; 0.35 mm: R 0.8898 L 0.5542
+seg 40 s  10.0 mm: FastHenry R 1.6608 mohm L 0.8608 nH (3 s) | plane pair, discs 0.25 mm: R 1.3118 L 0.8170; 0.35 mm: R 1.2062 L 0.7513
+seg 40 s  15.0 mm: FastHenry R 1.9455 mohm L 1.0301 nH (3 s) | plane pair, discs 0.25 mm: R 1.6059 L 1.0002; 0.35 mm: R 1.5003 L 0.9344
+gap 0.5 mm between the centre planes; differences to the nearest distance (what the planes alone add):
+seg 40 s 2.5 ->  5.0 mm: dR FastHenry 0.2512 mohm, plane pair 0.2529 (0.2529), ratio 0.9936 | dL FastHenry 153.78 pH, plane pair 157.49 (157.49), ratio 0.9764; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 135.39 pH
+seg 40 s 2.5 -> 10.0 mm: dR FastHenry 0.5632 mohm, plane pair 0.5693 (0.5693), ratio 0.9892 | dL FastHenry 343.05 pH, plane pair 354.59 (354.59), ratio 0.9675; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 270.79 pH
+seg 40 s 2.5 -> 15.0 mm: dR FastHenry 0.8479 mohm, plane pair 0.8634 (0.8634), ratio 0.9820 | dL FastHenry 512.34 pH, plane pair 537.76 (537.76), ratio 0.9527; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 349.99 pH
+
+seg 40 s   2.5 mm: FastHenry R 1.1667 mohm L 1.0149 nH (1 s) | plane pair, discs 0.25 mm: R 0.7424 L 0.9358; 0.35 mm: R 0.6369 L 0.8028
+seg 40 s   5.0 mm: FastHenry R 1.4181 mohm L 1.3227 nH (1 s) | plane pair, discs 0.25 mm: R 0.9953 L 1.2546; 0.35 mm: R 0.8898 L 1.1216
+seg 40 s  10.0 mm: FastHenry R 1.7304 mohm L 1.6979 nH (1 s) | plane pair, discs 0.25 mm: R 1.3118 L 1.6535; 0.35 mm: R 1.2062 L 1.5205
+seg 40 s  15.0 mm: FastHenry R 2.0156 mohm L 2.0288 nH (1 s) | plane pair, discs 0.25 mm: R 1.6059 L 2.0242; 0.35 mm: R 1.5003 L 1.8912
+gap 1.0 mm between the centre planes; differences to the nearest distance (what the planes alone add):
+seg 40 s 2.5 ->  5.0 mm: dR FastHenry 0.2514 mohm, plane pair 0.2529 (0.2529), ratio 0.9941 | dL FastHenry 307.78 pH, plane pair 318.75 (318.75), ratio 0.9656; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 274.02 pH
+seg 40 s 2.5 -> 10.0 mm: dR FastHenry 0.5637 mohm, plane pair 0.5693 (0.5693), ratio 0.9901 | dL FastHenry 683.00 pH, plane pair 717.66 (717.66), ratio 0.9517; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 548.05 pH
+seg 40 s 2.5 -> 15.0 mm: dR FastHenry 0.8489 mohm, plane pair 0.8634 (0.8634), ratio 0.9832 | dL FastHenry 1013.90 pH, plane pair 1088.38 (1088.38), ratio 0.9316; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 708.34 pH
+
+seg 80 s   2.5 mm: FastHenry R 1.3170 mohm L 0.5388 nH (15 s) | plane pair, discs 0.25 mm: R 0.7424 L 0.4624; 0.35 mm: R 0.6369 L 0.3967
+seg 80 s   5.0 mm: FastHenry R 1.5688 mohm L 0.6924 nH (21 s) | plane pair, discs 0.25 mm: R 0.9953 L 0.6199; 0.35 mm: R 0.8898 L 0.5542
+seg 80 s  10.0 mm: FastHenry R 1.8829 mohm L 0.8824 nH (16 s) | plane pair, discs 0.25 mm: R 1.3118 L 0.8170; 0.35 mm: R 1.2062 L 0.7513
+seg 80 s  15.0 mm: FastHenry R 2.1723 mohm L 1.0534 nH (19 s) | plane pair, discs 0.25 mm: R 1.6059 L 1.0002; 0.35 mm: R 1.5003 L 0.9344
+gap 0.5 mm between the centre planes; differences to the nearest distance (what the planes alone add):
+seg 80 s 2.5 ->  5.0 mm: dR FastHenry 0.2518 mohm, plane pair 0.2529 (0.2529), ratio 0.9959 | dL FastHenry 153.61 pH, plane pair 157.49 (157.49), ratio 0.9753; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 135.39 pH
+seg 80 s 2.5 -> 10.0 mm: dR FastHenry 0.5660 mohm, plane pair 0.5693 (0.5693), ratio 0.9941 | dL FastHenry 343.58 pH, plane pair 354.59 (354.59), ratio 0.9689; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 270.79 pH
+seg 80 s 2.5 -> 15.0 mm: dR FastHenry 0.8553 mohm, plane pair 0.8634 (0.8634), ratio 0.9906 | dL FastHenry 514.60 pH, plane pair 537.76 (537.76), ratio 0.9569; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 349.99 pH
+
+seg 80 s   2.5 mm: FastHenry R 1.2652 mohm L 0.1439 nH (0 s) | plane pair, discs 0.25 mm: R 0.7424 L 0.1073; 0.35 mm: R 0.6369 L 0.0921
+seg 80 s   5.0 mm: FastHenry R 1.5169 mohm L 0.1802 nH (0 s) | plane pair, discs 0.25 mm: R 0.9953 L 0.1439; 0.35 mm: R 0.8898 L 0.1286
+seg 80 s   2.5 mm: FastHenry R 1.2652 mohm L 0.1439 nH (0 s) | plane pair, discs 0.25 mm: R 0.7424 L 0.1073; 0.35 mm: R 0.6369 L 0.0921
+seg 80 s   5.0 mm: FastHenry R 1.5169 mohm L 0.1802 nH (0 s) | plane pair, discs 0.25 mm: R 0.9953 L 0.1439; 0.35 mm: R 0.8898 L 0.1286
+seg 80 s  10.0 mm: FastHenry R 1.8310 mohm L 0.2253 nH (65 s) | plane pair, discs 0.25 mm: R 1.3118 L 0.1896; 0.35 mm: R 1.2062 L 0.1744
+seg 80 s  15.0 mm: FastHenry R 2.1201 mohm L 0.2665 nH (58 s) | plane pair, discs 0.25 mm: R 1.6059 L 0.2321; 0.35 mm: R 1.5003 L 0.2169
+gap 0.125 mm between the centre planes; differences to the nearest distance (what the planes alone add):
+seg 80 s 2.5 ->  5.0 mm: dR FastHenry 0.2517 mohm, plane pair 0.2529 (0.2529), ratio 0.9955 | dL FastHenry 36.23 pH, plane pair 36.55 (36.55), ratio 0.9912; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 31.42 pH
+seg 80 s 2.5 -> 10.0 mm: dR FastHenry 0.5658 mohm, plane pair 0.5693 (0.5693), ratio 0.9938 | dL FastHenry 81.33 pH, plane pair 82.29 (82.29), ratio 0.9883; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 62.85 pH
+seg 80 s 2.5 -> 15.0 mm: dR FastHenry 0.8549 mohm, plane pair 0.8634 (0.8634), ratio 0.9901 | dL FastHenry 122.52 pH, plane pair 124.81 (124.80), ratio 0.9817; infinite planes, mu0 (d + 2t/3) / pi ln(s / s0) = 81.23 pH

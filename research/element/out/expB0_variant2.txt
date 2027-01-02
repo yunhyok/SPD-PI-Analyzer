@@ -1,0 +1,7 @@
+variant package: research/element/variant/pi_analyzer
+  demo      uniform   ports 3  |Z11| at 1 MHz 3.111831e-02  at 6 GHz 7.733520e+00
+  demo      adaptive  ports 3  |Z11| at 1 MHz 3.122338e-02  at 6 GHz 7.907192e+00
+  cavity    uniform   ports 3  |Z11| at 1 MHz 1.872020e+02  at 6 GHz 5.734801e+00
+  cavity    adaptive  ports 3  |Z11| at 1 MHz 1.872019e+02  at 6 GHz 6.171630e+00
+  ell_caps  uniform   ports 4  |Z11| at 1 MHz 3.943886e-01  at 6 GHz 4.880853e+00
+  ell_caps  adaptive  ports 4  |Z11| at 1 MHz 3.943273e-01  at 6 GHz 5.144860e+00

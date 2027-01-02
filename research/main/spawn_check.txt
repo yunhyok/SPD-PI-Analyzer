@@ -1,0 +1,11 @@
+| 비교 | 최대 차이 ÷ 최대 크기 |
+| :--- | ---: |
+| base a spawn 4  대  base a fork 4 | 0.000e+00 |
+| base a fork 1  대  base a fork 4 | 0.000e+00 |
+| g0 a fork 4 GND_SCALE=1  대  base a fork 4 | 0.000e+00 |
+| g0 a spawn 4 GND_SCALE=1  대  base a fork 4 | 3.581e-03 |
+| g0 a spawn 4 GND_SCALE=1  대  g0 a fork 4 | 0.000e+00 |
+| g0 a spawn 1 GND_SCALE=1  대  base a fork 4 | 0.000e+00 |
+| base demo fork 1  대  base demo fork 4 | 0.000e+00 |
+| base demo fork 4 SETTLED=0  대  base demo fork 4 | 6.348e-15 |
+| base demo spawn 4 SETTLED=0  대  base demo fork 4 SETTLED=0 | 0.000e+00 |

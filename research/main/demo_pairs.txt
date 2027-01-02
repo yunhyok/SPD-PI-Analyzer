@@ -1,0 +1,13 @@
+1. examples/demo.spd, adaptive, sweep to 1 GHz; largest |Z33| above 600 MHz and |Z33| at 1 GHz
+   v0.4.0                      949 MHz   148.5 ohm    32.911 ohm
+   + GND L2 - VIO L4           947 MHz   148.1 ohm    31.381 ohm
+   + GND L2 - GND Bottom       883 MHz   134.0 ohm    11.371 ohm
+   + VCORE L3 - GND Bottom     828 MHz   120.4 ohm     6.021 ohm
+   D, all three                787 MHz   112.0 ohm     3.889 ohm
+   pairs added by D: GND L2 - VIO L4 3.14 mm2 at 543 um; GND L2 - GND Bottom 128.00 mm2 at 651 um; VCORE L3 - GND Bottom 318.00 mm2 at 558 um
+
+2. the four planes alone, sweep to 1.5 GHz; per port: capacitance (pF, 100 kHz), error of |Zii| at 10 MHz, inductance (pH, 100 MHz), first minimum (MHz)
+   exact 2.5D  P1 448.6, +0.00 %, 107.8, 729 | P2 448.6, +0.00 %, 105.3, 738 | P3 256.7, +0.00 %, 102.8, 1001
+   v0.4.0      P1 442.1, +1.45 %, 144.9, 641 | P2 442.1, +1.45 %, 140.3, 648 | P3 239.1, +7.37 %, 169.1, 801
+   D           P1 448.6, -0.01 %, 140.1, 641 | P2 448.6, -0.01 %, 135.9, 656 | P3 256.7, -0.01 %, 160.9, 792
+   F           P1 442.1, +1.45 %, 139.4, 648 | P2 442.1, +1.45 %, 134.9, 664 | P3 239.1, +7.37 %, 134.2, 901

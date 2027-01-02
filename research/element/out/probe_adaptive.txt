@@ -1,0 +1,17 @@
+cavlow adaptive, mass 1 lumped
+   pass 1: cells 28136 -> 36494 (growth 0.297), change 0.51 %, threshold 0.59 %, settled True
+   cells 36494, cpu 7.4 s
+cavlow adaptive, mass 0.55 lumped
+   pass 1: cells 28136 -> 37088 (growth 0.318), change 1.52 %, threshold 0.64 %, settled False
+   pass 2: cells 37088 -> 52398 (growth 0.413), change 1.31 %, threshold 2.00 %, settled True
+   cells 52398, cpu 12.9 s
+cavlow adaptive, mass 0.433 pattern
+   pass 1: cells 28136 -> 37050 (growth 0.317), change 1.28 %, threshold 0.63 %, settled False
+   pass 2: cells 37050 -> 52334 (growth 0.413), change 1.17 %, threshold 2.00 %, settled True
+   cells 52334, cpu 13.3 s
+cavity adaptive, mass 1 lumped
+   pass 1: cells 28136 -> 35306 (growth 0.255), change 0.42 %, threshold 0.51 %, settled True
+   cells 35306, cpu 6.2 s
+cavity adaptive, mass 0.433 pattern
+   pass 1: cells 28136 -> 35288 (growth 0.254), change 0.32 %, threshold 0.51 %, settled True
+   cells 35288, cpu 6.8 s

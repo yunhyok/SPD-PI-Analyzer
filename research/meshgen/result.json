@@ -1,0 +1,697 @@
+{
+ "track": "meshgen",
+ "summary": "Mesh SHAPE quality is not a relevant error source for this solver on the boards tested; local SIZE at singular or confined spots is. Evidence: (1) analytic cavity modes of a rectangle: all generators within a quarter of an error that is already below 0.03 % (first mode at 920 vertices: current -2.8e-4, hex -2.0e-4, ODT -2.6e-4, Triangle -2.5e-4, Gmsh -2.2e-4), error falls as h^2; (2) small angles alone cost no accuracy, large angles only where the field varies inside them, and refining where the v0.4.0 slivers sit changed R by +0.009 %; (3) every v0.4.0 mesh is Delaunay in the interior (0 interior cotangent sums below -1e-9 on 8 boards, roundoff-level ones on large plates). The start mesh of EVERY generator without a size field is 1.5 to 6 % low in R and 1.3 to 3.8 % off in the first resonance at slots, necks and via fields [corrected 2027-01-02: 2.5 to 6 % and 1.8 to 3.7 % is v0.4.0 alone]; the shipped adaptive loop repairs most of it but mode 'adaptive' stops at its 4-pass limit on neck and field with R still 1.0 to 1.35 % low. Two changes are confirmed (same-model fine-mesh references, synthetic boards only, no real board and no field solver): (a) graded rings of seeds at the re-entrant corners that the adaptive loop marks (about 25 lines of numpy in adapt.refine): R error in mode 'adaptive' -1.04 -> -0.25 % (neck), -1.09 -> -0.44 % (field), peak shift 0.60 -> 0.09 % and 0.63 -> 0.13 %, 2 to 12 % more vertices, fewer passes [corrected 2027-01-02: in the shorted runs that give R; 24 to 31 % more in the open runs that give the peak shift of these boards, out/e10_cost.txt], bit-identical results on boards without re-entrant corners, 1.8x vertices on a 96-corner board; (b) equal-area instead of inscribed 16-gons for resolved antipads in apertures.perforate (one line): removes a bias of -1.0 % in R and -0.67 % in L on the antipad board. No improvement: hexagonal lattice, ODT, Lloyd, Gmsh, bisection pre-pass, numpy circumcentre refinement. Worse: refinement around contacts (R 0.8 to 2.9 % low [corrected 2027-01-02: the error that is left; the change is 0.1 to 1.2 percentage points]; the contact rule only corrects its 3-ring patch). True CDT+Ruppert (Triangle, PythonCDT) improves only the thin-web START mesh, equal to two adaptive passes, fails on touching holes and with adaptive seeds; Triangle cannot be bundled (licence). The current generator is the most robust (0 failures on 49 awkward outlines and 120 random pieces). The owner's progressive-refinement idea is what reduce.refined/adapt.py already do. Caveats: uniform fine meshes are poor references (0.6 to 1.1 % low on neck, field, antipad boards); on the plain plate the adaptive loop and Triangle references disagree by 0.2 to 0.35 % in R (open, likely contact rule); primary papers could not be opened (hosts outside the environment's network); one memory incident (my own process reached 10 GB twice and was killed; runs are guarded since). Nothing in the repository was edited.",
+ "report": "research/meshgen/REPORT.md",
+ "current_method": [
+  {
+   "aspect": "target spacing and pitch",
+   "code": "pi_analyzer/mesh.py:291-293 (spacing), mesh.py:319 (pitch)",
+   "assessment": "min(2 mm, wavelength/36); pitch capped by sqrt(area/270). Adequate where the field is smooth: first cavity mode error -2.8e-4 at 80 steps per wavelength, falling as h^2 (analytic reference); own estimate (kh)^2/24 = 1.3e-3 at wavelength/36. Says nothing about singular spots."
+  },
+  {
+   "aspect": "generator: square lattice + boundary points + Qhull Delaunay + midpoint recovery of missing boundary edges",
+   "code": "pi_analyzer/mesh.py:21-117",
+   "assessment": "Conforming Delaunay mesh without angle bound or size field. 0 failures on 49 awkward outlines [corrected 2027-01-02: not 46, here and below] and 120 random copper pieces (Triangle 3, PythonCDT 3, Gmsh 4 failures on the same outlines). 0 interior cotangent sums below -1e-9 on 8 boards at pass 0 and after passes; roundoff-level ones (worst -3.7e-9) on 198x148 mm plates. Angles 26.7-97.4 deg on a plate, 0.56-175.8 deg on thin webs (29 % of faces below 20 deg) because 64-gon arcs have 42 um segments against h 1.35 mm. 4-61 ms per call on small boards, 0.23-1.0 s for 15k-48k vertices; 9-20 % of an adaptive analysis on the large plate."
+  },
+  {
+   "aspect": "cap of about 30,000 lattice points per outline",
+   "code": "pi_analyzer/mesh.py:28, mesh.py:322-325 (warning)",
+   "assessment": "On a 198x148 mm plane at 6 GHz h is 0.988 mm instead of the 0.694 mm the wavelength rule asks (30,503 instead of 60,849 points); the program warns. Not examined further in this track."
+  },
+  {
+   "aspect": "arcs and circles",
+   "code": "pi_analyzer/layout.py:214-216 (64-gon), pi_analyzer/apertures.py:30 (inscribed 16-gon for resolved antipads)",
+   "assessment": "Nothing is curved. The inscribed 16-gon has 0.9745 of the circle area and biases R by -1.02 % and L by -0.67 % on the antipad board against a 64-gon of equal area (same model). Systematic sign."
+  },
+  {
+   "aspect": "grading at small holes",
+   "code": "pi_analyzer/apertures.py:38-73 (rings), called at mesh.py:56",
+   "assessment": "Rings of points around near-round small holes; none in the webs between neighbouring holes. Start mesh on the antipad board is 1.0 % low in R, on 0.14 mm webs 0.5-0.6 % low and 0.7 % off in the peaks, and uniform refinement does not cure the web case (1872 -> 9802 vertices: -0.16 to -0.73 % without trend)."
+  },
+  {
+   "aspect": "re-entrant corners, slot ends, necks",
+   "code": "pi_analyzer/mesh.py:21-117 (no grading exists)",
+   "assessment": "Start mesh -2.5 % (slot), -5.6 % (neck), -5.9 % (via field) in R and 1.8-3.7 % in the first resonance against corner-graded references; 1.5 to 6 % and 1.3 to 3.8 % over all generators without a size field [corrected 2027-01-02: not identical]. Uniform refinement converges slowly (neck: still -1.6 % at 8806 vertices)."
+  },
+  {
+   "aspect": "adaptive loop (the owner's progressive refinement already exists)",
+   "code": "pi_analyzer/adapt.py:9 (MODES), adapt.py:13-116, pi_analyzer/reduce.py:464-530, api.py:124 (default adaptive)",
+   "assessment": "Works: mode adaptive -1.35 ... +0.07 %, mode fine -0.31 ... +0.29 % in R against mode uniform -6.8 ... +11.8 % (same-model references). One bisection level per pass, so mode adaptive reaches its 4-pass limit on neck and field with R 1.0-1.35 % low and a last change of 11.6 %. On the plain plate R drifts upward with passes (+0.16 to +0.29 % in mode fine) relative to Triangle references."
+  },
+  {
+   "aspect": "dependence of the contact rule on the local mesh (other track)",
+   "code": "pi_analyzer/mesh.py:120-271 (wells)",
+   "assessment": "Refining around a contact lowers R by 0.1 to 1.2 percentage points on every board run [corrected 2027-01-02: 0.8-2.9 % is the error that is left]; corner rings 1.6 mm from a port lowered R on the 96-corner board. The rule corrects the near field on three vertex rings only. Finding for the contact-rule track, not resolved here."
+  },
+  {
+   "aspect": "mode uniform (v0.3.0 mesh and contact rule; other track)",
+   "code": "pi_analyzer/api.py:131, pi_analyzer/mesh.py:335-336",
+   "assessment": "R -2.3 % (L), -6.1 % (slot), -6.8 % (neck), -6.1 % (field), -5.1 % (web14), -3.2 % (web30), +11.8 % (antipads), +0.01 % (plate) against fine meshes of the v0.4.0 model. Cause not investigated here."
+  }
+ ],
+ "candidates": [
+  {
+   "id": "corner-rings-marked",
+   "name": "Graded rings of seeds at the re-entrant corners that the adaptive loop marks",
+   "description": "Keep the shipped loop. In adapt.refine, every boundary vertex whose face angles sum to more than 225 degrees and that touches a marked face also gets 8 points per full circle (only directions inside the copper) on 3 circles of radii rho/2, rho/4, rho/8, rho = smallest height of an incident face above the corner; radii below the 20 um floor are skipped. No polygon analysis, no new dependency, about 25 lines of numpy. Prototype: e10_marked.corner_rings, applied by replacing reduce.refine at run time.",
+   "references": [
+    {
+     "citation": "pi_analyzer/adapt.py (indicators, mark, bisect, refine) and reduce.py:464-530",
+     "where_opened": "pi_analyzer/adapt.py, reduce.py",
+     "level": "source code read",
+     "supports": "the shipped loop bisects marked faces once per pass and re-triangulates with seeds"
+    },
+    {
+     "citation": "Corner singularity r^(pi/omega) and the benefit of geometric grading toward the corner (standard finite-element theory; no source opened)",
+     "where_opened": "not opened",
+     "level": "not verified (source not opened)",
+     "supports": "why one bisection level per pass converges slowly at 270 degree corners; the measured slot rate N^-0.68 is consistent"
+    }
+   ],
+   "difference_from_current": "Current: one bisection level per pass everywhere. Candidate: several geometric levels at once, only at re-entrant corners the indicator has marked. Start mesh, mode uniform and boards without re-entrant corners are untouched.",
+   "evidence": [
+    {
+     "measured": "R error and first-resonance shift in mode adaptive, mean of 4 mesh scales, shipped vs with marked rings",
+     "numbers": "neck -1.04 % / 0.60 % / 1152 V / 4.0 passes -> -0.25 % / 0.09 % / 1292 V / 3.5; field -1.09 / 0.63 / 1112 / 4.0 -> -0.44 / 0.13 / 1212 / 3.0; slot -0.32 / 0.21 / 1076 / 4.0 -> -0.27 / 0.09 / 1097 / 3.2; L -0.03 / 0.13 / 682 -> +0.04 / 0.05 / 774; sq (96 corners) -0.30 / 0.35 / 5052 -> -0.13 / 0.08 / 9014",
+     "reference_used": "same model, corner-graded Triangle q30 mesh ref_corner (17k-43k vertices); a second coarser reference differs by 0.008-0.074 %",
+     "script": "research/meshgen/e10_marked.py; research/meshgen/e3_summary.py",
+     "output": "research/meshgen/out/e10_*.pkl; out/e3_summary.txt"
+    },
+    {
+     "measured": "mode fine, shipped vs with marked rings",
+     "numbers": "neck -0.10 % / 3024 V / 7.8 passes -> -0.12 % / 1848 V / 5.0; field -0.25 / 1811 / 7.0 -> -0.23 / 1628 / 4.8; slot -0.08 / 2352 / 7.0 -> -0.10 / 1873 / 5.2; sq -0.10 / 8985 / 6.0 -> -0.10 / 9718 / 4.2",
+     "reference_used": "same model, ref_corner",
+     "script": "research/meshgen/e10_marked.py",
+     "output": "research/meshgen/out/e3_summary.txt"
+    },
+    {
+     "measured": "boards without re-entrant corners (plate, web14, antipads)",
+     "numbers": "R, vertex count and |Z| arrays identical to the shipped result in 12 of 12 S runs and 4 of 4 O runs per board; 192 pipeline runs in total, 0 failures; self-check of corner_rings passes",
+     "reference_used": "the shipped result itself (identity check, not accuracy)",
+     "script": "research/meshgen/e10_marked.py (check and runs)",
+     "output": "research/meshgen/out/e10.log"
+    }
+   ],
+   "expected_benefit": "Mode adaptive stops with the corner resolved instead of at its pass limit: R error 2.5 to 4 times smaller and resonance shift 2.4 to 6 times smaller on neck, field and slot boards at 2-12 % more vertices; mode fine needs 10-40 % fewer vertices and 2-3 fewer passes there.",
+   "cost_and_risk": "On a sheet with many re-entrant corners the loop marks almost all of them (marking takes at least 20 % of the faces): 1.8x vertices and about 2.3x time in mode adaptive on the 96-corner board, ending at the accuracy and cost of mode fine. Largest angles rise to 167 degrees (147 shipped) without a visible penalty. Not tested: oblique or curved concave corners (the prototype uses 8 fixed directions), awkward outlines through the loop, corners close to contacts, real boards. All evidence shares the model under test.",
+   "decisive_experiment": "Real boards with slots, necks and thermal reliefs against a field solver or measurement (offline, Codex): R, L and first resonance in mode adaptive with and without the rings, plus vertex count and time; here beforehand: an oblique-corner board, the 49 awkward outlines through two passes, a sheet with thousands of rectangular voids.",
+   "verdict": "confirmed-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "equal-area-antipads",
+   "name": "Equal-area polygons for resolved circular antipads",
+   "description": "In apertures.perforate replace the inscribed 16-gon buffer(radius, quad_segs=4) by a 16-gon of the circle's area: radius * sqrt(2*pi/(16*sin(2*pi/16))) = radius * 1.0130 (or a 32-gon of equal area at 22 % more vertices).",
+   "references": [
+    {
+     "citation": "pi_analyzer/apertures.py:12-35 (perforate), line 30",
+     "where_opened": "pi_analyzer/apertures.py",
+     "level": "source code read",
+     "supports": "resolved circular apertures are inscribed 16-gons"
+    }
+   ],
+   "difference_from_current": "Current polygon has 0.9745 of the circle area (2.55 % too little copper removed). Candidate has the exact area; same vertex count.",
+   "evidence": [
+    {
+     "measured": "R, L(1 MHz), L(100 MHz) on the board with 30 antipads, mean over three mesh scales, polygon variants in a copy of perforate (the copy reproduces the shipped result when unchanged)",
+     "numbers": "16-gon inscribed (v0.4.0) -1.018 % / -0.668 % / -0.682 %; 16-gon equal area -0.182 / -0.119 / -0.122; 32-gon inscribed -0.200 / -0.131 / -0.134; 32-gon equal area -0.023 / -0.015 / -0.015; 64-gon inscribed -0.033 / -0.021 / -0.022; vertices at scale 1: 2175 (16-gon), 2655 (32-gon), 3615 (64-gon)",
+     "reference_used": "same model with a 64-gon of equal area (finer polygon, geometrically closer to the circle)",
+     "script": "research/meshgen/e6_circles.py",
+     "output": "research/meshgen/out/e6_circles.txt"
+    }
+   ],
+   "expected_benefit": "Removes a systematic bias of about -1 % in R and -0.7 % in L on boards whose ports sit among resolved antipads; larger for denser arrays (first-order lattice estimate -1.73 % in sheet resistance for hole fraction 0.307).",
+   "cost_and_risk": "One line. Regression baselines of every board with resolved antipads move by up to about +1 % (R) and +0.7 % (L). A slightly larger polygon narrows webs between close antipads by 1.3 % of the radius per side. Only one synthetic board was run.",
+   "decisive_experiment": "Same comparison on a real BGA escape field against a field solver (offline); here: repeat with antipad pitch/radius varied.",
+   "verdict": "confirmed-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "corner-rings-apriori",
+   "name": "Rings of seeds at ALL re-entrant corners in the start mesh (graded size field at corners)",
+   "description": "Before the first triangulation add 8 points on 4 circles of radii h/2 ... h/16 around every re-entrant corner of 45 degrees or more (kept if inside the copper and more than 0.3 radius from the boundary), through the existing seeds argument. Variant gc6n16: 16 points on 6 circles.",
+   "references": [
+    {
+     "citation": "Gmsh reference manual, section 'Choosing the right unstructured algorithm' and mesh size fields (gmsh.texi)",
+     "where_opened": "research/meshgen/dl/gmsh/gmsh.texi",
+     "level": "full text read",
+     "supports": "size fields as the standard way to grade a mesh a priori"
+    },
+    {
+     "citation": "Triangle 1.6 triangle.c, switch -a with per-triangle area constraints",
+     "where_opened": "research/meshgen/dl/triangle/drufat_triangle-c_master_triangle.c",
+     "level": "source code read",
+     "supports": "area constraints used to build the corner-graded research meshes and references"
+    }
+   ],
+   "difference_from_current": "Current start mesh has no grading at corners. Candidate changes the start mesh of every mode that uses seeds.",
+   "evidence": [
+    {
+     "measured": "start-mesh R error / peak shift / vertices, mean of 4 scales, shipped vs gc4",
+     "numbers": "neck -5.64 % / 3.45 % / 435 -> -1.52 / 0.87 / 591; field -5.94 / 3.71 / 494 -> -1.64 / 0.91 / 687; slot -2.47 / 1.81 / 423 -> -1.15 / 0.61 / 487; L -0.15 / 0.34 / 408 -> +0.03 / 0.13 / 457; at equal vertices on neck (about 600): uniform -4.7, one adaptive pass -3.9, two -2.6, gc4 -1.4 to -1.5",
+     "reference_used": "same model, ref_corner",
+     "script": "research/meshgen/e3_graded.py; e3_summary.py",
+     "output": "research/meshgen/out/e3_summary.txt; out/e3_report_all.txt"
+    },
+    {
+     "measured": "gc4 followed by the shipped mode adaptive",
+     "numbers": "neck -0.45 % / 0.08 % / 866 V / 2.0 passes (shipped -1.04 / 0.60 / 1152 / 4.0); field -0.54 / 0.12 / 1014 / 2.5; slot -0.40 / 0.11 / 755 / 2.0; sq -0.11 / 0.13 / 9760 / 4.0 (shipped 5052 V)",
+     "reference_used": "same model, ref_corner",
+     "script": "research/meshgen/e3_graded.py",
+     "output": "research/meshgen/out/e3_summary.txt"
+    },
+    {
+     "measured": "board with 24 square voids (96 corners) and cost on large perforated sheets",
+     "numbers": "sq start mesh: shipped -1.42 % at 1664 V; gc4 -1.15 % at 3324 V; gc6n16 -1.67 % (range -2.39 ... -1.06) at 4623 V. 198x148 mm sheet with 2000 square voids (8000 corners): 169,245 V / 4.4 s shipped, 255,845 V / 16.3 s gc4, 384,741 V / 73.9 s gc6n16. 0 failures on 49 awkward outlines and 60 random boards",
+     "reference_used": "same model, ref_corner (42,650 vertices) for sq; none for the cost rows",
+     "script": "research/meshgen/e3_graded.py; e4b_rings.py",
+     "output": "research/meshgen/out/e3_summary.txt; out/e4b_voids.txt; out/e4b_cases.txt; out/e4b_fuzz0.txt"
+    }
+   ],
+   "expected_benefit": "Start-mesh error 2 to 4 times smaller on boards with a few dominant corners for 50-190 more vertices; with mode adaptive similar to the marked-rings candidate.",
+   "cost_and_risk": "Not selective: every corner is refined whether it carries current or not. Doubles the vertices for little gain on the 96-corner board, the denser variant made the start-mesh R worse there (corners 1.6 mm from ports, inside the contact-rule patch), and generator time grows 3.7 to 17 times with 8000 corners. Needs a budget rule that was not designed or tested. Changes the start mesh, so all baselines move.",
+   "decisive_experiment": "A budget or ranking rule (for example rings only while they add less than half of the base vertices) evaluated on few-corner and many-corner boards against the marked-rings candidate at equal vertex count.",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "contact-grading",
+   "name": "Graded size field or rings of seeds around the contacts",
+   "description": "Refine a priori around every contact land: rings of seeds from 2 x clearance outward (gk), or Triangle with a size field that is fine at contacts (trig).",
+   "references": [
+    {
+     "citation": "pi_analyzer/mesh.py:120-271 (wells)",
+     "where_opened": "pi_analyzer/mesh.py",
+     "level": "source code read",
+     "supports": "the contact rule compares the discrete solution on three vertex rings with a line source; its correction depends on the local mesh"
+    }
+   ],
+   "difference_from_current": "Current start mesh is uniform around contacts (free vertices inside 1.25 land removed); candidate adds graded vertices there.",
+   "evidence": [
+    {
+     "measured": "R error of start meshes with contact rings (gk), mean of 4 scales, against the shipped start mesh",
+     "numbers": "plate -1.29 % (shipped -0.08); web14 -1.45 (-0.48); antipads -1.80 (-0.97); L -0.78 (-0.15); slot -3.06 (-2.47); neck -5.83 (-5.64); coarse scales down to -2.9 %. Triangle with contact size field: -0.84 % (web14), -0.95 % (plate). Seeds at h/4 within 2 mm of the contacts on web14: R -0.33 % relative to the start mesh",
+     "reference_used": "same model: ref_tri, ref_corner, locally fine reference for the antipad board",
+     "script": "research/meshgen/e3_graded.py; e8_webs.py attrib",
+     "output": "research/meshgen/out/e3_summary.txt; out/e8_attrib.txt"
+    },
+    {
+     "measured": "own arithmetic: P1 conductance of an annulus of radius ratio 2 on an 8-sector ring mesh",
+     "numbers": "9.94 against exact 2*pi/ln 2 = 9.06 (9.7 % high) on every annulus: a geometrically graded mesh does not converge at a logarithmic source",
+     "reference_used": "analytic",
+     "script": "research/meshgen/ring_check.py",
+     "output": "printed by the script (P1 9.9411 exact 9.0647 ratio 1.0967)"
+    }
+   ],
+   "expected_benefit": "None.",
+   "cost_and_risk": "Lowers R by 0.1 to 1.2 percentage points on every board run [corrected 2027-01-02] because the contact rule then corrects a smaller patch. Do not refine a priori at contacts unless the contact rule is changed first.",
+   "decisive_experiment": "Analytic DC resistance of two lands on a rectangle (image series with the same land model) against meshes refined and not refined at the contacts; belongs to the contact-rule track.",
+   "verdict": "worse",
+   "confidence": "high"
+  },
+  {
+   "id": "hex-lattice",
+   "name": "Hexagonal (equilateral) lattice instead of the square lattice",
+   "description": "Interior points on a hexagonal lattice of the same density; everything else as shipped.",
+   "references": [
+    {
+     "citation": "J. R. Shewchuk, What is a good linear finite element? Interpolation, conditioning, anisotropy and quality measures, 2002",
+     "where_opened": "search-engine record only; people.eecs.berkeley.edu is outside the environment's network",
+     "level": "abstract or bibliographic record only",
+     "supports": "element shape affects interpolation error and conditioning; not opened, tested directly instead"
+    }
+   ],
+   "difference_from_current": "Equilateral instead of 45-45-90 triangles in plain regions.",
+   "evidence": [
+    {
+     "measured": "relative frequency error of cavity modes, equal vertex count",
+     "numbers": "920 V: mode (1,0) -2.04e-4 vs -2.79e-4 current, rms of 24 modes 5.9e-3 vs 6.5e-3; 3440 V: -5.3e-5 vs -7.0e-5; generation 25 ms vs 33 ms",
+     "reference_used": "analytic cavity modes of a rectangle (independent)",
+     "script": "research/meshgen/e1_eigen.py",
+     "output": "research/meshgen/out/e1_eigen.txt"
+    },
+    {
+     "measured": "pipeline R error at three mesh levels; robustness",
+     "numbers": "plate 0.170 / 0.206 / 0.045 % vs current 0.200 / 0.174 / 0.075 %; slot, neck, field, webs like current; 0 failures on 49 awkward outlines",
+     "reference_used": "same model, uniform Triangle q30 reference ref_tri",
+     "script": "research/meshgen/e2_pipeline.py; e2_report.py; e4_robust.py",
+     "output": "research/meshgen/out/e2_*.pkl; out/e4_cases.txt"
+    }
+   ],
+   "expected_benefit": "A quarter less dispersion error where the error is already below 0.03 %.",
+   "cost_and_risk": "Small code change, but no measurable gain in any analysis quantity; all baselines would move.",
+   "decisive_experiment": "None needed; the analytic test already bounds the benefit.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "odt-smoothing",
+   "name": "ODT smoothing sweeps (optimal Delaunay triangulation)",
+   "description": "5 or 20 sweeps moving each free vertex to the area-weighted mean of the circumcentres of its faces, with re-triangulation (own numpy implementation lib.smooth_points).",
+   "references": [
+    {
+     "citation": "iFEM (L. Chen), meshsmoothing.m and odtmesh2d.m",
+     "where_opened": "research/meshgen/dl/ifem/",
+     "level": "source code read",
+     "supports": "the ODT update rule used"
+    },
+    {
+     "citation": "L. Chen and J. Xu, Optimal Delaunay triangulations, J. Comput. Math., 2004",
+     "where_opened": "search-engine record only",
+     "level": "abstract or bibliographic record only",
+     "supports": "origin of ODT; not opened"
+    }
+   ],
+   "difference_from_current": "Adds smoothing sweeps after the lattice is laid.",
+   "evidence": [
+    {
+     "measured": "cavity modes, pipeline R error, time",
+     "numbers": "E1 920 V: mode (1,0) -2.56e-4 vs -2.79e-4; pipeline plate 0.105 / 0.048 / 0.008 % vs 0.200 / 0.174 / 0.075 % (all below the scatter from lattice position of -0.35 ... +0.17 %); ensemble at the shipped scale: plate -0.17 vs -0.08, neck -5.62 vs -5.64, web14 -0.41 vs -0.48, antipads -0.95 vs -0.97; generator time 120 / 232 / 613 ms vs 31 / 65 / 196 ms; 1742 ms vs 444 ms for 30,503 vertices",
+     "reference_used": "analytic (E1); same model fine meshes (pipeline)",
+     "script": "research/meshgen/e1_eigen.py; e2_pipeline.py; e3_graded.py; e5_bigplate.py",
+     "output": "research/meshgen/out/e1_eigen.txt; out/e2_*.pkl; out/e3_summary.txt; out/e5_bigplate.txt"
+    }
+   ],
+   "expected_benefit": "Better-looking angles (32.6-100.3 deg on the plate); no gain in R, L or resonances beyond the scatter.",
+   "cost_and_risk": "3 to 4 times the generator time; does not touch the boundary slivers or the corner error.",
+   "decisive_experiment": "None needed.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "lloyd-cvt",
+   "name": "Lloyd sweeps toward a centroidal Voronoi tessellation",
+   "description": "5 or 20 Lloyd sweeps on the free vertices (own numpy implementation).",
+   "references": [
+    {
+     "citation": "Q. Du, V. Faber, M. Gunzburger, Centroidal Voronoi tessellations: applications and algorithms, SIAM Review 41(4):637-676, 1999",
+     "where_opened": "search-engine record only",
+     "level": "abstract or bibliographic record only",
+     "supports": "definition of CVT and Lloyd's method; not opened"
+    },
+    {
+     "citation": "CGAL 2D Conforming Triangulations and Meshes manual (lloyd_optimize_mesh_2)",
+     "where_opened": "research/meshgen/dl/cgal/Mesh_2.txt",
+     "level": "full text read",
+     "supports": "Lloyd optimisation offered as a post-process of a Delaunay-refinement mesher"
+    }
+   ],
+   "difference_from_current": "Adds smoothing sweeps.",
+   "evidence": [
+    {
+     "measured": "cavity modes, pipeline R error, time",
+     "numbers": "E1 920 V, 20 sweeps: mode (1,0) -2.57e-4 vs -2.79e-4, 477 ms vs 7.7 ms; pipeline plate 0.284 / 0.165 / 0.034 % vs 0.200 / 0.174 / 0.075 %; other boards like current; generator time 233 / 671 / 2301 ms vs 31 / 65 / 196 ms",
+     "reference_used": "analytic (E1); same model ref_tri (pipeline)",
+     "script": "research/meshgen/e1_eigen.py; e2_pipeline.py",
+     "output": "research/meshgen/out/e1_eigen.txt; out/e2_*.pkl"
+    }
+   ],
+   "expected_benefit": "None measurable.",
+   "cost_and_risk": "7 to 12 times the generator time.",
+   "decisive_experiment": "None needed.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "triangle-ruppert",
+   "name": "True CDT + Ruppert/Chew refinement with area or size field (Shewchuk's Triangle; research only)",
+   "description": "Triangle 1.6 through the Python wrapper, switches p q20/q30 a, optional per-triangle area limits as size field. Used here as yardstick and to build references; never proposed for bundling.",
+   "references": [
+    {
+     "citation": "J. R. Shewchuk, Triangle 1.6, triangle.c, header and -h text",
+     "where_opened": "https://raw.githubusercontent.com/drufat/triangle-c/master/triangle.c, copy at research/meshgen/dl/triangle/drufat_triangle-c_master_triangle.c",
+     "level": "source code read",
+     "supports": "hybrid of Chew's and Ruppert's Delaunay refinement; default bound 20 degrees; termination guaranteed up to 28.6 degrees, often succeeds up to 34; area constraints; licence: distribution inside a commercial system only by direct arrangement with the author"
+    },
+    {
+     "citation": "J. Ruppert, A Delaunay refinement algorithm for quality 2-dimensional mesh generation, J. Algorithms 18(3):548-585, 1995; L. P. Chew, SoCG 1993; J. R. Shewchuk, Delaunay refinement algorithms for triangular mesh generation, Comput. Geom. 22:21-74, 2002",
+     "where_opened": "cited in the header of triangle.c; search-engine records",
+     "level": "abstract or bibliographic record only",
+     "supports": "the algorithms themselves; papers not opened"
+    }
+   ],
+   "difference_from_current": "Angle-bounded meshes (30-120 degrees), boundary segments split as needed, far fewer vertices along arcs; no lattice.",
+   "evidence": [
+    {
+     "measured": "start-mesh R error / peak shift / vertices, mean of 4 scales (q30 unless noted) against the shipped start mesh",
+     "numbers": "neck -5.17 % / 3.18 % / 414 (shipped -5.64 / 3.45 / 435); field -5.40 / 3.41 / 510 (-5.94 / 3.71 / 494); slot -1.64 / 1.45 / 398 (-2.47 / 1.81 / 423); L -0.37 / 0.35 (-0.15 / 0.34); plate -0.04 / 0.08 (-0.08 / 0.09); web14 q20 -0.05 / 0.16 / 2458 (-0.48 / 0.69 / 2099); antipads -1.44 / 0.04 / 1414 (-0.97 / 0.09 / 2250); sq -2.01 / 2.27 / 421 (-1.42 / 0.65 / 1664). With a corner size field: neck -0.57 % at 723 V and -0.22 % at 1014 V",
+     "reference_used": "same model: ref_corner, ref_tri, locally fine reference for the antipad board",
+     "script": "research/meshgen/e3_graded.py; e3_summary.py",
+     "output": "research/meshgen/out/e3_summary.txt"
+    },
+    {
+     "measured": "robustness and use inside the adaptive loop",
+     "numbers": "49 awkward outlines: hang on a hole tangent to the rim, crash (exit -11) on two touching holes, ValueError for a contact 1e-11 m from a corner; 120 random pieces: 0 failures. With the adaptive seeds: 6 of 8 runs failed on web14 (out of memory at about 10 GB before a limit was set, then 'Triangulation failed'), 8 of 8 on the antipad board (mesh area mismatch); 10,000 seeds on a large plate: mesh area 0.553 against copper 0.0293 m2",
+     "reference_used": "none (pass/fail)",
+     "script": "research/meshgen/e4_robust.py; e3_graded.py; e5_bigplate.py",
+     "output": "research/meshgen/out/e4_cases.txt; out/e4_fuzz0.txt; out/e3_web14.log; out/e5_bigplate.txt"
+    },
+    {
+     "measured": "speed",
+     "numbers": "1.0 ms at 920 V, 3.4 ms at 3440 V, 57 ms at 33,053 V (shipped 7.7, 33, 444 ms)",
+     "reference_used": "none (timing on a shared machine, noisy)",
+     "script": "research/meshgen/e1_eigen.py; e5_bigplate.py",
+     "output": "research/meshgen/out/e1_eigen.txt; out/e5_bigplate.txt"
+    }
+   ],
+   "expected_benefit": "Better start mesh on thin webs only (about what two adaptive passes give at similar vertex count: -0.06 % at 3062 V); 8 to 10 times faster generation, which is 9-20 % of an adaptive analysis.",
+   "cost_and_risk": "Licence forbids bundling in a commercial product. No gain at corners without a size field. Fails on touching or tangent holes and with the seeds of the adaptive loop; would require redesigning the loop around area constraints.",
+   "decisive_experiment": "None for the product: the licence decides. As a yardstick it has done its job.",
+   "verdict": "marginal",
+   "confidence": "high"
+  },
+  {
+   "id": "pythoncdt-mpl",
+   "name": "PythonCDT / CDT by artem-ogre (MPL-2.0): constrained Delaunay with refinement",
+   "description": "pythoncdt 2.1.1, constrained triangulation of the outline plus refinement to a minimum angle of 25 degrees. The only bundlable mesher with refinement that was found.",
+   "references": [
+    {
+     "citation": "CDT (artem-ogre) README and LICENSE; PythonCDT README and PyPI metadata",
+     "where_opened": "research/meshgen/dl/cdt/, dl/pythoncdt/, dl2/pypi_pythoncdt.json (from github.com and pypi.org)",
+     "level": "full text read",
+     "supports": "constrained and conforming Delaunay, refinement to a minimum-angle or maximum-area criterion, 'Some places can not be refined'; MPL-2.0 with BSD-3-Clause predicates and Apache-2.0 WITH LLVM-exception parts; Windows wheels"
+    }
+   ],
+   "difference_from_current": "Angle-bounded mesh from a compiled library instead of lattice + Qhull; a new runtime dependency.",
+   "evidence": [
+    {
+     "measured": "start-mesh R error / peak shift / vertices (q25), mean of 4 scales",
+     "numbers": "web14 +0.05 % / 0.07 % / 2919 (shipped -0.48 / 0.69 / 2099; single scales 0.008 to 0.64 %); neck -5.10 / 3.13; field -5.92 / 3.75; slot -1.46 / 1.30; antipads -1.55 / 0.04 / 1406; plate +0.03 / 0.07",
+     "reference_used": "same model: ref_tri, ref_corner, locally fine reference",
+     "script": "research/meshgen/e3_graded.py; e3_summary.py",
+     "output": "research/meshgen/out/e3_summary.txt"
+    },
+    {
+     "measured": "robustness and the adaptive loop",
+     "numbers": "49 awkward outlines: 'RuntimeError: Duplicate vertex' on a hole tangent to the rim and on two touching holes, ValueError for a contact 1e-11 m from a corner; 120 random pieces: 0 failures. With adaptive seeds: faces of 0.0 and 180.0 degrees on plate, web14 and antipad boards, web14 R -0.17 % with range -0.90 ... +0.13, 90th percentile of the |Z11| error 25 %. Large plate 164-343 ms for 32k-40k vertices",
+     "reference_used": "none for pass/fail; same model ref_tri for R",
+     "script": "research/meshgen/e4_robust.py; e3_graded.py; e5_bigplate.py",
+     "output": "research/meshgen/out/e4_cases.txt; out/e3_summary.txt; out/e5_bigplate.txt"
+    }
+   ],
+   "expected_benefit": "Thin-web start mesh as good as two adaptive passes; 2 to 3 times faster generation on large plates.",
+   "cost_and_risk": "New compiled dependency in the PyInstaller bundle (not tried on Windows). Touching holes fail; degenerate faces with the loop's seeds; nothing at corners. The case for a new dependency is weak.",
+   "decisive_experiment": "Only if generator time becomes a bottleneck: PyInstaller build on Windows plus a loop redesigned around its refinement, compared at equal vertex count with the shipped loop.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "shapely-cdt",
+   "name": "shapely 2.2 constrained_delaunay_triangles (GEOS) for the outline",
+   "description": "Use the already bundled shapely/GEOS constrained Delaunay in place of Qhull plus midpoint recovery.",
+   "references": [
+    {
+     "citation": "shapely 2.2.0 constructive.py:483-580 (constrained_delaunay_triangles)",
+     "where_opened": ".venv (installed package), copy at research/meshgen/dl/shapely/constructive.py",
+     "level": "source code read",
+     "supports": "polygon input only; no size or quality parameter"
+    },
+    {
+     "citation": "GEOS ConstrainedDelaunayTriangulator.cpp, PolygonEarClipper.h, TriDelaunayImprover.h",
+     "where_opened": "research/meshgen/dl/geos/ (from github.com/libgeos/geos)",
+     "level": "source code read",
+     "supports": "ear clipping followed by Delaunay flips; no Steiner points are added"
+    }
+   ],
+   "difference_from_current": "Triangulates only the given outline vertices; interior lattice points, contacts and seeds cannot be passed in.",
+   "evidence": [
+    {
+     "measured": "what the function can do (source reading) and whether the part it could replace ever failed",
+     "numbers": "no Steiner points, no interior points; the shipped boundary recovery had 0 failures in 49 awkward outlines, 120 random pieces and every pipeline run of this track. Not run through the pipeline",
+     "reference_used": "none",
+     "script": "research/meshgen/e4_robust.py (for the recovery statistics)",
+     "output": "research/meshgen/out/e4_cases.txt; out/e4_fuzz0.txt; out/e4_fuzz1.txt"
+    }
+   ],
+   "expected_benefit": "None for accuracy; it cannot produce a finite-element mesh by itself.",
+   "cost_and_risk": "Would need a second step to insert interior vertices, which is the generator that already exists.",
+   "decisive_experiment": "None worth running.",
+   "verdict": "no-improvement",
+   "confidence": "medium"
+  },
+  {
+   "id": "gmsh-frontal",
+   "name": "Gmsh frontal-Delaunay / Delaunay / MeshAdapt (research only)",
+   "description": "gmsh 5.0.0 wheel, algorithms 6 (frontal-Delaunay), 5 (Delaunay), 1 (MeshAdapt), uniform size.",
+   "references": [
+    {
+     "citation": "Gmsh reference manual gmsh.texi, section 'Choosing the right unstructured algorithm' (lines 536-540)",
+     "where_opened": "research/meshgen/dl/gmsh/gmsh.texi",
+     "level": "full text read",
+     "supports": "'When high element quality is important, the Frontal-Delaunay algorithm should be tried. For very large meshes of plane surfaces the Delaunay algorithm is the fastest'; frontal method after Rebay 1993 as cited there"
+    },
+    {
+     "citation": "Gmsh LICENSE.txt and wheel metadata",
+     "where_opened": "research/meshgen/dl/gmsh/LICENSE.txt; dl2/pypi_gmsh.json",
+     "level": "full text read",
+     "supports": "GPL v2 or later with exceptions (LICENSE.txt); wheel metadata says AGPLv3+; not bundlable either way"
+    }
+   ],
+   "difference_from_current": "Advancing-front placement of vertices gives near-equilateral faces.",
+   "evidence": [
+    {
+     "measured": "cavity modes; pipeline R error; robustness",
+     "numbers": "E1 920 V frontal: mode (1,0) -2.15e-4 vs -2.79e-4, angles 39.3-87.5; pipeline web14 0.56 / 0.34 / 0.22 % vs current 0.43 / 0.32 / 0.49 %; antipads -2.36 / -1.62 / +0.29 % against ref_tri vs current +0.06 / +0.10 / +0.30; plate (Delaunay) 0.051 / 0.044 / 0.015 %; 49 awkward outlines: NaN angles on two touching-hole cases, IndexError for a contact on an edge, one ValueError; 82 and 281 negative interior cotangent sums on large plates with seeds or antipads",
+     "reference_used": "analytic (E1); same model ref_tri (pipeline)",
+     "script": "research/meshgen/e1_eigen.py; e2_pipeline.py; e4_robust.py; e5_bigplate.py",
+     "output": "research/meshgen/out/e1_eigen.txt; out/e2_*.pkl; out/e4_cases.txt; out/e5_bigplate.txt"
+    }
+   ],
+   "expected_benefit": "None in the analysis quantities.",
+   "cost_and_risk": "GPL/AGPL; worse on thin webs and antipads at the shipped scale; failures on touching holes.",
+   "decisive_experiment": "None needed.",
+   "verdict": "no-improvement",
+   "confidence": "high"
+  },
+  {
+   "id": "external-not-run",
+   "name": "Meshing packages that could not be bundled and were not run (CGAL Mesh_2 / pygalmesh, MeshPy, DistMesh, dmsh, optimesh)",
+   "description": "Licence check of the remaining open implementations named in the task; none was executed.",
+   "references": [
+    {
+     "citation": "CGAL 2D Conforming Triangulations and Meshes manual and licence",
+     "where_opened": "research/meshgen/dl/cgal/Mesh_2.txt, Mesh_2_license.txt",
+     "level": "full text read",
+     "supports": "the mesher 'implements Shewchuk's algorithm', terminates for an angle bound up to about 20.7 degrees, has lloyd_optimize_mesh_2; GPL v3 or later"
+    },
+    {
+     "citation": "pygalmesh README, LICENSE, PyPI metadata",
+     "where_opened": "research/meshgen/dl/pygalmesh/; dl2/pypi_pygalmesh.json",
+     "level": "full text read",
+     "supports": "GPL-3.0-or-later; no Windows wheels"
+    },
+    {
+     "citation": "MeshPy LICENSE",
+     "where_opened": "research/meshgen/dl/meshpy/LICENSE",
+     "level": "full text read",
+     "supports": "MIT wrapper that includes Triangle under its own licence and TetGen under AGPL"
+    },
+    {
+     "citation": "DistMesh README and distmesh2d.m (Persson and Strang, SIAM Review 2004, as cited there)",
+     "where_opened": "research/meshgen/dl/distmesh/",
+     "level": "source code read",
+     "supports": "force equilibrium of a truss of edges with Delaunay re-triangulation; GPL"
+    },
+    {
+     "citation": "dmsh 0.3.9 and optimesh 0.12.7 licence files and PyPI metadata",
+     "where_opened": "research/meshgen/dl2/pypi_dmsh.json, pypi_optimesh.json, dmsh_LICENSE.txt, optimesh_LICENSE.txt",
+     "level": "full text read",
+     "supports": "LicenseRef-Proprietary with a licence-manager dependency"
+    }
+   ],
+   "difference_from_current": "Delaunay refinement (CGAL), force-equilibrium (DistMesh, dmsh) or smoothing (optimesh) meshers.",
+   "evidence": [
+    {
+     "measured": "nothing was run; licences read",
+     "numbers": "GPL v3+ (CGAL, pygalmesh), GPL (DistMesh), Triangle licence + AGPL parts (MeshPy), proprietary (dmsh, optimesh)",
+     "reference_used": "none",
+     "script": "none",
+     "output": "research/meshgen/dl/ and dl2/"
+    }
+   ],
+   "expected_benefit": "By analogy with the candidates that were run (Triangle for Delaunay refinement, own ODT/Lloyd for smoothing): none for the analysis quantities. This is an inference, not a measurement.",
+   "cost_and_risk": "None can be bundled in the product.",
+   "decisive_experiment": "None worth running.",
+   "verdict": "unknown",
+   "confidence": "low"
+  },
+  {
+   "id": "bisect-quality-prepass",
+   "name": "Bisection pre-pass until every face reaches a minimum angle",
+   "description": "Before the analysis, feed midpoints of the longest edges of faces below 15/20/25 degrees back as seeds until the bound holds (lib.with_quality, at most 8 rounds).",
+   "references": [
+    {
+     "citation": "pi_analyzer/adapt.py:60-90 (bisect, Rivara longest-edge path)",
+     "where_opened": "pi_analyzer/adapt.py",
+     "level": "source code read",
+     "supports": "the bisection used"
+    }
+   ],
+   "difference_from_current": "Spends vertices on shape before any field is known.",
+   "evidence": [
+    {
+     "measured": "web14 and antipad boards, mean of 4 scales; robustness",
+     "numbers": "web14 q20: -0.08 % / 0.01 % at 4965 V and 702 ms per mesh (shipped -0.48 / 0.69 at 2099 V and 41 ms; two adaptive passes +0.04 / 0.11 at 3062 V); q25: 13,447 V, 1492 ms; antipads q20 -0.79 % at 2596 V (shipped -0.97 at 2250); followed by mode adaptive: web14 9386 V and 4.7 s for +0.18 %. 49 awkward outlines: no result within 20 s on two; 32,440 V on a 720-segment disc; 120 random pieces: 155,488 vertices and 19.0 s against 47,397 and 1.1 s",
+     "reference_used": "same model ref_tri and locally fine reference",
+     "script": "research/meshgen/e3_graded.py; e4_robust.py",
+     "output": "research/meshgen/out/e3_summary.txt; out/e4_cases.txt; out/e4_fuzz0.txt"
+    }
+   ],
+   "expected_benefit": "None beyond what one or two adaptive passes give with fewer vertices.",
+   "cost_and_risk": "2.4 times the vertices and 17 times the generator time on thin webs; does not terminate in time on collinear-vertex and comb outlines.",
+   "decisive_experiment": "None needed.",
+   "verdict": "worse",
+   "confidence": "high"
+  },
+  {
+   "id": "numpy-circumcentre-refine",
+   "name": "Numpy Delaunay-refinement prototype (circumcentres of poor faces as seeds)",
+   "description": "dr.with_circumcentres: up to 12 rounds; circumcentres of faces below 15/20/25 degrees become seeds of the shipped generator unless outside the copper or within 0.3 circumradius of the boundary. Boundary segments are not split.",
+   "references": [
+    {
+     "citation": "Triangle 1.6 triangle.c, description of -q (vertices added at circumcentres or off-centres of poor triangles)",
+     "where_opened": "research/meshgen/dl/triangle/drufat_triangle-c_master_triangle.c",
+     "level": "source code read",
+     "supports": "the idea imitated; a full algorithm also splits encroached boundary segments"
+    }
+   ],
+   "difference_from_current": "A few lines of numpy on top of the shipped generator.",
+   "evidence": [
+    {
+     "measured": "web14, mean of 4 scales, bounds 15 / 20 / 25 degrees",
+     "numbers": "R error 0.40 / 0.37 / 0.28 % (shipped 0.48), peak shift 0.58 / 0.51 / 0.32 % (0.69), 2180 / 2388 / 3624 V, angles still 0.5-176.7 degrees; self-check on a disc: 2.7 -> 20.0 degrees",
+     "reference_used": "same model ref_tri",
+     "script": "research/meshgen/dr.py; e8_webs.py dr",
+     "output": "research/meshgen/out/e8_web14.pkl; out/e3_summary.txt"
+    }
+   ],
+   "expected_benefit": "A third of the thin-web start-mesh error at 70 % more vertices.",
+   "cost_and_risk": "Leaves the boundary slivers; a correct version needs segment splitting, i.e. re-implementing Ruppert.",
+   "decisive_experiment": "None worth running; the adaptive loop already fixes the same error.",
+   "verdict": "marginal",
+   "confidence": "medium"
+  },
+  {
+   "id": "adaptive-loop-existing",
+   "name": "Progressive refinement at representative frequencies until the result stays within a tolerance (the owner's suggestion)",
+   "description": "Already implemented: reduce.refined with adapt.py (flux-jump indicator, Doerfler marking, longest-edge bisection, re-triangulation, stop rule 'settled'; modes adaptive = 2 % / 4 passes, fine = 0.5 % / 8 passes; default adaptive).",
+   "references": [
+    {
+     "citation": "pi_analyzer/adapt.py and reduce.py:464-530, api.py:124",
+     "where_opened": "pi_analyzer/",
+     "level": "source code read",
+     "supports": "what the loop does and which mode is the default"
+    }
+   ],
+   "difference_from_current": "None: it is the current method. Listed because the suggestion was made; the measurements show where it stops short.",
+   "evidence": [
+    {
+     "measured": "R error / peak shift of the three shipped modes at the nominal scale",
+     "numbers": "uniform: plate +0.01 / 0.11, L -2.27 / 0.37, slot -6.05 / 2.04, neck -6.77 / 3.52, field -6.10 / 3.80, web14 -5.13 / 0.60, web30 -3.18 / 0.13, antipads +11.84 / 0.13; adaptive: +0.07, +0.02, -0.62, -1.25, -1.35, +0.04, -0.04, +1.04 (antipads against ref_tri, which is 1.0 % low); fine: +0.29, -0.04, -0.29, -0.12, -0.31, +0.16, +0.12, +0.99",
+     "reference_used": "same model: ref_corner for L, slot, neck, field; uniform ref_tri otherwise",
+     "script": "research/meshgen/e9_modes.py modes",
+     "output": "research/meshgen/out/e9_modes.txt"
+    },
+    {
+     "measured": "convergence of the loop on the antipad board and the limit of mode adaptive",
+     "numbers": "antipads: R after 1-4 passes +0.35, +0.79, +0.97, +1.05 % against ref_tri, fine +1.06 %; references fine around the ports +0.985 %, fine along hole boundaries +1.07 to +1.09 %. Neck, mode adaptive: 4 passes (limit), last change 11.64 %; plate: +0.02, +0.10, +0.12, +0.18 % after 1-4 passes while Triangle references fine at the contacts lie at -0.03 to -0.08 %",
+     "reference_used": "same model, locally fine Triangle q30 meshes",
+     "script": "research/meshgen/e3_graded.py; e9_modes.py local; e9_modes.py webs; q1b_more.py",
+     "output": "research/meshgen/out/e3_summary.txt; out/e9_local_plate.txt; out/e9_local_holes.txt; out/e9_webs_holes.txt; out/q1b_passes.txt"
+    }
+   ],
+   "expected_benefit": "Already delivered: errors of 2 to 12 % (mode uniform) become 0 to 1.35 % (adaptive) and 0 to 0.3 % (fine).",
+   "cost_and_risk": "Mode adaptive ends unconverged at singular corners (pass limit); a 0.2-0.35 % disagreement with Triangle references on the plain plate is unexplained.",
+   "decisive_experiment": "Combine with the marked-rings candidate; resolve the plate disagreement with an analytic DC reference.",
+   "verdict": "confirmed-improvement",
+   "confidence": "medium"
+  }
+ ],
+ "negative_results": [
+  "Hexagonal lattice, ODT and Lloyd smoothing: no measurable gain in R, L or resonances on any board (differences inside the -0.35 ... +0.17 % scatter from lattice position); ODT 3-4x and Lloyd 7-12x the generator time.",
+  "No generator without a size field helps at re-entrant corners: start-mesh R on the neck board -5.64 % (shipped), -5.17 % (Triangle q30), -5.10 % (PythonCDT), -5.62 % (ODT).",
+  "Refinement around contacts lowers R by 0.1 to 1.2 percentage points on every board run [corrected 2027-01-02] (rings of seeds, Triangle size field, seed lattice).",
+  "Dense a-priori corner rings (16 points x 6 circles) made the start-mesh R worse on the 96-corner board: -1.67 % (range -2.39 ... -1.06) against -1.42 % shipped; the sparse version doubled the vertices for -1.15 %.",
+  "The faces above 150 degrees on thin-web boards are not where the error is: seeding the edge webs where they sit changed R by +0.009 %, seeding the 17 webs by +0.230 % of a -0.620 % deficit.",
+  "Small angles alone do not hurt accuracy: right triangles with 0.9 degree angles follow the (k h)^2 law of their long edge; a strip of 166-173 degree faces on 0.3-1.2 % of the area leaves the cavity modes unchanged.",
+  "Triangle q30 fed with the seeds of the adaptive loop: out of memory (about 10 GB) or 'Triangulation failed' in 6 of 8 runs on web14, mesh-area mismatch in 8 of 8 on the antipad board. PythonCDT with the same seeds: faces of 0.0 and 180.0 degrees and a 25 % error in the 90th percentile of |Z11|.",
+  "Triangle, PythonCDT and Gmsh fail on holes that touch each other or the rim (hang, crash, 'Duplicate vertex', NaN); the shipped generator does not.",
+  "Numpy circumcentre refinement leaves the boundary slivers (angles still 0.5-176.7 degrees) and removes only a fifth to a third of the thin-web error.",
+  "Bisection pre-pass for angle quality: 2.4x vertices and 17x generator time on thin webs, no result within 20 s on two awkward outlines.",
+  "shapely 2.2 constrained_delaunay_triangles adds no Steiner points and cannot serve as a mesher.",
+  "Uniform fine meshes are poor references: 0.78 % (neck), 0.63 % (field), about 1.0-1.1 % (antipads), 0.10 % (web14) below locally refined ones; the first E2 numbers for neck and field were understated by that much.",
+  "Under uniform refinement the thin-web error of the shipped mesh does not converge (1872 -> 9802 vertices: -0.16 to -0.73 % without trend).",
+  "Incident: my own process (Triangle with adaptive seeds) reached about 10.5 GB twice and was killed by the memory limit; the 2 GB guideline was exceeded. All later runs are forked children with a 3 GB limit and a 70 s limit."
+ ],
+ "open_questions": [
+  "Plain plate: the adaptive loop ends 0.16 to 0.29 % above the uniform reference while Triangle meshes that are fine around the contacts end 0.03 to 0.08 % below it. Which is right? Needs an analytic DC value for two lands on a rectangle with the same land model (contact-rule track).",
+  "Why is mode uniform 11.8 % high on the antipad board and 5.1 % low on the 0.14 mm web board against fine meshes of the v0.4.0 model? Not investigated here.",
+  "Marked corner rings on oblique and curved concave corners, on corners close to contacts, and on real boards with thousands of rectangular voids or thermal reliefs: accuracy, vertex budget and robustness are untested. The marking floor of 20 % of the faces makes the a-posteriori choice unselective on many-corner sheets.",
+  "Do the gains of the two confirmed candidates hold on real boards against a field solver or measurement? Every reference here shares the model under test.",
+  "The locally fine references on the antipad board still rise with refinement (+0.99, +1.07, +1.09 %); the model's true value may be another 0.1 % higher.",
+  "Should the cap of 30,000 lattice points per outline be raised or replaced? At 6 GHz on a 198x148 mm plane the wavelength rule is not met.",
+  "Should resolved antipads be 16-gons or 32-gons of equal area (0.18 % against 0.02 % residual bias at 22 % more vertices)?"
+ ],
+ "artifacts": [
+  "research/meshgen/REPORT.md",
+  "research/meshgen/lib.py",
+  "research/meshgen/boards.py",
+  "research/meshgen/q1_quality.py",
+  "research/meshgen/q1b_more.py",
+  "research/meshgen/e1_eigen.py",
+  "research/meshgen/e2_pipeline.py",
+  "research/meshgen/e2_report.py",
+  "research/meshgen/e3_graded.py",
+  "research/meshgen/e3_summary.py",
+  "research/meshgen/e4_robust.py",
+  "research/meshgen/e4b_rings.py",
+  "research/meshgen/e5_bigplate.py",
+  "research/meshgen/e6_circles.py",
+  "research/meshgen/e7_angles.py",
+  "research/meshgen/e8_webs.py",
+  "research/meshgen/dr.py",
+  "research/meshgen/e9_modes.py",
+  "research/meshgen/e10_marked.py",
+  "research/meshgen/ring_check.py",
+  "research/meshgen/out/q1_quality.txt",
+  "research/meshgen/out/q1b_passes.txt",
+  "research/meshgen/out/q1b_big3.txt",
+  "research/meshgen/out/q1b_big6.txt",
+  "research/meshgen/out/e1_eigen.txt",
+  "research/meshgen/out/e3_summary.txt",
+  "research/meshgen/out/e3_report_all.txt",
+  "research/meshgen/out/e4_cases.txt",
+  "research/meshgen/out/e4_fuzz0.txt",
+  "research/meshgen/out/e4_fuzz1.txt",
+  "research/meshgen/out/e4b_cases.txt",
+  "research/meshgen/out/e4b_fuzz0.txt",
+  "research/meshgen/out/e4b_voids.txt",
+  "research/meshgen/out/e5_bigplate.txt",
+  "research/meshgen/out/e6_circles.txt",
+  "research/meshgen/out/e7_angles.txt",
+  "research/meshgen/out/e8_attrib.txt",
+  "research/meshgen/out/e9_modes.txt",
+  "research/meshgen/out/e9_local_plate.txt",
+  "research/meshgen/out/e9_local_holes.txt",
+  "research/meshgen/out/e9_webs_web14.txt",
+  "research/meshgen/out/e9_webs_holes.txt",
+  "research/meshgen/out/e10.log",
+  "research/meshgen/out/e3_driver.log",
+  "research/meshgen/dl",
+  "research/meshgen/dl2"
+ ],
+ "not_done": [
+  "Primary papers (Ruppert, Chew, Shewchuk, Babuska-Aziz, Du-Faber-Gunzburger, Chen-Xu, Xu-Zikatanov, Rippa, Persson-Strang, Rebay, Geuzaine-Remacle) were not opened: people.eecs.berkeley.edu and arxiv.org are outside the environment's allowed network (they would have to be allowed in the environment's network settings). They are cited only as bibliographic records or as cited inside source files that were read; statements about element shape were tested directly instead (E7).",
+  "No real board, no field solver (PowerSI or other), no measurement, no GPU path: every pipeline reference is the same 2.5-D model on a finer mesh.",
+  "No analytic DC reference with the land model, so the 0.2-0.35 % disagreement on the plain plate is unresolved.",
+  "E10 (marked corner rings) was run on five synthetic boards with axis-parallel corners only; oblique and curved concave corners, corners next to contacts, the 49 awkward outlines through the loop and large many-void sheets were not run with it.",
+  "No budget or ranking rule for a-priori corner rings was designed or tested.",
+  "web30 went through E2 and the shipped modes only, not through E3 or E10. The sq board was not run with PythonCDT, ODT or contact rings.",
+  "shapely constrained Delaunay and the external packages (CGAL/pygalmesh, MeshPy, DistMesh, dmsh, optimesh) were judged from source and licence reading, not run.",
+  "PythonCDT was not tried in a Windows PyInstaller build.",
+  "The void-cost table lacks the 2000-octagon row for the dense rings (run stopped by its 170 s limit). 'e8_webs.py robust' was not run.",
+  "The cause of the large errors of mode uniform and the effect of the 30,000-point cap on high-frequency accuracy were noted, not investigated.",
+  "Wall times come from a machine shared with seven other jobs and differ by up to a factor of 2 between identical runs; only vertex and pass counts are reliable cost measures.",
+  "Nothing under <repo> was edited, committed or pushed by this track. At the final check the working tree showed changes that are not mine (.gitattributes, pyproject.toml, docs/method-research.md, research/); pi_analyzer/ was identical to my private copy."
+ ]
+}

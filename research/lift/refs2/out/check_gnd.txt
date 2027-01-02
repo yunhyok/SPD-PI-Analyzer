@@ -1,0 +1,7 @@
+nearg2  loop | cavities [1.218] mm, fitted [1.218 0.   ] | GND alone, pH: coupled 2402.2, parallel 2402.2, fitted 2402.2 | coupled - parallel 0.0, exact - lift b -40.8 of 2651.4
+deep    loop | cavities [0.1   0.518 0.1  ] mm, fitted [0.    0.207 0.207 0.   ] | GND alone, pH: coupled 311.9, parallel 205.7, fitted 350.9 | coupled - parallel 106.2, exact - lift b 142.1 of 588.6
+core    port 1 | cavities [0.218 1.    0.218] mm, fitted [0.    0.409 0.409 0.   ] | GND alone, pH: coupled 68.1, parallel 62.3, fitted 124.5 | coupled - parallel 5.8, exact - lift b 7.0 of 139.8
+core    port 2 | cavities [0.218 1.    0.218] mm, fitted [0.    0.409 0.409 0.   ] | GND alone, pH: coupled 67.2, parallel 61.5, fitted 123.0 | coupled - parallel 5.7, exact - lift b 4.9 of 134.2
+seven   port 1 | cavities [0.218 0.318 0.218] mm, fitted [0.071 0.156 0.156 0.071] | GND alone, pH: coupled 68.1, parallel 54.9, fitted 70.8 | coupled - parallel 13.1, exact - lift b 12.9 of 139.8
+seven   port 2 | cavities [0.218 0.318 0.218] mm, fitted [0.071 0.156 0.156 0.071] | GND alone, pH: coupled 96.5, parallel 41.3, fitted 94.7 | coupled - parallel 55.2, exact - lift b 54.7 of 194.2
+seven   port 3 | cavities [0.218 0.318 0.218] mm, fitted [0.071 0.156 0.156 0.071] | GND alone, pH: coupled 65.7, parallel 53.0, fitted 68.3 | coupled - parallel 12.7, exact - lift b 12.1 of 130.0

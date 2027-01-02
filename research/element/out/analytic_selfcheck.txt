@@ -1,0 +1,15 @@
+gamma [0.05453395  +0.44562221j 0.85701125 +42.35262805j
+ 2.18228407+139.12044043j 4.45047016+323.97958143j
+ 5.58588722+420.56125968j]
+transfer g: x-sum vs y-sum, max rel diff 3.2433299823743066e-15
+g_reg: y-offset vs x-offset 4.775828649407833e-08  d=0.1mm vs 0.2mm 4.679118731877596e-07
+double series kmax=20000: self abs rel diff [1.09605155e-06 2.83093465e-03 9.80609838e-03 6.31033312e-03
+ 8.32841952e-03]
+     self difference between successive frequencies (Kummer, k^-4 tail) rel diff [4.77618420e-08 2.90725143e-07 5.90024002e-07]
+     transfer rel diff [6.37327811e-13 2.04410164e-09 2.32291068e-08 1.27441524e-08
+ 2.06893485e-08]
+double series kmax=80000: self abs rel diff [2.75641987e-07 7.11940569e-04 2.46606933e-03 1.58686078e-03
+ 2.09425339e-03]
+     self difference between successive frequencies (Kummer, k^-4 tail) rel diff [8.09525408e-10 9.56943612e-09 1.14815103e-08]
+     transfer rel diff [3.65222846e-14 1.17662010e-10 1.33707902e-09 7.33490007e-10
+ 1.19067108e-09]

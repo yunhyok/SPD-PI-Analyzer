@@ -1,0 +1,80 @@
+corner     limit  4 ok     cells   1000+   843 ( 1.45x) cpu  0.23s | p90  0.818 away  1.263 low  1.049 trel  0.333 band  4.270 | passes/last change: V:2@0.34% GND:1@0.22%
+corner     limit  6 ok     cells   1000+   843 ( 1.45x) cpu  0.26s | p90  0.818 away  1.263 low  1.049 trel  0.333 band  4.270 | passes/last change: V:2@0.34% GND:1@0.22%
+corner     limit  8 ok     cells   1000+   843 ( 1.45x) cpu  0.22s | p90  0.818 away  1.263 low  1.049 trel  0.333 band  4.270 | passes/last change: V:2@0.34% GND:1@0.22%
+corner     limit 12 ok     cells   1000+   843 ( 1.45x) cpu  0.22s | p90  0.818 away  1.263 low  1.049 trel  0.333 band  4.270 | passes/last change: V:2@0.34% GND:1@0.22%
+field03    limit  4 LIMIT  cells   1571+   839 ( 1.71x) cpu  0.50s | p90  2.424 away  5.676 low  2.713 trel  3.261 band 24.750 | passes/last change: V:4@1.60% GND:1@0.10%
+field03    limit  6 ok     cells   1921+   839 ( 1.96x) cpu  0.71s | p90  1.481 away  3.305 low  1.592 trel  1.996 band 14.599 | passes/last change: V:5@1.07% GND:1@0.10%
+field03    limit  8 ok     cells   1921+   839 ( 1.96x) cpu  0.68s | p90  1.481 away  3.305 low  1.592 trel  1.996 band 14.599 | passes/last change: V:5@1.07% GND:1@0.10%
+field03    limit 12 ok     cells   1921+   839 ( 1.96x) cpu  0.69s | p90  1.481 away  3.305 low  1.592 trel  1.996 band 14.599 | passes/last change: V:5@1.07% GND:1@0.10%
+field2     limit  4 LIMIT  cells   1618+   840 ( 1.74x) cpu  0.54s | p90  1.823 away  4.921 low  2.338 trel  2.881 band 20.862 | passes/last change: V:4@1.55% GND:1@0.18%
+field2     limit  6 ok     cells   1905+   840 ( 1.94x) cpu  0.69s | p90  1.156 away  3.038 low  1.459 trel  1.866 band 13.121 | passes/last change: V:5@0.86% GND:1@0.18%
+field2     limit  8 ok     cells   1905+   840 ( 1.94x) cpu  0.73s | p90  1.156 away  3.038 low  1.459 trel  1.866 band 13.121 | passes/last change: V:5@0.86% GND:1@0.18%
+field2     limit 12 ok     cells   1905+   840 ( 1.94x) cpu  0.82s | p90  1.156 away  3.038 low  1.459 trel  1.866 band 13.121 | passes/last change: V:5@0.86% GND:1@0.18%
+gpair      limit  4 ok     cells    964+  1088 ( 1.62x) cpu  0.24s | p90  0.629 away  1.397 low  0.956 trel  1.089 band  7.603 | passes/last change: V:2@0.32% GND:2@0.58%
+gpair      limit  6 ok     cells    964+  1088 ( 1.62x) cpu  0.23s | p90  0.629 away  1.397 low  0.956 trel  1.089 band  7.603 | passes/last change: V:2@0.32% GND:2@0.58%
+gpair      limit  8 ok     cells    964+  1088 ( 1.62x) cpu  0.23s | p90  0.629 away  1.397 low  0.956 trel  1.089 band  7.603 | passes/last change: V:2@0.32% GND:2@0.58%
+gpair      limit 12 ok     cells    964+  1088 ( 1.62x) cpu  0.27s | p90  0.629 away  1.397 low  0.956 trel  1.089 band  7.603 | passes/last change: V:2@0.32% GND:2@0.58%
+lowz       limit  4 LIMIT  cells   1716+   839 ( 1.97x) cpu  0.45s | p90  0.468 away  0.948 low  0.270 trel  0.703 band  8.353 | passes/last change: V:4@2.11% GND:1@0.20%
+lowz       limit  6 ok     cells   2224+   839 ( 2.36x) cpu  0.55s | p90  0.394 away  0.710 low  0.209 trel  0.577 band  6.181 | passes/last change: V:5@0.54% GND:1@0.20%
+lowz       limit  8 ok     cells   2224+   839 ( 2.36x) cpu  0.61s | p90  0.394 away  0.710 low  0.209 trel  0.577 band  6.181 | passes/last change: V:5@0.54% GND:1@0.20%
+lowz       limit 12 ok     cells   2224+   839 ( 2.36x) cpu  0.47s | p90  0.394 away  0.710 low  0.209 trel  0.577 band  6.181 | passes/last change: V:5@0.54% GND:1@0.20%
+lshape     limit  4 ok     cells   1008+  1204 ( 1.39x) cpu  0.21s | p90  0.529 away  2.614 low  0.000 trel  0.146 band  7.538 | passes/last change: V:2@0.46% GND:1@0.00%
+lshape     limit  6 ok     cells   1008+  1204 ( 1.39x) cpu  0.20s | p90  0.529 away  2.614 low  0.000 trel  0.146 band  7.538 | passes/last change: V:2@0.46% GND:1@0.00%
+lshape     limit  8 ok     cells   1008+  1204 ( 1.39x) cpu  0.19s | p90  0.529 away  2.614 low  0.000 trel  0.146 band  7.538 | passes/last change: V:2@0.46% GND:1@0.00%
+lshape     limit 12 ok     cells   1008+  1204 ( 1.39x) cpu  0.19s | p90  0.529 away  2.614 low  0.000 trel  0.146 band  7.538 | passes/last change: V:2@0.46% GND:1@0.00%
+neck2      limit  4 LIMIT  cells   1756+   842 ( 2.02x) cpu  0.43s | p90  0.869 away  1.491 low  2.968 trel  1.000 band 12.425 | passes/last change: V:4@1.53% GND:1@0.11%
+neck2      limit  6 ok     cells   2375+   842 ( 2.50x) cpu  0.48s | p90  0.510 away  0.810 low  1.663 trel  0.650 band  7.157 | passes/last change: V:5@1.05% GND:1@0.11%
+neck2      limit  8 ok     cells   2375+   842 ( 2.50x) cpu  0.49s | p90  0.510 away  0.810 low  1.663 trel  0.650 band  7.157 | passes/last change: V:5@1.05% GND:1@0.11%
+neck2      limit 12 ok     cells   2375+   842 ( 2.50x) cpu  0.45s | p90  0.510 away  0.810 low  1.663 trel  0.650 band  7.157 | passes/last change: V:5@1.05% GND:1@0.11%
+neck2free  limit  4 LIMIT  cells   1805+   826 ( 2.05x) cpu  0.30s | p90  0.853 away  2.562 low  3.271 trel  1.457 band 13.201 | passes/last change: V:4@1.48% GND:1@0.11%
+neck2free  limit  6 ok     cells   2499+   826 ( 2.59x) cpu  0.47s | p90  0.589 away  1.472 low  1.854 trel  0.930 band  7.532 | passes/last change: V:5@0.97% GND:1@0.11%
+neck2free  limit  8 ok     cells   2499+   826 ( 2.59x) cpu  0.40s | p90  0.589 away  1.472 low  1.854 trel  0.930 band  7.532 | passes/last change: V:5@0.97% GND:1@0.11%
+neck2free  limit 12 ok     cells   2499+   826 ( 2.59x) cpu  0.46s | p90  0.589 away  1.472 low  1.854 trel  0.930 band  7.532 | passes/last change: V:5@0.97% GND:1@0.11%
+neckfree   limit  4 LIMIT  cells   1911+   837 ( 2.14x) cpu  0.37s | p90  1.259 away  3.166 low  3.882 trel  1.871 band 13.890 | passes/last change: V:4@1.74% GND:1@0.04%
+neckfree   limit  6 ok     cells   2669+   837 ( 2.73x) cpu  0.49s | p90  0.776 away  1.779 low  2.164 trel  1.095 band  8.092 | passes/last change: V:5@0.91% GND:1@0.04%
+neckfree   limit  8 ok     cells   2669+   837 ( 2.73x) cpu  0.50s | p90  0.776 away  1.779 low  2.164 trel  1.095 band  8.092 | passes/last change: V:5@0.91% GND:1@0.04%
+neckfree   limit 12 ok     cells   2669+   837 ( 2.73x) cpu  0.40s | p90  0.776 away  1.779 low  2.164 trel  1.095 band  8.092 | passes/last change: V:5@0.91% GND:1@0.04%
+neckvia    limit  4 LIMIT  cells   1837+   835 ( 2.08x) cpu  0.34s | p90  1.170 away  2.978 low  3.678 trel  0.949 band 14.120 | passes/last change: V:4@1.69% GND:1@0.05%
+neckvia    limit  6 ok     cells   2545+   835 ( 2.63x) cpu  0.41s | p90  0.576 away  1.609 low  2.012 trel  0.546 band  7.969 | passes/last change: V:5@0.86% GND:1@0.05%
+neckvia    limit  8 ok     cells   2545+   835 ( 2.63x) cpu  0.41s | p90  0.576 away  1.609 low  2.012 trel  0.546 band  7.969 | passes/last change: V:5@0.86% GND:1@0.05%
+neckvia    limit 12 ok     cells   2545+   835 ( 2.63x) cpu  0.49s | p90  0.576 away  1.609 low  2.012 trel  0.546 band  7.969 | passes/last change: V:5@0.86% GND:1@0.05%
+overlap    limit  4 ok     cells    754+   840 ( 1.25x) cpu  0.27s | p90  0.544 away  0.660 low  0.660 trel  0.427 band  3.081 | passes/last change: V:1@0.23% GND:1@0.06%
+overlap    limit  6 ok     cells    754+   840 ( 1.25x) cpu  0.30s | p90  0.544 away  0.660 low  0.660 trel  0.427 band  3.081 | passes/last change: V:1@0.23% GND:1@0.06%
+overlap    limit  8 ok     cells    754+   840 ( 1.25x) cpu  0.28s | p90  0.544 away  0.660 low  0.660 trel  0.427 band  3.081 | passes/last change: V:1@0.23% GND:1@0.06%
+overlap    limit 12 ok     cells    754+   840 ( 1.25x) cpu  0.20s | p90  0.544 away  0.660 low  0.660 trel  0.427 band  3.081 | passes/last change: V:1@0.23% GND:1@0.06%
+row3       limit  4 ok     cells   1250+   832 ( 1.64x) cpu  0.29s | p90  0.533 away  1.717 low  1.486 trel  1.210 band  2.898 | passes/last change: V:3@0.25% GND:1@0.12%
+row3       limit  6 ok     cells   1250+   832 ( 1.64x) cpu  0.30s | p90  0.533 away  1.717 low  1.486 trel  1.210 band  2.898 | passes/last change: V:3@0.25% GND:1@0.12%
+row3       limit  8 ok     cells   1250+   832 ( 1.64x) cpu  0.26s | p90  0.533 away  1.717 low  1.486 trel  1.210 band  2.898 | passes/last change: V:3@0.25% GND:1@0.12%
+row3       limit 12 ok     cells   1250+   832 ( 1.64x) cpu  0.27s | p90  0.533 away  1.717 low  1.486 trel  1.210 band  2.898 | passes/last change: V:3@0.25% GND:1@0.12%
+slotend    limit  4 LIMIT  cells   1560+   853 ( 1.90x) cpu  0.36s | p90  0.687 away  1.544 low  0.653 trel  0.365 band 13.346 | passes/last change: V:4@3.89% GND:1@0.05%
+slotend    limit  6 LIMIT  cells   2606+   853 ( 2.72x) cpu  0.52s | p90  0.636 away  0.741 low  0.501 trel  0.255 band  5.940 | passes/last change: V:6@2.53% GND:1@0.05%
+slotend    limit  8 ok     cells   4420+   853 ( 4.15x) cpu  0.93s | p90  0.286 away  0.381 low  0.309 trel  0.238 band  2.207 | passes/last change: V:8@1.62% GND:1@0.05%
+slotend    limit 12 ok     cells   4420+   853 ( 4.15x) cpu  1.00s | p90  0.286 away  0.381 low  0.309 trel  0.238 band  2.207 | passes/last change: V:8@1.62% GND:1@0.05%
+staple     limit  4 LIMIT  cells   1663+   828 ( 1.96x) cpu  0.48s | p90  4.190 away  8.428 low  2.122 trel  5.233 band 40.091 | passes/last change: V:4@5.19% GND:1@0.09%
+staple     limit  6 LIMIT  cells   2882+   828 ( 2.91x) cpu  0.71s | p90  2.013 away  3.333 low  0.953 trel  2.257 band 17.924 | passes/last change: V:6@1.87% GND:1@0.09%
+staple     limit  8 ok     cells   3674+   828 ( 3.54x) cpu  0.86s | p90  1.410 away  2.231 low  0.671 trel  1.534 band 12.230 | passes/last change: V:7@1.28% GND:1@0.09%
+staple     limit 12 ok     cells   3674+   828 ( 3.54x) cpu  0.94s | p90  1.410 away  2.231 low  0.671 trel  1.534 band 12.230 | passes/last change: V:7@1.28% GND:1@0.09%
+straddle   limit  4 LIMIT  cells   1731+  1223 ( 2.21x) cpu  0.44s | p90  1.166 away  1.324 low  1.221 trel  0.147 band  4.230 | passes/last change: V:4@1.88% GND:2@0.05%
+straddle   limit  6 ok     cells   2239+  1223 ( 2.59x) cpu  0.53s | p90  1.721 away  1.913 low  1.811 trel  0.140 band  3.509 | passes/last change: V:5@0.82% GND:2@0.05%
+straddle   limit  8 ok     cells   2239+  1223 ( 2.59x) cpu  0.54s | p90  1.721 away  1.913 low  1.811 trel  0.140 band  3.509 | passes/last change: V:5@0.82% GND:2@0.05%
+straddle   limit 12 ok     cells   2239+  1223 ( 2.59x) cpu  0.56s | p90  1.721 away  1.913 low  1.811 trel  0.140 band  3.509 | passes/last change: V:5@0.82% GND:2@0.05%
+thin       limit  4 LIMIT  cells   1997+   826 ( 2.17x) cpu  0.39s | p90  1.501 away  5.240 low  5.797 trel  2.986 band 32.613 | passes/last change: V:4@8.33% GND:1@0.10%
+thin       limit  6 LIMIT  cells   3322+   826 ( 3.19x) cpu  0.61s | p90  0.152 away  0.237 low  0.303 trel  0.158 band  0.596 | passes/last change: V:6@3.11% GND:1@0.10%
+thin       limit  8 ok     cells   4185+   826 ( 3.85x) cpu  0.75s | p90  0.172 away  0.217 low  0.329 trel  0.217 band  1.316 | passes/last change: V:7@0.35% GND:1@0.10%
+thin       limit 12 ok     cells   4185+   826 ( 3.85x) cpu  0.76s | p90  0.172 away  0.217 low  0.329 trel  0.217 band  1.316 | passes/last change: V:7@0.35% GND:1@0.10%
+twolayer   limit  4 ok     cells    776+   840 ( 1.28x) cpu  0.14s | p90  0.225 away  0.516 low  0.278 trel  0.078 band  5.733 | passes/last change: V:1@0.25% GND:1@0.02%
+twolayer   limit  6 ok     cells    776+   840 ( 1.28x) cpu  0.14s | p90  0.225 away  0.516 low  0.278 trel  0.078 band  5.733 | passes/last change: V:1@0.25% GND:1@0.02%
+twolayer   limit  8 ok     cells    776+   840 ( 1.28x) cpu  0.15s | p90  0.225 away  0.516 low  0.278 trel  0.078 band  5.733 | passes/last change: V:1@0.25% GND:1@0.02%
+twolayer   limit 12 ok     cells    776+   840 ( 1.28x) cpu  0.13s | p90  0.225 away  0.516 low  0.278 trel  0.078 band  5.733 | passes/last change: V:1@0.25% GND:1@0.02%
+vias200    limit  4 ok     cells   2436+  1658 ( 1.44x) cpu  0.75s | p90  0.347 away  0.494 low  0.494 trel  0.500 band  2.781 | passes/last change: V:2@0.42% GND:1@0.12%
+vias200    limit  6 ok     cells   2436+  1658 ( 1.44x) cpu  0.71s | p90  0.347 away  0.494 low  0.494 trel  0.500 band  2.781 | passes/last change: V:2@0.42% GND:1@0.12%
+vias200    limit  8 ok     cells   2436+  1658 ( 1.44x) cpu  0.80s | p90  0.347 away  0.494 low  0.494 trel  0.500 band  2.781 | passes/last change: V:2@0.42% GND:1@0.12%
+vias200    limit 12 ok     cells   2436+  1658 ( 1.44x) cpu  0.77s | p90  0.347 away  0.494 low  0.494 trel  0.500 band  2.781 | passes/last change: V:2@0.42% GND:1@0.12%
+
+18 boards; error in percent, median (max) over boards; 'over' = runs that ended as settled with the error above max(2 %, 2 x reference resolution)
+limit | settled limit | cells end/start: median max | CPU s: median sum |            p90 |           away |            low |           trel |           band | settled over: p90 away low trel
+    4 |       7    11 |              1.82  2.21 |         0.36    6.7 |  0.835 ( 4.19) |  1.631 ( 8.43) |  1.354 ( 5.80) |  0.974 ( 5.23) | 10.389 (40.09) |    0    1    0    0 | at the limit: field03 field2 lowz neck2 neck2free neckfree neckvia slotend staple straddle thin
+    6 |      15     3 |              2.16  3.19 |         0.48    8.3 |  0.583 ( 2.01) |  1.434 ( 3.33) |  1.003 ( 2.16) |  0.562 ( 2.26) |  6.669 (17.92) |    0    3    2    0 | at the limit: slotend staple thin
+    8 |      18     0 |              2.16  4.15 |         0.49    9.0 |  0.560 ( 1.72) |  1.434 ( 3.31) |  1.003 ( 2.16) |  0.562 ( 2.00) |  6.669 (14.60) |    0    3    2    0 | at the limit: 
+   12 |      18     0 |              2.16  4.15 |         0.47    9.1 |  0.560 ( 1.72) |  1.434 ( 3.31) |  1.003 ( 2.16) |  0.562 ( 2.00) |  6.669 (14.60) |    0    3    2    0 | at the limit: 
+exit 0

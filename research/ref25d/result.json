@@ -1,0 +1,358 @@
+{
+ "track": "ref25d",
+ "summary": "Built and checked an independent exact 2.5D multilayer plane reference (mlplane.py: P1 FEM on one conforming mesh, every sheet potential an unknown, two-sided sheet impedance z11/z12, equipotential-disc contacts on a ring-refined mesh) and a reusable analytic module (cavity.zcavity: one rectangular pair; cavity.zstack: N sheets of one outline). Reference vs series on six boards: median <=0.38 % per band, loop L and R within 0.12 %, transfer through a shared sheet (1e-4..1e-8 ohm) within 0.005 % median; slot board (no series): two meshes within 0.13 % median. A round-off defect of the plain nodal system below 1 MHz (errors 1e1..1e7 between cavities) was found and removed by deflating conductor-constant potentials. FastHenry (3D quasi-static, non-commercial licence, research only): equal outlines R within 1 %, L 1-4 % below 2.5D (fringing); different outlines (slot) the 2.5D model holds only above about 0.1-1 MHz. v0.4.0 on boards (a)-(g) with its via model excluded: uniform/adaptive/fine agree with each other within about 2 points, while the distance to the reference is 10-140 % median above 100 MHz on most boards and the loop inductance at a port is 0.78-2.36 x exact. Causes isolated: A, return path counted twice (GND sheet in series with a rail that is already the complete plane pair: L and board R x1.41, L x2.2 for an island); B, one homogenised gap per sheet (half-covered sheet L x1.9, slot ignored); C, every facing sheet taken as return (L x0.49-0.56, hidden by A so that L reads 0.93-0.98); E, coupling through a shared sheet wrong by 50x at 100 MHz and 4e4x at 1 GHz. Mesh-to-mesh convergence ('fine': last change 0.26-1.06 %) cannot see any of these. Skipped: real boards, PowerSI, 3D full-wave, ports with separated P/G terminals, MFDM/MFEM full texts (hosts refused). Risk: all evidence is seven synthetic boards against 2.5D references; the repo copy research/ref25d (made at 15:00 UTC) is older than the final state and lacks REPORT.md.",
+ "report": "research/ref25d/REPORT.md",
+ "current_method": [
+  {
+   "aspect": "Rail (power sheet) metal",
+   "code": "pi_analyzer/mesh.py:355-359",
+   "assessment": "r = (1 + split)/(t sigma), ell = mu0 gap: the sheet plus its image, i.e. the complete plane-pair loop. Right on its own for equal outlines: with the GND sheet impedance zeroed, case a matches the series to 0.05 % in L and R and <=0.53 % median in every band."
+  },
+  {
+   "aspect": "GND sheet network",
+   "code": "pi_analyzer/mesh.py:355-359; pi_analyzer/ground.py:81,144; pi_analyzer/solver.py:191-272",
+   "assessment": "GND meshed again (r = 1/(t sigma), ell = mu0 gap/2), reduced to 7-25 unknowns and put in series between GND terminals. With co-located P/G terminals this counts the return twice: L x1.416 and board R x1.415 (a), L x2.18 (b), x1.46 (f same side), x1.20 (g). 80-85 % of a full double count; the remainder was not traced."
+  },
+  {
+   "aspect": "Gap homogenisation in pair_planes",
+   "code": "pi_analyzer/geometry.py:23-89 (lines 68, 83); capacitance pi_analyzer/mesh.py:407-411",
+   "assessment": "One gap per sheet = area/sum(overlap/distance), capacitance spread over the whole sheet. Half-covered sheet becomes a whole sheet at 2d: L x1.90, largest bare peak at 0.38 x the exact frequency; a GND slot becomes +3 % gap and no slot. With GND Z = 0 the program equals the analytic cavity of the homogenised board to <=0.41 % median (c, f)."
+  },
+  {
+   "aspect": "Facing sheets all treated as returns",
+   "code": "pi_analyzer/geometry.py:36-73, 77-78",
+   "assessment": "A rail between two GND sheets or under another rail gets gap d/2 and r = 1.5/(t sigma) whether or not the sheets are joined near the port. Alone: L x0.488 (d), x0.562 (e). In v0.4.0 it cancels against the GND double count (L x0.93-0.98) while R (x1.16-1.24) and resonances stay wrong."
+  },
+  {
+   "aspect": "Sheet-to-sheet coupling by low-order modes",
+   "code": "pi_analyzer/fields.py:40-67 (count at 44), 81-125; pi_analyzer/mesh.py:412-425",
+   "assessment": "min(n-1, 5, 1 + int(5 extent/wavelength)) modes per sheet. Case e, P to GND through both cavities: L x0.79, R x1.51; closed P-Q transfer 106 % off below 10 MHz. Not separated from the other causes by its own experiment."
+  },
+  {
+   "aspect": "Two faces of one sheet",
+   "code": "pi_analyzer/mesh.py:355-359 (one node set per sheet, no mutual term)",
+   "assessment": "Exact coupling of the faces is z12 = (g/sigma)/sinh(g t). v0.4.0, ports on opposite faces of a power sheet (d): transfer x1.01 at 100 kHz, x(0.39+2.6j) at 10 MHz, x50 at 100 MHz, x4e4 at 1 GHz, x1e7 at 3 GHz. Rails on opposite faces of GND (g): x-0.009 at 100 kHz, x17 at 1 GHz, x8e4 at 3 GHz."
+  },
+  {
+   "aspect": "Mesh modes uniform / adaptive / fine",
+   "code": "pi_analyzer/adapt.py:9; pi_analyzer/reduce.py:480; pi_analyzer/mesh.py:296",
+   "assessment": "All three within about 2 points of each other on all seven boards; none reduces the model error. Refinement works where the model is right (a with GND Z = 0: 0.69 % uniform to 0.065 % adaptive, median 0.1-1 GHz). 'fine' ends with last change 0.26-1.06 % on boards that are 10-140 % off."
+  }
+ ],
+ "candidates": [
+  {
+   "id": "mlplane",
+   "name": "mlplane.py: exact 2.5D multilayer plane FEM (reference tool)",
+   "description": "P1 elements on one conforming triangular mesh of all sheets; unknown = potential of every copper sheet; per triangle (B' inv(Zc) B) x K_T + (B' Yc B) x M_T with Zc tridiagonal (jw mu0 d + z11 + z11', -z12) from the exact two-sided sheet impedance; apertures and sheet edges handled by the column losing a sheet; contacts are equipotential discs on geometric node rings; lumped branches; conductor-constant null space deflated. numpy/scipy/shapely only.",
+   "references": [
+    {
+     "citation": "GT-CHIPS/PDN-Impedance-Analysis, calc_Z_plane.m, commit a2df26c",
+     "where_opened": "research/ref25d/lit/gh/GT-CHIPS_PDN-Impedance-Analysis/calc_Z_plane.m",
+     "level": "source code read",
+     "supports": "Single plane pair per square: series Rdc + Rac + jw mu0 d with both planes in R, shunt jwC + G."
+    },
+    {
+     "citation": "drewsum/KiPI, kipi/ac/solver/fem.py, commit 6737430 (GPL-3, research reading only)",
+     "where_opened": "research/ref25d/lit/gh/drewsum_KiPI/kipi/ac/solver/fem.py",
+     "level": "source code read (docstring and structure, not run)",
+     "supports": "A sheet with two faces and a 2x2 sheet impedance (Z11, Z12) in a P1 element matrix inv(Z) x stiffness; its author notes a low-frequency cancellation problem of the per-face form."
+    },
+    {
+     "citation": "Engin, Bharath, Swaminathan, Multilayered Finite-Difference Method (MFDM) for Modeling of Package and Printed Circuit Board Planes, IEEE Trans. EMC 49(2) 441-447, 2007, DOI 10.1109/TEMC.2007.893331; Bharath/Choi/Swaminathan MFEM; US patents 7,895,540 and 8,219,377",
+     "where_opened": "search engine results only (epsilon.ece.gatech.edu and patents.google.com not reachable)",
+     "level": "abstract or bibliographic record only",
+     "supports": "Nothing here rests on them; the formulation is labelled own derivation and its identity with MFDM/MFEM is not verified."
+    }
+   ],
+   "difference_from_current": "v0.4.0: one mesh per rail sheet with a single homogenised gap and image return, a separate reduced GND network in series, at most 5 modes between sheets, no coupling term between the two faces of a sheet. mlplane: all sheets on one mesh with their own potentials, local gaps, real outlines and apertures, GND and power alike, z12 between faces, no modes.",
+   "evidence": [
+    {
+     "measured": "mlplane (h 0.5 mm, 32 nodes a ring, mixed mass) against the analytic series, boards a-e and g, 181 log points 0.1 MHz-3 GHz",
+     "numbers": "median <=0.38 % in every band and group; maxima <=2.9 % (6.2 % for d with stitching vias) on resonance flanks; loop L and R within 0.12 %; cross-sheet transfer 6.9e-5..1.8e-8 ohm: median 0.005 % (d), 0.0015 % (g)",
+     "reference_used": "cavity.zcavity / cavity.zstack (analytic; same 2.5D model, separate code path)",
+     "script": "research/ref25d/scripts/compare.py",
+     "output": "research/ref25d/out/summary.md"
+    },
+    {
+     "measured": "Mesh and mass convergence on one plane pair (board of case a), 46 points",
+     "numbers": "loop L error 0.005-0.37 %, not monotonic in h or ring count; self Z at 1-3 GHz: 1.7-2.0 % at h 1 mm; at h 0.5 mm 0.55 % consistent, 0.33 % lumped, 0.26 % mixed; 0.02-0.13 % at h 0.35 mm",
+     "reference_used": "cavity.zcavity",
+     "script": "research/ref25d/scripts/validate.py",
+     "output": "research/ref25d/out/validate_coarse.txt"
+    },
+    {
+     "measured": "Three-sheet stack, every entry, with and without deflation; disc radius scan",
+     "numbers": "plain system max relative error 9.2e6 (1 kHz), 1.4e4 (10 kHz), 1.3e3 (100 kHz), 9.1 (1 MHz); deflated 2.4e-2, 2.2e-3, 1.2e-3, 1.2e-3 on three meshes; the 1.2e-3 is disc-vs-ring: 0.46 % at 200 um to 0.011 % at 25 um",
+     "reference_used": "cavity.zstack",
+     "script": "research/ref25d/scripts/check_stack.py",
+     "output": "research/ref25d/out/check_stack.txt"
+    },
+    {
+     "measured": "Slot board f (no series): two more meshes against h 0.5 mm",
+     "numbers": "h 0.35 mm / 48 a ring: 0.005-0.054 % below 100 MHz, median <=0.13 % above, max 2.8 %; h 1 mm: <=0.31 %, median <=0.6 %, max 17 % at one resonance point",
+     "reference_used": "mlplane itself at h 0.5 mm (self-consistency only: shares model and code)",
+     "script": "research/ref25d/scripts/compare.py",
+     "output": "research/ref25d/out/compare_f.md"
+    },
+    {
+     "measured": "Resistive limit where outlines differ: 2.5D model at 100 kHz against the two sheets conducting independently",
+     "numbers": "model/independent: a 1.0000 (control), b 1.030, c 1.0003, f same side 1.004, f across slot 1.117",
+     "reference_used": "sum of single-sheet two-point resistances computed with mlplane (same mesh rules; the 3D resistive limit, confirmed by FastHenry within 2-5 % on the slot test)",
+     "script": "research/ref25d/scripts/dc_limit.py",
+     "output": "research/ref25d/out/dc_limit.txt"
+    },
+    {
+     "measured": "Cost on one shared core",
+     "numbers": "two sheets, 21k nodes: 16-78 s for 181 frequencies; three sheets, 23-26k nodes, 46-52k unknowns: 305-407 s (1.7-2.3 s a frequency); h 1 mm, 7.5k nodes: 0.07 s a frequency; <=0.7 GB",
+     "reference_used": "none (timing)",
+     "script": "research/ref25d/scripts/run_all_reference.sh",
+     "output": "research/ref25d/out/reference_runs.txt"
+    }
+   ],
+   "expected_benefit": "An outside answer for plane stacks with arbitrary outlines, apertures, several sheets and vias as lumped branches, so that each approximation of the program can be measured separately. As a formulation it has none of causes A-E by construction; that was not tested inside the program.",
+   "cost_and_risk": "Reference only: vertical contacts, no traces or parts with separated pads; every contact must be about 3 mm (h 0.5 mm) from every outline; 2.5D limits (L 1-4 % high from fringing on a 20 mm board; sheets of different outline wrong below about 0.1-1 MHz; no barrels, antipads, radiation). Own derivation, not tied to MFDM/MFEM. A direct solve per frequency is 5-50 x slower than the reduced sweep of v0.4.0.",
+   "decisive_experiment": "Run the seven boards and one real board in a 3D full-wave solver or PowerSI on the offline machine and compare with out/ref_*.npz; for the program, implement the column formulation on its own mesh for cases a, b, d, g and rerun scripts/compare.py.",
+   "verdict": "promising",
+   "confidence": "high"
+  },
+  {
+   "id": "zcavity",
+   "name": "cavity.zcavity: analytic series for one rectangular plane pair",
+   "description": "Neumann double cosine series of the open rectangle with conductor loss (coth surface impedance of both sheets) and dielectric loss kept exactly in prefactor and wavenumber; one direction summed in closed form (single sum, about 1e4 terms for a 40 um port); round ports as uniform ring currents through I0 factors. Reusable: from cavity import zcavity.",
+   "references": [
+    {
+     "citation": "MohamoudAli12/FaradEye, faradeye/si/cavity.py (HEAD)",
+     "where_opened": "research/ref25d/lit/raw/faradeye_cavity.py",
+     "level": "source code read",
+     "supports": "The double-sum form Z = jw mu h/(ab) sum chi_m^2 chi_n^2 f_mn^2/(k_mn^2 - k^2); its attribution to Okoshi and to Lei, Techentin, Gilbert 1999 is in its docstring only and not verified."
+    },
+    {
+     "citation": "GT-CHIPS/PDN-Impedance-Analysis, calc_Z_plane.m, commit a2df26c",
+     "where_opened": "research/ref25d/lit/gh/GT-CHIPS_PDN-Impedance-Analysis/calc_Z_plane.m",
+     "level": "source code read",
+     "supports": "Per-square series impedance and per-area shunt admittance of a plane pair."
+    }
+   ],
+   "difference_from_current": "Not a method of the program: an exact 2.5D answer for rectangular pairs (cases a, b, c) with loss and finite port size.",
+   "evidence": [
+    {
+     "measured": "Single sum against the plain double series with J0 port factors (1500 x 750 modes), 40 x 20 mm pair",
+     "numbers": "relative difference 1.3e-10, 6.2e-8, 5.5e-5, 8.7e-5, 2.7e-3 at 0.1 MHz, 10 MHz, 300 MHz, 1.9 GHz, 3 GHz; plane capacitance at 1 kHz within 1e-3",
+     "reference_used": "brute-force double series (same model, different summation)",
+     "script": "research/ref25d/cavity.py",
+     "output": "research/ref25d/out/cavity_selfcheck.txt"
+    },
+    {
+     "measured": "Same check on the 80 x 50 mm board with more modes",
+     "numbers": "3 GHz difference 5.5e-3 with 1500 x 750 modes, 2.4e-3 with 3000 x 1875: the residue is truncation of the double series",
+     "reference_used": "brute-force double series",
+     "script": "research/ref25d/scripts/validate.py",
+     "output": "research/ref25d/out/validate_coarse.txt"
+    }
+   ],
+   "expected_benefit": "Exact plane-pair answer for any track, 6-11 s for 181 frequencies and 3 ports of 40 um.",
+   "cost_and_risk": "Rectangles only; transparent ring ports (an equipotential disc differs by about (r/distance)^2); shares the 2.5D assumptions, so it cannot show fringing.",
+   "decisive_experiment": "3D full-wave of one rectangular pair (offline) for the resonant range; nothing more needed for the mathematics.",
+   "verdict": "promising",
+   "confidence": "high"
+  },
+  {
+   "id": "zstack",
+   "name": "cavity.zstack: analytic series for N sheets of one rectangular outline",
+   "description": "For a uniform stack -lap v + (Zc Yc) v = Zc J; eigen-decomposition Zc Yc = T diag(lam) inv(T) turns it into N-1 scalar cavities: Z_pq = b_p' T diag(<G_k>_pq) inv(T) Zc b_q. Ports between any two sheets; two-sided sheet impedance z11, z12.",
+   "references": [
+    {
+     "citation": "drewsum/KiPI, kipi/ac/solver/fem.py, commit 6737430",
+     "where_opened": "research/ref25d/lit/gh/drewsum_KiPI/kipi/ac/solver/fem.py",
+     "level": "source code read",
+     "supports": "Use of a slab impedance pair (Z11, Z12) for a sheet with current on both faces; the modal decomposition is an own derivation."
+    }
+   ],
+   "difference_from_current": "Not a method of the program: exact 2.5D answer for cases d, e, g including the screening through a sheet, which v0.4.0 does not model.",
+   "evidence": [
+    {
+     "measured": "Built-in identities",
+     "numbers": "two sheets = zcavity to 1e-9; three equal sheets, top-to-bottom port = twice one pair with z11 - z12 to 1e-9; no conductor loss: lower cavity exactly 0; reciprocity and port sum rule to 1e-9",
+     "reference_used": "zcavity and closed-form reductions",
+     "script": "research/ref25d/cavity.py",
+     "output": "research/ref25d/out/cavity_selfcheck.txt"
+    },
+    {
+     "measured": "Entry-wise agreement with mlplane on a three-sheet stack, three meshes",
+     "numbers": "1.2e-3 from 100 kHz to 600 MHz for all entries, explained by disc against ring ports (falls to 1e-4 at 25 um radius)",
+     "reference_used": "mlplane (independent discretisation of the same model)",
+     "script": "research/ref25d/scripts/check_stack.py",
+     "output": "research/ref25d/out/check_stack.txt"
+    }
+   ],
+   "expected_benefit": "Exact answer for stacked full sheets with ports between any layers: the base of the comparison for d, e, g (79-134 s for 181 frequencies and 6-16 ports).",
+   "cost_and_risk": "One outline for all sheets: no apertures, no partial overlap; shares the 2.5D assumptions.",
+   "decisive_experiment": "None needed beyond the checks done; physics check as for zcavity.",
+   "verdict": "promising",
+   "confidence": "high"
+  },
+  {
+   "id": "fasthenry",
+   "name": "FastHenry 3.0.1 as a second opinion on low-frequency R and L (research use only)",
+   "description": "3D quasi-static inductance and resistance extraction, built from source in about one minute; used on a bar, a 20 x 20 mm plane pair with two vias, and the same pair with a slot.",
+   "references": [
+    {
+     "citation": "ediloren/FastHenry2, commit 363e43e (FastHenry 3.0.1)",
+     "where_opened": "research/ref25d/lit/gh/ediloren_FastHenry2 (README, src/fasthenry/induct.h)",
+     "level": "README and licence header read; built and run; solver source not read",
+     "supports": "Licence header: use for internal, noncommercial purposes, so comparison only and never bundling."
+    }
+   ],
+   "difference_from_current": "Not a method for the program. It is the only tool here that does not share the 2.5D assumptions.",
+   "evidence": [
+    {
+     "measured": "Known case, bar 10 x 1 x 1 mm",
+     "numbers": "L 5.7043 nH against 5.6946 nH of the closed formula (0.17 %; formula not checked against a source); R 172.414 uohm = rho l/A",
+     "reference_used": "closed-form bar formula (not verified against a source), rho l/A",
+     "script": "research/ref25d/fasthenry/fh_planes.py",
+     "output": "research/ref25d/fasthenry/results.txt"
+    },
+    {
+     "measured": "Plane pair, difference between two positions of the shorting via, FastHenry / 2.5D",
+     "numbers": "80 cells: dR 0.990-0.996; dL 0.982-0.991 at 0.125 mm gap, 0.957-0.975 at 0.5 mm; 40 cells, 1.0 mm gap: dL 0.932-0.966",
+     "reference_used": "FastHenry as the independent 3D tool against cavity.zcavity",
+     "script": "research/ref25d/fasthenry/fh_planes.py",
+     "output": "research/ref25d/fasthenry/results.txt"
+    },
+    {
+     "measured": "Slot 1 x 12 mm in one plane, path across it, inductive limit",
+     "numbers": "gap 0.125 mm, 80 cells: 0.961 with slot against 0.985 without; gap 0.5 mm, 40 cells: 0.858 against 0.967",
+     "reference_used": "FastHenry against mlplane",
+     "script": "research/ref25d/fasthenry/fh_slot.py",
+     "output": "research/ref25d/fasthenry/results_slot.txt"
+    },
+    {
+     "measured": "Same slot with copper, 100 Hz-1 MHz",
+     "numbers": "R FastHenry/2.5D 0.767 (<=1 kHz), 0.777 (10 kHz), 0.942 (100 kHz), 1.020 (1 MHz); L 6.06, 5.81, 2.18, 1.03",
+     "reference_used": "FastHenry against mlplane",
+     "script": "research/ref25d/fasthenry/fh_slot.py",
+     "output": "research/ref25d/fasthenry/results_slot_sweep.txt"
+    }
+   ],
+   "expected_benefit": "Puts numbers on what any 2.5D reference lacks below resonance: edge fringing, and sheets of different outline conducting on their own at low frequency.",
+   "cost_and_risk": "Non-commercial licence: never ship or link. Uniform plane grids here (80 cells an edge: 40-60 s a run); one filament through the thickness, so R is invalid from about 10 MHz; no displacement current, so no resonances.",
+   "decisive_experiment": "Repeat for an island over a larger plane and for the 80 x 50 mm boards (needs non-uniform planes or more cells).",
+   "verdict": "promising",
+   "confidence": "medium"
+  },
+  {
+   "id": "diag-gnd0",
+   "name": "Diagnostic copy of v0.4.0 with the GND sheet impedance zeroed (not a proposed change)",
+   "description": "mesh.py lines 358-359 multiplied by 1e-6 for the GND graph in a private copy (variant_gnd0/). Separates what the rail model does from what the GND sheet network adds.",
+   "references": [
+    {
+     "citation": "PI Analyzer v0.4.0, pi_analyzer/mesh.py lines 355-359, commit ffd08a5",
+     "where_opened": "pi_analyzer/mesh.py",
+     "level": "source code read",
+     "supports": "share, faces_dc, r and ell of rail and GND sheets as quoted."
+    }
+   ],
+   "difference_from_current": "Two lines; GND sheets keep their capacitance but lose r and ell.",
+   "evidence": [
+    {
+     "measured": "Loop L at 10 MHz and R at 100 kHz, adaptive, ratio to exact; v0.4.0 then the diagnostic",
+     "numbers": "a: L 1.416 -> 1.001, R 1.337 -> 1.000; b: L 2.176 -> 1.000; g sheet P: 1.198 -> 1.001; but c: 2.356 -> 1.895; d: 0.934 -> 0.488; e: 0.978 -> 0.562; f across slot: 1.127 -> 0.812",
+     "reference_used": "analytic series (a-e, g), mlplane (f)",
+     "script": "research/ref25d/scripts/lumped.py",
+     "output": "research/ref25d/out/lumped.md"
+    },
+    {
+     "measured": "Median error per band, case a, closed self",
+     "numbers": "v0.4.0 adaptive 33.9 / 40.7 / 58.3 / 52.5 %; diagnostic 0.037 / 0.043 / 0.091 / 0.53 %; diagnostic uniform 0.54 / 0.60 / 0.59 / 2.0 %",
+     "reference_used": "cavity.zcavity",
+     "script": "research/ref25d/scripts/compare.py",
+     "output": "research/ref25d/out/compare_a.md"
+    },
+    {
+     "measured": "Diagnostic against the analytic cavity of the homogenised board",
+     "numbers": "c: median 2e-8 / 1e-5 / 0.002 / 0.41 % to the 80 x 50 mm cavity at 2d, L 524.3 against 523.8 pH (exact board 276.7 pH); f: 5e-8 / 2e-5 / 0.002 / 0.31 % to the cavity without slot",
+     "reference_used": "cavity.zcavity of the board that pair_planes describes",
+     "script": "research/ref25d/scripts/homogenised.py",
+     "output": "research/ref25d/out/homogenised.txt"
+    }
+   ],
+   "expected_benefit": "Evidence only: isolates cause A, shows the rail model is exact for equal outlines and that adaptive meshing then converges.",
+   "cost_and_risk": "As a product change it would halve L in d and e and drop the GND resistance for ports whose P and G terminals are apart (not tested).",
+   "decisive_experiment": "Ports with separated P and G terminals against mlplane, to find what the GND term should be.",
+   "verdict": "marginal",
+   "confidence": "high"
+  }
+ ],
+ "negative_results": [
+  "Mesh mode (uniform, adaptive, fine) does not reduce the error of v0.4.0 on any of the seven boards; differences between modes are about 2 points, distance to the reference 10-140 %.",
+  "Zeroing the GND sheet impedance is not a fix: right for a, b, g (sheet P), worse for d and e (L 0.49, 0.56), still wrong for c, f across the slot and g sheet Q below 10 MHz.",
+  "The near-correct loop inductance of v0.4.0 in d and e (0.93, 0.98) is two errors cancelling; R (1.16-1.24) and the resonances stay wrong.",
+  "The plain nodal form of the reference is wrong below about 1 MHz for more than one cavity (errors 9 to 9e6); only the deflated system is usable.",
+  "The reference does not converge monotonically with h or ring count (loop L error 0.005-0.37 % without order; h 1 mm with 32 a ring is closer to the series than h 0.5 mm), so Richardson extrapolation is not usable and a mesh-to-mesh tolerance below about 0.5 % does not settle.",
+  "The 2.5D reference is not the 3D answer below about 0.1-1 MHz for sheets of different outline (R up to 12 % high across a slot; L across a slot 2.2 x low at 100 kHz in the FastHenry test) and is 1-4 % high in L from fringing on a 20 mm board.",
+  "FastHenry with 20 cells an edge was not converged (ratios 0.76-0.97) and is not used; with one filament through the thickness its R is invalid at 10 MHz.",
+  "MFDM and MFEM full texts and the two patents could not be opened (hosts refused); the formulation is not tied to them."
+ ],
+ "open_questions": [
+  "What should the GND sheet term represent? For co-located P/G terminals on equal outlines the exact extra term is zero; for separated terminals and for GND larger than the rail it is not. Not tested.",
+  "Why is the double count 80-85 % of the full amount, and why is coupling through the GND sheet near zero at low frequency in g? Measured, not traced in the code.",
+  "How large are causes A-E on real boards with the program's own via model, and against PowerSI? Not yet verified (offline machine).",
+  "Below about 1 MHz sheets of different outline conduct on their own: should a reference (and the program) carry a net column current with its own inductance? Only the size of the effect was measured.",
+  "Cause D (five modes between rails) was not isolated from A and C.",
+  "The repository working tree holds a copy research/ref25d made at 15:00 UTC; it is older than the final state (no REPORT.md, out/dc_limit.txt, out/cross_sheet.txt, fasthenry/results_slot_sweep.txt; earlier README.md, scripts/dc_limit.py, fasthenry/fh_slot.py) and should be refreshed before it is committed."
+ ],
+ "artifacts": [
+  "research/ref25d/REPORT.md",
+  "research/ref25d/README.md",
+  "research/ref25d/mlplane.py",
+  "research/ref25d/cavity.py",
+  "research/ref25d/example.py",
+  "research/ref25d/scripts/cases.py",
+  "research/ref25d/scripts/compare.py",
+  "research/ref25d/scripts/summary.py",
+  "research/ref25d/scripts/lumped.py",
+  "research/ref25d/scripts/homogenised.py",
+  "research/ref25d/scripts/cross_sheet.py",
+  "research/ref25d/scripts/dc_limit.py",
+  "research/ref25d/scripts/series.py",
+  "research/ref25d/scripts/validate.py",
+  "research/ref25d/scripts/check_stack.py",
+  "research/ref25d/scripts/run_all_reference.sh",
+  "research/ref25d/scripts/run_all_program.sh",
+  "research/ref25d/out/summary.md",
+  "research/ref25d/out/lumped.md",
+  "research/ref25d/out/compare_a.md",
+  "research/ref25d/out/compare_b.md",
+  "research/ref25d/out/compare_c.md",
+  "research/ref25d/out/compare_d.md",
+  "research/ref25d/out/compare_e.md",
+  "research/ref25d/out/compare_f.md",
+  "research/ref25d/out/compare_g.md",
+  "research/ref25d/out/homogenised.txt",
+  "research/ref25d/out/cross_sheet.txt",
+  "research/ref25d/out/dc_limit.txt",
+  "research/ref25d/out/check_stack.txt",
+  "research/ref25d/out/validate_coarse.txt",
+  "research/ref25d/out/validate_fine.txt",
+  "research/ref25d/out/reference_runs.txt",
+  "research/ref25d/out/program_runs.txt",
+  "research/ref25d/out/program0_runs.txt",
+  "research/ref25d/fasthenry/fh_planes.py",
+  "research/ref25d/fasthenry/fh_slot.py",
+  "research/ref25d/fasthenry/results.txt",
+  "research/ref25d/fasthenry/results_slot.txt",
+  "research/ref25d/fasthenry/results_slot_sweep.txt",
+  "research/ref25d/variant_gnd0/pi_analyzer/mesh.py"
+ ],
+ "not_done": [
+  "No real board, no PowerSI, no 3D full-wave solver: everything is seven synthetic boards against 2.5D references.",
+  "MFDM / MFEM papers (Engin, Bharath, Swaminathan; Bharath, Choi, Swaminathan) and US patents 7,895,540 and 8,219,377 were not opened (hosts not reachable); the multilayer formulation is an own derivation.",
+  "No change to v0.4.0 was proposed, implemented or tested beyond the two-line diagnostic copy; nothing under <repo> was edited by this track (the untracked research/ and docs/method-research.md and the edits to .gitattributes and pyproject.toml there are not from this track).",
+  "Ports with separated P and G terminals, boards with the program's own vias, parts, traces, perforated or non-rectangular sheets were not tested.",
+  "Cause D was not isolated; cause C was not removed alone; the 80-85 % of cause A and the near-zero GND coupling in g were not traced in the code.",
+  "FastHenry was not run on an island over a larger plane nor on the 80 x 50 mm boards; the gap 0.5 mm slot case only with 40 cells; the fringing correction was measured, not added to the reference.",
+  "The resonant range above 100 MHz is checked only against the series, which shares the 2.5D assumptions.",
+  "mlplane has no horizontal terminals or traces and refuses contacts closer than about 3 mm (h 0.5 mm) to an outline; case d at h 1 mm was run with 16 nodes a ring for that reason.",
+  "The dispersion argument for the mixed mass and the closed formula for the bar inductance are not checked against a source."
+ ]
+}

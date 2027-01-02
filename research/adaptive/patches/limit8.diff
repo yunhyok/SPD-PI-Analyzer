@@ -1,0 +1,11 @@
+--- a/pi_analyzer/adapt.py
++++ b/pi_analyzer/adapt.py
+@@ -6,7 +6,7 @@
+ from scipy import sparse
+ 
+ # Impedance change between passes that ends refinement, and the most passes, per mesh choice.
+-MODES = {"uniform": None, "adaptive": (0.02, 4), "fine": (0.005, 8)}
++MODES = {"uniform": None, "adaptive": (0.02, 8), "fine": (0.005, 8)}
+ FLOOR = 20e-6
+ 
+ 

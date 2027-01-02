@@ -1,0 +1,45 @@
+board      h um  lambda/h top | top probe: slope  est %  | measured error % at the top probe, pass 0 1 2 3 4 .. last            | change % read by the rule at passes 1..4      | all probes, pass 2: max measured / max est
+corner      1329     37.6     |        35.1   3.626  |    4.811  2.021  1.805  1.314  1.310  0.495  (cells 598 -> 11056)  |  3.498  0.337  0.745  0.580  |   1.805 /  3.626 =  0.50
+row3        1328     37.6     |        17.1   1.762  |    5.353  2.509  1.766  1.941  0.594  0.235  (cells 598 -> 9919)  |  3.056  1.220  0.252  1.517  |   1.766 /  1.762 =  1.00
+lshape      1203     41.5     |        14.3   1.209  |    2.815  2.859  3.084  2.801  2.309  0.418  (cells 614 -> 9839)  |  0.726  0.461  0.474  0.484  |   3.084 /  1.209 =  2.55
+slotend     1323     37.8     |         3.0   0.306  |    8.248  4.459  2.240  0.914  0.282  0.242  (cells 600 -> 10133)  | 29.838 15.045  9.039  3.888  |  24.528 /  1.874 = 13.09
+neck2       1122     44.5     |         1.4   0.100  |   16.732  3.324  3.288  1.543  0.980  0.375  (cells 619 -> 10332)  | 14.315  2.836  2.929  1.532  |   6.702 /  0.132 = 50.84
+field2      1109     45.0     |         3.4   0.245  |    4.602  3.578  2.155  1.742  1.574  1.195  (cells 736 -> 6277)  |  2.697  2.554  2.432  1.554  |   6.031 /  0.267 = 22.59
+staple      1324     37.8     |         4.5   0.463  |   13.924  6.642  5.185  3.006  2.732  0.459  (cells 603 -> 10735)  | 58.763 18.077  8.371  5.188  |  22.145 /  0.558 = 39.65
+twolayer    1331     37.5     |        31.9   3.305  |    1.861  1.621  1.838  1.400  0.947  0.152  (cells 592 -> 12364)  |  0.253  0.241  0.456  0.467  |   1.838 /  3.305 =  0.56
+gpair       1328     37.6     |        29.2   3.018  |    2.025  1.539  1.326  1.408  1.072  0.122  (cells 596 -> 11383)  |  0.827  0.323  0.108  0.341  |   1.326 /  3.018 =  0.44
+lowz        1100     45.4     |        23.1   1.632  |   13.739  8.170  5.106  3.972  3.315  0.650  (cells 626 -> 10228)  | 12.281  5.445  1.127  2.108  |   5.106 /  1.632 =  3.13
+cavity       688     36.3     |        12.6   1.399  |    1.073  1.079  1.000  0.747  0.744  0.213  (cells 3482 -> 26322)  |  0.202  0.185  0.432  0.415  |   1.784 /  1.919 =  0.93
+cavlow       688     36.3     |        13.9   1.539  |    1.136  1.111  0.908  0.704  0.724  0.358  (cells 3482 -> 29594)  |  0.304  0.931  1.148  1.330  |   4.996 /  6.663 =  0.75
+slots4      1032     36.3     |        30.3   3.355  |    4.327  3.178  2.711  2.495  2.199  0.833  (cells 4169 -> 25632)  |  2.840  1.449  0.721  0.424  |   2.711 /  3.355 =  0.81
+vias200     1298     38.5     |        17.6   1.736  |    0.857  0.762  0.696  0.695  0.643  0.071  (cells 1508 -> 29044)  |  0.621  0.418  0.184  0.127  |   0.696 /  1.736 =  0.40
+
+ratio measured error at the top probe / estimate, per pass (median, min, max over boards):
+  pass 0: n=14 median  1.83  min  0.49  max 167.40
+  pass 1: n=14 median  1.19  min  0.44  max 33.26
+  pass 2: n=14 median  0.90  min  0.40  max 32.90
+  pass 3: n=14 median  0.92  min  0.36  max 15.44
+  pass 4: n=14 median  0.59  min  0.29  max  9.80
+  pass 5: n=14 median  0.51  min  0.19  max  5.74
+  pass 6: n=14 median  0.51  min  0.11  max  5.28
+ratio measured error at the top probe / change read by the rule (six probes), per pass:
+  pass 1: n=14 median  1.17  min  0.11  max  6.39
+  pass 2: n=14 median  1.56  min  0.15  max  7.61
+  pass 3: n=14 median  2.42  min  0.10  max 12.98
+  pass 4: n=14 median  1.68  min  0.07  max  5.19
+  pass 5: n=14 median  1.78  min  0.13  max  5.82
+  pass 6: n=14 median  2.30  min  0.26  max  4.64
+ratio max measured error over the six probes / max(change / growth, max estimate over the six probes), per pass:
+  pass 1: n=14 median  0.32  min  0.16  max  1.04
+  pass 2: n=14 median  0.53  min  0.27  max  2.00
+  pass 3: n=14 median  0.48  min  0.25  max  1.81
+  pass 4: n=14 median  0.42  min  0.11  max  1.46
+  pass 5: n=14 median  0.34  min  0.19  max  1.72
+  pass 6: n=14 median  0.39  min  0.11  max  0.91
+same with change / growth alone (the extrapolation the program's rule contains):
+  pass 1: n=14 median  0.32  min  0.16  max  6.24
+  pass 2: n=14 median  0.68  min  0.27  max  3.11
+  pass 3: n=14 median  1.04  min  0.25  max  4.17
+  pass 4: n=14 median  0.83  min  0.11  max  1.58
+  pass 5: n=14 median  0.67  min  0.29  max  1.72
+  pass 6: n=14 median  0.81  min  0.40  max  1.44

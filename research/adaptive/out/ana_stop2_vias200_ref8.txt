@@ -1,0 +1,84 @@
+
+vias200: 8 ports, reference pitch/8 179559 cells; its resolution (next coarser level against it): band 0.187 away 0.054 low 0.048 probes 0.071 p90 0.058 resh 0.604 resf 0.032
+   p  cells growth | change % probes6  peaks6    band | error %:  band    away     low  probes     p90    resh    resf  median
+   0   1508   nan |              nan     nan     nan |          4.543   0.441   0.326   0.904   0.166   1.274   0.117   0.086
+   1   1912  0.27 |            0.621   2.606   2.606 |          3.823   0.355   0.329   0.803   0.305   1.967   0.132   0.099
+   2   2436  0.27 |            0.418   0.418   0.418 |          3.586   0.398   0.378   0.733   0.376   2.629   0.138   0.113
+   3   3090  0.27 |            0.184   0.290   0.294 |          3.447   0.423   0.382   0.727   0.427   2.506   0.209   0.107
+   4   3922  0.27 |            0.127   0.377   0.377 |          3.074   0.433   0.420   0.673   0.454   2.748   0.200   0.120
+   5   5273  0.34 |            0.131   0.413   0.413 |          2.668   0.298   0.296   0.601   0.305   1.715   0.125   0.086
+   6   7147  0.36 |            0.155   0.796   0.796 |          1.874   0.222   0.222   0.460   0.223   1.309   0.089   0.066
+   7   9755  0.36 |            0.175   0.639   0.639 |          1.237   0.133   0.123   0.289   0.132   1.002   0.064   0.032
+   8  12676  0.30 |            0.104   0.439   0.439 |          0.799   0.092   0.089   0.191   0.093   0.729   0.039   0.026
+   9  16757  0.32 |            0.067   0.348   0.348 |          0.515   0.074   0.058   0.143   0.060   0.488   0.042   0.010
+  10  22016  0.31 |            0.091   0.114   0.162 |          0.411   0.058   0.049   0.138   0.051   0.382   0.041   0.008
+  11  29044  0.32 |            0.063   0.355   0.355 |          0.358   0.071   0.032   0.100   0.034   0.148   0.018   0.011
+
+=== ratio (remaining error of a pass) / (change the rule read at that pass), all passes >= 1 of 1 boards; only passes whose error is above twice the reference resolution
+-- reading probes6, denominator change
+   band    n= 10  P10  5.99  median  8.15  P90  20.80  max  24.24 | share > 1: 1.00  > 2: 1.00  > 5: 0.90
+   away    n=  7  P10  0.69  median  1.43  P90   2.75  max   3.41 | share > 1: 0.57  > 2: 0.43  > 5: 0.00
+   low     n=  7  P10  0.63  median  1.43  P90   2.69  max   3.31 | share > 1: 0.57  > 2: 0.43  > 5: 0.00
+   probes  n=  9  P10  1.58  median  2.13  P90   4.74  max   5.30 | share > 1: 1.00  > 2: 0.56  > 5: 0.11
+   p90     n=  7  P10  0.65  median  1.43  P90   2.83  max   3.58 | share > 1: 0.57  > 2: 0.43  > 5: 0.00
+   resh    n=  6  P10  4.73  median 10.77  P90  17.65  max  21.66 | share > 1: 1.00  > 2: 1.00  > 5: 0.83
+-- reading probes6, denominator change / growth
+   band    n= 10  P10  1.62  median  2.52  P90   6.58  max   7.03 | share > 1: 1.00  > 2: 0.80  > 5: 0.30
+   away    n=  7  P10  0.22  median  0.51  P90   0.84  max   0.92 | share > 1: 0.00  > 2: 0.00  > 5: 0.00
+   low     n=  7  P10  0.21  median  0.51  P90   0.83  max   0.89 | share > 1: 0.00  > 2: 0.00  > 5: 0.00
+   probes  n=  9  P10  0.45  median  0.69  P90   1.46  max   1.59 | share > 1: 0.44  > 2: 0.00  > 5: 0.00
+   p90     n=  7  P10  0.20  median  0.51  P90   0.87  max   0.96 | share > 1: 0.00  > 2: 0.00  > 5: 0.00
+   resh    n=  6  P10  1.29  median  3.33  P90   5.18  max   5.83 | share > 1: 0.83  > 2: 0.67  > 5: 0.17
+-- reading band, denominator change
+   band    n= 10  P10  1.48  median  2.45  P90   8.90  max  11.72 | share > 1: 1.00  > 2: 0.60  > 5: 0.40
+   away    n=  7  P10  0.18  median  0.72  P90   1.26  max   1.44 | share > 1: 0.29  > 2: 0.00  > 5: 0.00
+   low     n=  7  P10  0.17  median  0.72  P90   1.19  max   1.30 | share > 1: 0.29  > 2: 0.00  > 5: 0.00
+   probes  n=  9  P10  0.39  median  0.58  P90   1.92  max   2.47 | share > 1: 0.44  > 2: 0.11  > 5: 0.00
+   p90     n=  7  P10  0.17  median  0.74  P90   1.30  max   1.45 | share > 1: 0.29  > 2: 0.00  > 5: 0.00
+   resh    n=  6  P10  1.20  median  5.22  P90   7.91  max   8.53 | share > 1: 0.83  > 2: 0.67  > 5: 0.50
+-- reading band, denominator change / growth
+   band    n= 10  P10  0.47  median  0.82  P90   2.43  max   3.15 | share > 1: 0.40  > 2: 0.40  > 5: 0.00
+   away    n=  7  P10  0.06  median  0.25  P90   0.34  max   0.39 | share > 1: 0.00  > 2: 0.00  > 5: 0.00
+   low     n=  7  P10  0.06  median  0.25  P90   0.32  max   0.35 | share > 1: 0.00  > 2: 0.00  > 5: 0.00
+   probes  n=  9  P10  0.12  median  0.21  P90   0.53  max   0.66 | share > 1: 0.00  > 2: 0.00  > 5: 0.00
+   p90     n=  7  P10  0.06  median  0.25  P90   0.35  max   0.39 | share > 1: 0.00  > 2: 0.00  > 5: 0.00
+   resh    n=  6  P10  0.39  median  1.58  P90   2.13  max   2.29 | share > 1: 0.67  > 2: 0.17  > 5: 0.00
+
+=== replay of stop rules on the program's sequence of meshes; budget of the program on; 'over' = settled with the error measure above the tolerance (and above twice the reference resolution)
+
+-- tolerance 2 %, at most 4 passes
+rule              reading  | settled limit budget | settled runs over tolerance in: band away  low  p90 resh | error at the end / tolerance, all boards: median (max) of band, away, low, p90 | cells at end / start: median max | boards settled over tolerance in 'away' or 'low'
+program           probes6  |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+program           peaks6   |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+program           band     |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+one               probes6  |     1     0     0   |                                 1    0    0    0    0 |       1.91 (  1.91)   0.18 (  0.18)   0.16 (  0.16)   0.15 (  0.15) |  1.27  1.27 | 
+one               peaks6   |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+one               band     |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+two               probes6  |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+two               peaks6   |     1     0     0   |                                 1    0    0    0    1 |       1.72 (  1.72)   0.21 (  0.21)   0.19 (  0.19)   0.21 (  0.21) |  2.05  2.05 | 
+two               band     |     1     0     0   |                                 1    0    0    0    1 |       1.72 (  1.72)   0.21 (  0.21)   0.19 (  0.19)   0.21 (  0.21) |  2.05  2.05 | 
+extrapolated      probes6  |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+extrapolated      peaks6   |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+extrapolated      band     |     1     0     0   |                                 1    0    0    0    1 |       1.79 (  1.79)   0.20 (  0.20)   0.19 (  0.19)   0.19 (  0.19) |  1.62  1.62 | 
+two_extrapolated  probes6  |     1     0     0   |                                 1    0    0    0    1 |       1.72 (  1.72)   0.21 (  0.21)   0.19 (  0.19)   0.21 (  0.21) |  2.05  2.05 | 
+two_extrapolated  peaks6   |     1     0     0   |                                 1    0    0    0    1 |       1.72 (  1.72)   0.21 (  0.21)   0.19 (  0.19)   0.21 (  0.21) |  2.05  2.05 | 
+two_extrapolated  band     |     1     0     0   |                                 1    0    0    0    1 |       1.72 (  1.72)   0.21 (  0.21)   0.19 (  0.19)   0.21 (  0.21) |  2.05  2.05 | 
+
+-- tolerance 0.5 %, at most 8 passes
+rule              reading  | settled limit budget | settled runs over tolerance in: band away  low  p90 resh | error at the end / tolerance, all boards: median (max) of band, away, low, p90 | cells at end / start: median max | boards settled over tolerance in 'away' or 'low'
+program           probes6  |     1     0     0   |                                 1    0    0    0    1 |       6.89 (  6.89)   0.85 (  0.85)   0.76 (  0.76)   0.85 (  0.85) |  2.05  2.05 | 
+program           peaks6   |     1     0     0   |                                 1    0    0    0    1 |       6.89 (  6.89)   0.85 (  0.85)   0.76 (  0.76)   0.85 (  0.85) |  2.05  2.05 | 
+program           band     |     1     0     0   |                                 1    0    0    0    1 |       6.89 (  6.89)   0.85 (  0.85)   0.76 (  0.76)   0.85 (  0.85) |  2.05  2.05 | 
+one               probes6  |     1     0     0   |                                 1    0    0    0    1 |       7.17 (  7.17)   0.80 (  0.80)   0.76 (  0.76)   0.75 (  0.75) |  1.62  1.62 | 
+one               peaks6   |     1     0     0   |                                 1    0    0    0    1 |       7.17 (  7.17)   0.80 (  0.80)   0.76 (  0.76)   0.75 (  0.75) |  1.62  1.62 | 
+one               band     |     1     0     0   |                                 1    0    0    0    1 |       7.17 (  7.17)   0.80 (  0.80)   0.76 (  0.76)   0.75 (  0.75) |  1.62  1.62 | 
+two               probes6  |     1     0     0   |                                 1    0    0    0    1 |       6.89 (  6.89)   0.85 (  0.85)   0.76 (  0.76)   0.85 (  0.85) |  2.05  2.05 | 
+two               peaks6   |     1     0     0   |                                 1    0    0    0    1 |       6.89 (  6.89)   0.85 (  0.85)   0.76 (  0.76)   0.85 (  0.85) |  2.05  2.05 | 
+two               band     |     1     0     0   |                                 1    0    0    0    1 |       6.89 (  6.89)   0.85 (  0.85)   0.76 (  0.76)   0.85 (  0.85) |  2.05  2.05 | 
+extrapolated      probes6  |     1     0     0   |                                 1    0    0    0    1 |       6.15 (  6.15)   0.87 (  0.87)   0.84 (  0.84)   0.91 (  0.91) |  2.60  2.60 | 
+extrapolated      peaks6   |     0     1     0   |                                 0    0    0    0    0 |       1.60 (  1.60)   0.18 (  0.18)   0.18 (  0.18)   0.19 (  0.19) |  8.41  8.41 | 
+extrapolated      band     |     0     1     0   |                                 0    0    0    0    0 |       1.60 (  1.60)   0.18 (  0.18)   0.18 (  0.18)   0.19 (  0.19) |  8.41  8.41 | 
+two_extrapolated  probes6  |     1     0     0   |                                 1    0    0    0    1 |       5.34 (  5.34)   0.60 (  0.60)   0.59 (  0.59)   0.61 (  0.61) |  3.50  3.50 | 
+two_extrapolated  peaks6   |     0     1     0   |                                 0    0    0    0    0 |       1.60 (  1.60)   0.18 (  0.18)   0.18 (  0.18)   0.19 (  0.19) |  8.41  8.41 | 
+two_extrapolated  band     |     0     1     0   |                                 0    0    0    0    0 |       1.60 (  1.60)   0.18 (  0.18)   0.18 (  0.18)   0.19 (  0.19) |  8.41  8.41 | 
+exit 0

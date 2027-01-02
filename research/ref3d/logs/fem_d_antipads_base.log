@@ -1,0 +1,9 @@
+mesh {'tets': 19013, 'vertices': 3527, 'mesh_seconds': 2.9, 'atoms': 42, 'solids': 86, 'materials': ['air', 'fr4', 'metal'], 'boundaries': ['default', 'outer', 'pec', 'port0', 'port1'], 'grading_used': 0.8, 'h': {'air': 5.0, 'plane': 1.5, 'rim': 0.5, 'via': 0.1, 'port': 0.15, 'grading': 0.8, 'skin': 0.0, 'closeedge': 0.0, 'curv': 0.5}, 'stretch': 5.0} materials ['air', 'fr4', 'metal'] boundaries ['default', 'outer', 'pec', 'port0', 'port1']
+  sweep: 3 snapshots, basis 12, worst residual 4.69e-01 at 9.3250 GHz
+  sweep: 4 snapshots, basis 16, worst residual 4.93e-02 at 5.1750 GHz
+  sweep: 5 snapshots, basis 20, worst residual 3.39e-02 at 10.6250 GHz
+  sweep: 6 snapshots, basis 24, worst residual 3.48e-03 at 8.9000 GHz
+  sweep: 7 snapshots, basis 28, worst residual 8.53e-03 at 0.1177 GHz
+  sweep: 8 snapshots, basis 31, worst residual 2.97e-04 at 10.8000 GHz
+solve {'order': 2, 'dofs': 167145, 'seconds_per_solve': 33.5, 'sweep_check_max_rel': 6.140979543427029e-10, 'seconds': 369.0, 'peak_rss_gb': 4.17}
+DONE d_antipads base {}: tets 19013 dofs 167145 snapshots 8 s/solve 33.5 rss 4.17 GB total 369 s check 6.1e-10 C(50MHz) 40.9095 pF

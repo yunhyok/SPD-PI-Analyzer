@@ -1,0 +1,11 @@
+solid board: r_dc 6.5997, r_100m 20.7491, l_30m 659.3623, l_300m 739.9219, c_1m 242.3706, f_peak 1.9500  (mOhm, mOhm, pH, pH, pF, GHz)
+ratio to the solid board:                      R(1 kHz)  ReZ(100M)  L(30M)   L(300M)  C(1M)    peak f   | power, GND triangles
+  holes in P   every hole cut (rings), adaptive  1.1994   1.1865   1.1638   1.1917   0.9374   0.7897  | 118575, 1110
+  holes in P   shipped, adaptive                 1.1119   1.1954   1.1108   1.1128   0.9374   0.8590  | 5565, 1110
+  holes in P   none cut (area rule), adaptive    1.1035   1.1932   1.1053   1.1060   0.9374   0.8641  | 987, 1110
+  holes in G   every hole cut (rings), adaptive  1.0022   1.0027   1.0593   1.0641   0.9465   0.9744  | 983, 51310
+  holes in G   shipped, adaptive                 1.0017   1.0179   1.0608   1.0642   0.9465   0.9744  | 983, 5635
+  holes in G   none cut (area rule), adaptive    1.0006   1.0179   1.0600   1.0632   0.9465   0.9744  | 983, 1112
+  holes in PG  every hole cut (rings), adaptive  1.2003   1.1886   1.2371   1.2750   0.8872   0.7718  | 118438, 51318
+  holes in PG  shipped, adaptive                 1.1131   1.2130   1.1796   1.1873   0.8872   0.8359  | 5555, 5634
+  holes in PG  none cut (area rule), adaptive    1.1044   1.2117   1.1734   1.1793   0.8872   0.8436  | 2346, 1112

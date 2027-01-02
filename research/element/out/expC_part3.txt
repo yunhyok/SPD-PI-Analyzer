@@ -1,0 +1,23 @@
+Part 3: loop squares between two lands of radius 0.1 mm at 1 MHz (ring-port series = reference)
+  isolated pair, 33 mm apart: exact 2.17874 squares
+      pitch [mm] | P1 unknowns  raw     +wells  | P2 unknowns  raw     +rule   | error in percent of the exact loop squares
+       2.00 (P2 4.00) |     700   -20.12    -0.04 |     755   -10.70    -0.47 |  squares P1 [0.219 0.219] P2 [0.106 0.117]
+       1.00 (P2 2.00) |    2602    -5.84    -0.03 |    2697    -3.93    -0.00 |  squares P1 [0.063 0.063] P2 [0.043 0.043]
+       0.50 (P2 1.00) |   10002    +4.28    -0.04 |   10205   +10.73    -0.00 |  squares P1 [0. 0.] P2 [-0.117 -0.117]
+       0.25 (P2 0.50) |   30604   +11.19    -0.01 |   39605   +20.86    -0.00 |  squares P1 [0. 0.] P2 [-0.227 -0.227]
+  close pair, 0.5 mm apart (5 land radii): exact 0.51238 squares
+      pitch [mm] | P1 unknowns  raw     +wells  | P2 unknowns  raw     +rule   | error in percent of the exact loop squares
+       2.00 (P2 4.00) |     702   -51.38   +16.56 |     755   -20.13   +11.88 |  squares P1 [0.174 0.174] P2 [0.081 0.083]
+       1.00 (P2 2.00) |    2602   -15.13    +7.14 |    2705    +6.38    -0.61 |  squares P1 [0.055 0.059] P2 [-0.017 -0.019]
+       0.50 (P2 1.00) |   10002   +22.00    +3.64 |   10205   +51.23    +0.98 |  squares P1 [0. 0.] P2 [-0.128 -0.13 ]
+       0.25 (P2 0.50) |   30603   +40.38    -1.06 |   39605   +87.62    -1.56 |  squares P1 [0. 0.] P2 [-0.228 -0.228]
+  close pair, 1.0 mm apart: exact 0.73326 squares
+      pitch [mm] | P1 unknowns  raw     +wells  | P2 unknowns  raw     +rule   | error in percent of the exact loop squares
+       2.00 (P2 4.00) |     702   -40.66    +4.99 |     755   -20.28    +2.19 |  squares P1 [0.165 0.17 ] P2 [0.081 0.083]
+       1.00 (P2 2.00) |    2602   -14.72    +2.54 |    2705    +5.71    +0.69 |  squares P1 [0.063 0.063] P2 [-0.018 -0.019]
+       0.50 (P2 1.00) |   10002   +12.64    -0.19 |   10205   +31.14    -1.09 |  squares P1 [0. 0.] P2 [-0.118 -0.118]
+       0.25 (P2 0.50) |   30603   +28.34    -0.52 |   39605   +61.77    -0.20 |  squares P1 [0. 0.] P2 [-0.227 -0.227]
+
+real	0m14.320s
+user	0m12.748s
+sys	0m0.492s

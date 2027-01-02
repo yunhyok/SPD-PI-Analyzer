@@ -1,0 +1,36 @@
+== big_h300_m5
+read 0.0 s 8 ports 22 parts {'GND': (258, 129, 2), 'VCORE': (30, 15, 1), 'VIO': (18, 9, 1), 'VAUX': (18, 9, 1)}
+build 3.9 s 44035 of 47031 places are vertices · 74307 unknowns 184497 points 130594 cells 22 laws levels 7 pieces 15 rss 372 MB
+  ! 도체 연결이 없는 GND 패드에 인접층 접근 비아 추정
+1e+06 Hz  matrix 0.08 s nnz 1313301  LU 0.32 s  solve 0.08 s  residual 8.2e-11  Zdiag [ 6.074-7.917j 13.001-2.693j 10.398-5.65j   6.659-7.593j] mOhm least eig 2.06e-03 of 2.16e-02  rss 476 MB
+3e+08 Hz  matrix 0.08 s nnz 1313304  LU 0.32 s  solve 0.09 s  residual 1.1e-08  Zdiag [ 90.361 +316.458j 667.815+2394.037j 106.871 +664.383j  78.764 +626.386j] mOhm least eig 1.30e-02 of 8.37e-01  rss 604 MB
+
+== big_l8r2p16_m5
+read 0.0 s 16 ports 120 parts {'GND': (3612, 1866, 3), 'VDD1': (1350, 705, 4), 'VDD2': (1278, 669, 4)}
+build 3.0 s 794 of 2501 places are vertices · 63279 unknowns 55289 points 68092 cells 20 laws levels 7 pieces 11 rss 273 MB
+1e+06 Hz  matrix 0.04 s nnz 566338  LU 0.51 s  solve 0.16 s  residual 4.9e-15  Zdiag [1.726+0.83j  1.637+0.8j   1.866+0.989j 1.819+0.871j] mOhm least eig 1.09e-03 of 4.28e-03  rss 466 MB
+3e+08 Hz  matrix 0.03 s nnz 566338  LU 0.51 s  solve 0.16 s  residual 2.4e-14  Zdiag [11.922+343.034j 11.753+338.43j  13.128+382.978j 12.373+351.766j] mOhm least eig 9.35e-03 of 2.10e-02  rss 578 MB
+
+== big_many16_m5
+read 0.0 s 16 ports 120 parts {'GND': (746, 373, 2), 'VCORE': (98, 49, 1), 'VIO': (90, 45, 1), 'VAUX': (90, 45, 1)}
+build 1.7 s 1964 of 7107 places are vertices · 39773 unknowns 28329 points 73300 cells 23 laws levels 6 pieces 5 rss 233 MB
+1e+06 Hz  matrix 0.02 s nnz 420378  LU 0.48 s  solve 0.12 s  residual 7.3e-12  Zdiag [3.779+0.418j 3.831+0.616j 3.409+0.526j 3.67 +0.657j] mOhm least eig 2.12e-03 of 1.01e-02  rss 346 MB
+3e+08 Hz  matrix 0.02 s nnz 420378  LU 0.47 s  solve 0.12 s  residual 1.1e-09  Zdiag [92.441+356.726j 74.931+388.163j 32.587+334.773j 62.794+336.66j ] mOhm least eig 1.37e-02 of 8.33e-01  rss 457 MB
+
+== big_p96_m5
+read 0.0 s 96 ports 240 parts {'GND': (1146, 573, 2), 'VCORE': (370, 185, 1), 'VIO': (154, 77, 1), 'VAUX': (154, 77, 1)}
+build 1.8 s 1978 of 6946 places are vertices · 43147 unknowns 31250 points 76046 cells 23 laws levels 6 pieces 5 rss 244 MB
+1e+06 Hz  matrix 0.03 s nnz 543288  LU 0.66 s  solve 0.82 s  residual 1.0e-11  Zdiag [2.404+0.661j 2.977+1.009j 3.414+0.949j 3.215+0.977j] mOhm least eig 1.36e-03 of 2.58e-02  rss 642 MB
+3e+08 Hz  matrix 0.03 s nnz 543288  LU 0.65 s  solve 0.82 s  residual 1.3e-09  Zdiag [15.837+233.545j 24.44 +318.809j 29.729+375.76j  30.175+334.772j] mOhm least eig 9.23e-03 of 8.08e-01  rss 703 MB
+
+== big_r1_m5
+read 0.2 s 8 ports 30 parts {'GND': (950, 490, 7), 'VDD1': (369, 192, 2), 'VDD2': (341, 178, 2)}
+build 16.1 s 44632 of 67786 places are vertices · 148506 unknowns 516952 points 242328 cells 790 laws levels 13 pieces 26 rss 978 MB
+1e+06 Hz  matrix 0.52 s nnz 5540160  LU 4.28 s  solve 0.42 s  residual 2.3e-11  Zdiag [2.828+0.248j 2.843+0.176j 2.818+0.398j 3.141+0.701j] mOhm least eig 1.23e-03 of 8.14e-03  rss 1527 MB
+3e+08 Hz  matrix 0.53 s nnz 5538978  LU 4.27 s  solve 0.37 s  residual 1.9e-10  Zdiag [24.462+649.212j 23.902+624.243j 25.963+697.527j 20.628+762.519j] mOhm least eig 1.73e-02 of 4.29e-02  rss 2187 MB
+
+== big_r8p160_m5
+read 0.0 s 160 ports 120 parts {'GND': (3656, 1888, 2), 'VDD1': (395, 205, 2), 'VDD2': (275, 145, 2), 'VDD3': (315, 165, 2), 'VDD4': (311, 163, 2), 'VDD5': (297, 156, 2), 'VDD6': (315, 165, 2), 'VDD7': (387, 201, 2), 'VDD8': (289, 152, 2)}
+build 2.2 s 1440 of 2822 places are vertices · 53388 unknowns 37396 points 65100 cells 13 laws levels 6 pieces 18 rss 278 MB
+1e+06 Hz  matrix 0.02 s nnz 403991  LU 0.25 s  solve 1.03 s  residual 6.9e-14  Zdiag [4.409-0.103j 3.308-0.521j 4.719+0.021j 3.972-0.448j] mOhm least eig 1.06e-03 of 3.91e-02  rss 855 MB
+3e+08 Hz  matrix 0.02 s nnz 403991  LU 0.25 s  solve 1.05 s  residual 7.3e-14  Zdiag [22.001+612.048j 15.004+437.089j 22.518+632.55j  16.294+469.503j] mOhm least eig 8.93e-03 of 9.95e-02  rss 987 MB

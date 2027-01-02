@@ -1,0 +1,89 @@
+openEMS - fixed number of threads: 2
+openEMS - verbose level 1
+ ---------------------------------------------------------------------- 
+ | openEMS 64bit -- version 016ae13
+ | (C) 2010-2026 Thorsten Liebig <<email>>  GPL license
+ ---------------------------------------------------------------------- 
+	Used external libraries:
+		CSXCAD -- Version: 29c5c5f
+		hdf5   -- Version: 1.10.10
+		          compiled against: HDF5 library version: 1.10.10
+		tinyxml -- compiled against: 2.6.2
+		fparser
+		boost  -- compiled against: 1_83
+		zlib   -- Version: 1.3
+		          compiled against: 1.3
+
+Create FDTD operator (compressed SSE + multi-threading)
+Memory: 10.7 GiB available, the engine needs at least 0.0 GiB
+Building the operator on 2 threads.
+Operator: 714 distinct materials for 293760 nodes (1010 in the tables of the build threads)
+Operator: 735 entries in the material table with the extensions, 424 KiB
+Compressing the FDTD operator... this may take a while...
+------- Stat: FDTD Operator -------
+Dimensions		: 85x72x48 = 293760 Cells (0.29376 MCells)
+Size of Operator	: 14100480 Byte (13.4473 MiB) 
+Size of Field-Data	: 7050240 Byte (6.72363 MiB) 
+-----------------------------------
+Background materials (epsR/mueR/kappa/sigma): 1/1/0/0
+-----------------------------------
+Number of PEC edges	: 4854
+in x direction		: 2440
+in y direction		: 2414
+in z direction		: 0
+-----------------------------------
+Timestep (s)		: 9.09018e-14
+Timestep method name	: Rennings_2
+Nyquist criteria (TS)	: 458
+Nyquist criteria (s)	: 4.1633e-11
+-----------------------------------
+SSE compression enabled	: yes
+Unique SSE operators	: 37989
+-----------------------------------
+-----------------------------------
+--- Excitation Extension ---
+Voltage excitations	: 27	 (0, 0, 27)
+Current excitations	: 0	 (0, 0, 0)
+Excitation Length (TS)	: 5253
+Excitation Length (s)	: 4.77507e-10
+--- Uniaxial PML Extension ---
+ PML range		: [0,0,0] to [8,71,47]
+ Grading function	: " -log(1e-6)*log(2.5)/(2*dl*Z*(pow(2.5,W/dl)-1)) * pow(2.5, D/dl) "
+--- Uniaxial PML Extension ---
+ PML range		: [76,0,0] to [84,71,47]
+ Grading function	: " -log(1e-6)*log(2.5)/(2*dl*Z*(pow(2.5,W/dl)-1)) * pow(2.5, D/dl) "
+--- Uniaxial PML Extension ---
+ PML range		: [9,0,0] to [75,8,47]
+ Grading function	: " -log(1e-6)*log(2.5)/(2*dl*Z*(pow(2.5,W/dl)-1)) * pow(2.5, D/dl) "
+--- Uniaxial PML Extension ---
+ PML range		: [9,63,0] to [75,71,47]
+ Grading function	: " -log(1e-6)*log(2.5)/(2*dl*Z*(pow(2.5,W/dl)-1)) * pow(2.5, D/dl) "
+--- Uniaxial PML Extension ---
+ PML range		: [9,9,0] to [75,62,8]
+ Grading function	: " -log(1e-6)*log(2.5)/(2*dl*Z*(pow(2.5,W/dl)-1)) * pow(2.5, D/dl) "
+--- Uniaxial PML Extension ---
+ PML range		: [9,9,39] to [75,62,47]
+ Grading function	: " -log(1e-6)*log(2.5)/(2*dl*Z*(pow(2.5,W/dl)-1)) * pow(2.5, D/dl) "
+--- Series/Parallel Lumped RLC load ---
+Active cells		: 0
+-----------------------------------
+Creation time for operator: 0.834716 s
+FDTD simulation size: 85x72x48 --> 293760 FDTD cells 
+FDTD timestep is: 9.09018e-14 s; Nyquist rate: 458 timesteps @1.20097e+10 Hz
+Excitation signal length is: 5253 timesteps (4.77507e-10s)
+Max. number of timesteps: 400000 ( --> 76.147 * Excitation signal length)
+Create FDTD engine (compressed SSE + multi-threading)
+Setting up processing...
+Setup time: 0.837623 s
+Running FDTD engine... this may take a while... grab a cup of coffee?!?
+Evaluating the end criteria every 458 timestep(s) during the first 60 s, with the progress report after that
+Multithreaded engine using 2 threads. Utilization: (43;42)
+[@        4s] Timestep:          456 || Speed:   27.4 MC/s ( 93.4 TS/s) || Energy: ~0.00e+00 (- 0.00dB)
+[@        9s] Timestep:          912 || Speed:   30.7 MC/s (  105 TS/s) || Energy: ~1.08e-20 (- 0.00dB)
+[@       13s] Timestep:         1368 || Speed:   30.5 MC/s (  104 TS/s) || Energy: ~1.02e-17 (- 0.00dB)
+[@       18s] Timestep:         1938 || Speed:   37.9 MC/s (  129 TS/s) || Energy: ~5.57e-15 (- 0.00dB)
+[@       22s] Timestep:         2508 || Speed:   37.5 MC/s (  128 TS/s) || Energy: ~7.93e-15 (- 0.00dB)
+[@       27s] Timestep:         3078 || Speed:   33.9 MC/s (  115 TS/s) || Energy: ~5.62e-14 (- 0.00dB)
+[@       31s] Timestep:         3648 || Speed:   37.7 MC/s (  128 TS/s) || Energy: ~6.20e-14 (- 0.00dB)
+[@       36s] Timestep:         4218 || Speed:   39.1 MC/s (  133 TS/s) || Energy: ~9.75e-14 (- 0.00dB)
+[@       40s] Timestep:         4674 || Speed:   32.9 MC/s (  112 TS/s) || Energy: ~2.02e-14 (- 6.83dB)

@@ -1,0 +1,11 @@
+mesh {'tets': 12118, 'vertices': 2364, 'mesh_seconds': 1.4, 'atoms': 4, 'solids': 6, 'materials': ['air', 'fr4', 'fr4_port0'], 'boundaries': ['default', 'outer', 'pec'], 'grading_used': 0.8, 'h': {'air': 5.0, 'plane': 1.0, 'rim': 0.25, 'via': 0.1, 'port': 0.15, 'grading': 0.8, 'skin': 0.0, 'closeedge': 0.0, 'curv': 0.5}, 'stretch': 5.0} materials ['air', 'fr4', 'fr4_port0'] boundaries ['default', 'outer', 'pec']
+  sweep: 3 snapshots, basis 6, worst residual 1.49e+00 at 5.4500 GHz
+  sweep: 4 snapshots, basis 8, worst residual 2.25e+00 at 10.2500 GHz
+  sweep: 5 snapshots, basis 10, worst residual 1.11e+00 at 9.2500 GHz
+  sweep: 6 snapshots, basis 12, worst residual 8.31e-02 at 10.7750 GHz
+  sweep: 7 snapshots, basis 14, worst residual 3.58e-02 at 10.6500 GHz
+  sweep: 8 snapshots, basis 16, worst residual 8.97e-03 at 8.0000 GHz
+  sweep: 9 snapshots, basis 18, worst residual 4.06e-03 at 1.1684 GHz
+  sweep: 10 snapshots, basis 20, worst residual 1.97e-03 at 0.0926 GHz
+solve {'order': 2, 'dofs': 107505, 'seconds_per_solve': 21.9, 'sweep_check_max_rel': 8.868353095798641e-09, 'seconds': 282.1, 'peak_rss_gb': 2.7}
+DONE cavity_small fine {'rim': 0.25, 'plane': 1.0}: tets 12118 dofs 107505 snapshots 10 s/solve 21.9 rss 2.7 GB total 282 s check 8.9e-09 C(50MHz) 41.3350 pF

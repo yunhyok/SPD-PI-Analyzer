@@ -1,0 +1,224 @@
+== C. two lands, centre spacing d radii (disc). loop = +1/-1 between them; alone = one driven, the other floating;
+      common = both tied together to the far arc
+pair d=2.5 loop (point sources: +0.0710 sq, residual 4e-15): reference 0.22063 sq
+    h=20a                      error +0.2913 sq = +132.04 %   vertices    662   0.01 s
+    h=10a                      error +0.1601 sq = +72.57 %   vertices   1585   0.03 s
+    h=5a                       error +0.0962 sq = +43.62 %   vertices   5329   0.11 s
+    h=2a                       error +0.0831 sq = +37.66 %   vertices  24128   0.57 s
+    adaptive from 20a (3p)     error +0.1208 sq = +54.75 %   vertices   1074   0.06 s
+    adaptive from 10a (2p)     error +0.1183 sq = +53.61 %   vertices   2540   0.11 s
+    fine from 20a (7p)         error +0.0627 sq = +28.43 %   vertices   2429   0.16 s
+    fine from 10a (6p)         error +0.0630 sq = +28.56 %   vertices   7168   0.55 s
+pair d=2.5 alone (point sources: +0.0293 sq, residual 4e-15): reference 0.81058 sq
+    h=20a                      error +0.0292 sq =  +3.60 %   vertices    662   0.01 s
+    h=10a                      error +0.0294 sq =  +3.63 %   vertices   1585   0.02 s
+    h=5a                       error +0.0288 sq =  +3.56 %   vertices   5329   0.09 s
+    h=2a                       error +0.0282 sq =  +3.48 %   vertices  24128   0.55 s
+    adaptive from 20a (3p)     error +0.0269 sq =  +3.32 %   vertices   1074   0.06 s
+    adaptive from 10a (2p)     error +0.0285 sq =  +3.52 %   vertices   2540   0.11 s
+    fine from 20a (7p)         error +0.0277 sq =  +3.42 %   vertices   2429   0.17 s
+    fine from 10a (6p)         error +0.0296 sq =  +3.65 %   vertices   7168   0.55 s
+pair d=2.5 common (point sources: +0.0115 sq, residual 4e-15): reference 0.75533 sq
+    h=20a                      error -0.0440 sq =  -5.82 %   vertices    662   0.01 s
+    h=10a                      error -0.0108 sq =  -1.43 %   vertices   1585   0.02 s
+    h=5a                       error +0.0049 sq =  +0.65 %   vertices   5329   0.09 s
+    h=2a                       error +0.0074 sq =  +0.98 %   vertices  24128   0.54 s
+    adaptive from 20a (3p)     error -0.0040 sq =  -0.52 %   vertices   1074   0.06 s
+    adaptive from 10a (2p)     error -0.0012 sq =  -0.16 %   vertices   2540   0.12 s
+    fine from 20a (7p)         error +0.0121 sq =  +1.60 %   vertices   2429   0.17 s
+    fine from 10a (6p)         error +0.0138 sq =  +1.83 %   vertices   7168   0.57 s
+pair d=3 loop (point sources: +0.0433 sq, residual 4e-15): reference 0.30633 sq
+    h=20a                      error +0.2329 sq = +76.04 %   vertices    661   0.01 s
+    h=10a                      error +0.1036 sq = +33.83 %   vertices   1585   0.03 s
+    h=5a                       error +0.0573 sq = +18.70 %   vertices   5329   0.10 s
+    h=2a                       error +0.0510 sq = +16.65 %   vertices  24128   0.55 s
+    adaptive from 20a (4p!)    error +0.0505 sq = +16.49 %   vertices   1294   0.08 s
+    adaptive from 10a (2p)     error +0.0794 sq = +25.91 %   vertices   2540   0.12 s
+    fine from 20a (6p)         error +0.0428 sq = +13.97 %   vertices   1919   0.12 s
+    fine from 10a (4p)         error +0.0387 sq = +12.62 %   vertices   4322   0.27 s
+pair d=3 alone (point sources: +0.0192 sq, residual 4e-15): reference 0.82077 sq
+    h=20a                      error +0.0190 sq =  +2.31 %   vertices    661   0.01 s
+    h=10a                      error +0.0193 sq =  +2.36 %   vertices   1585   0.02 s
+    h=5a                       error +0.0187 sq =  +2.28 %   vertices   5329   0.09 s
+    h=2a                       error +0.0187 sq =  +2.28 %   vertices  24128   0.58 s
+    adaptive from 20a (4p!)    error +0.0167 sq =  +2.03 %   vertices   1294   0.08 s
+    adaptive from 10a (2p)     error +0.0185 sq =  +2.25 %   vertices   2540   0.12 s
+    fine from 20a (6p)         error +0.0176 sq =  +2.15 %   vertices   1919   0.14 s
+    fine from 10a (4p)         error +0.0188 sq =  +2.29 %   vertices   4322   0.28 s
+pair d=3 common (point sources: +0.0083 sq, residual 4e-15): reference 0.74404 sq
+    h=20a                      error -0.0394 sq =  -5.29 %   vertices    661   0.01 s
+    h=10a                      error -0.0067 sq =  -0.91 %   vertices   1585   0.03 s
+    h=5a                       error +0.0045 sq =  +0.60 %   vertices   5329   0.10 s
+    h=2a                       error +0.0060 sq =  +0.80 %   vertices  24128   0.56 s
+    adaptive from 20a (4p!)    error +0.0044 sq =  +0.59 %   vertices   1294   0.08 s
+    adaptive from 10a (2p)     error -0.0015 sq =  -0.20 %   vertices   2540   0.11 s
+    fine from 20a (6p)         error +0.0069 sq =  +0.93 %   vertices   1919   0.13 s
+    fine from 10a (4p)         error +0.0087 sq =  +1.17 %   vertices   4322   0.28 s
+pair d=4 loop (point sources: +0.0221 sq, residual 4e-15): reference 0.41915 sq
+    h=20a                      error +0.1538 sq = +36.69 %   vertices    661   0.01 s
+    h=10a                      error +0.0439 sq = +10.48 %   vertices   1585   0.02 s
+    h=5a                       error +0.0271 sq =  +6.47 %   vertices   5329   0.09 s
+    h=2a                       error +0.0149 sq =  +3.55 %   vertices  24129   0.57 s
+    adaptive from 20a (3p)     error +0.0518 sq = +12.35 %   vertices   1068   0.06 s
+    adaptive from 10a (1p)     error +0.0479 sq = +11.44 %   vertices   1999   0.06 s
+    fine from 20a (6p)         error +0.0246 sq =  +5.88 %   vertices   1899   0.14 s
+    fine from 10a (2p)         error +0.0483 sq = +11.52 %   vertices   2542   0.12 s
+pair d=4 alone (point sources: +0.0104 sq, residual 4e-15): reference 0.82964 sq
+    h=20a                      error +0.0102 sq =  +1.23 %   vertices    661   0.01 s
+    h=10a                      error +0.0105 sq =  +1.27 %   vertices   1585   0.03 s
+    h=5a                       error +0.0099 sq =  +1.20 %   vertices   5329   0.10 s
+    h=2a                       error +0.0104 sq =  +1.26 %   vertices  24129   0.58 s
+    adaptive from 20a (3p)     error +0.0066 sq =  +0.80 %   vertices   1068   0.06 s
+    adaptive from 10a (1p)     error +0.0105 sq =  +1.27 %   vertices   1999   0.06 s
+    fine from 20a (6p)         error +0.0091 sq =  +1.10 %   vertices   1899   0.13 s
+    fine from 10a (2p)         error +0.0098 sq =  +1.18 %   vertices   2542   0.12 s
+pair d=4 common (point sources: +0.0048 sq, residual 4e-15): reference 0.72462 sq
+    h=20a                      error -0.0282 sq =  -3.90 %   vertices    661   0.01 s
+    h=10a                      error -0.0006 sq =  -0.09 %   vertices   1585   0.03 s
+    h=5a                       error +0.0032 sq =  +0.45 %   vertices   5329   0.10 s
+    h=2a                       error +0.0069 sq =  +0.95 %   vertices  24129   0.60 s
+    adaptive from 20a (3p)     error -0.0053 sq =  -0.73 %   vertices   1068   0.06 s
+    adaptive from 10a (1p)     error -0.0016 sq =  -0.21 %   vertices   1999   0.06 s
+    fine from 20a (6p)         error +0.0028 sq =  +0.39 %   vertices   1899   0.13 s
+    fine from 10a (2p)         error -0.0023 sq =  -0.31 %   vertices   2542   0.12 s
+pair d=5 loop (point sources: +0.0136 sq, residual 3e-15): reference 0.49864 sq
+    h=20a                      error +0.1057 sq = +21.20 %   vertices    661   0.01 s
+    h=10a                      error +0.0135 sq =  +2.71 %   vertices   1585   0.03 s
+    h=5a                       error +0.0186 sq =  +3.73 %   vertices   5329   0.10 s
+    h=2a                       error +0.0132 sq =  +2.65 %   vertices  24129   0.54 s
+    adaptive from 20a (2p)     error +0.0600 sq = +12.02 %   vertices    896   0.04 s
+    adaptive from 10a (2p)     error +0.0354 sq =  +7.11 %   vertices   2542   0.12 s
+    fine from 20a (5p)         error +0.0121 sq =  +2.43 %   vertices   1553   0.10 s
+    fine from 10a (4p)         error +0.0183 sq =  +3.67 %   vertices   4319   0.28 s
+pair d=5 alone (point sources: +0.0065 sq, residual 3e-15): reference 0.83351 sq
+    h=20a                      error +0.0064 sq =  +0.76 %   vertices    661   0.01 s
+    h=10a                      error +0.0067 sq =  +0.80 %   vertices   1585   0.03 s
+    h=5a                       error +0.0063 sq =  +0.76 %   vertices   5329   0.10 s
+    h=2a                       error +0.0067 sq =  +0.81 %   vertices  24129   0.55 s
+    adaptive from 20a (2p)     error +0.0053 sq =  +0.64 %   vertices    896   0.04 s
+    adaptive from 10a (2p)     error +0.0056 sq =  +0.67 %   vertices   2542   0.12 s
+    fine from 20a (5p)         error +0.0051 sq =  +0.62 %   vertices   1553   0.10 s
+    fine from 10a (4p)         error +0.0064 sq =  +0.77 %   vertices   4319   0.28 s
+pair d=5 common (point sources: +0.0031 sq, residual 3e-15): reference 0.70855 sq
+    h=20a                      error -0.0200 sq =  -2.83 %   vertices    661   0.01 s
+    h=10a                      error +0.0031 sq =  +0.44 %   vertices   1585   0.03 s
+    h=5a                       error +0.0017 sq =  +0.24 %   vertices   5329   0.10 s
+    h=2a                       error +0.0032 sq =  +0.46 %   vertices  24129   0.55 s
+    adaptive from 20a (2p)     error -0.0102 sq =  -1.44 %   vertices    896   0.04 s
+    adaptive from 10a (2p)     error -0.0030 sq =  -0.42 %   vertices   2542   0.14 s
+    fine from 20a (5p)         error +0.0020 sq =  +0.28 %   vertices   1553   0.10 s
+    fine from 10a (4p)         error +0.0018 sq =  +0.25 %   vertices   4319   0.28 s
+pair d=7 loop (point sources: +0.0067 sq, residual 2e-15): reference 0.61251 sq
+    h=20a                      error +0.0504 sq =  +8.22 %   vertices    661   0.01 s
+    h=10a                      error -0.0125 sq =  -2.04 %   vertices   1585   0.03 s
+    h=5a                       error +0.0096 sq =  +1.57 %   vertices   5330   0.09 s
+    h=2a                       error +0.0074 sq =  +1.21 %   vertices  24128   0.56 s
+    adaptive from 20a (1p)     error +0.0547 sq =  +8.92 %   vertices    766   0.02 s
+    adaptive from 10a (2p)     error +0.0019 sq =  +0.32 %   vertices   2539   0.12 s
+    fine from 20a (5p)         error +0.0060 sq =  +0.99 %   vertices   1548   0.11 s
+    fine from 10a (4p)         error +0.0052 sq =  +0.84 %   vertices   4306   0.32 s
+pair d=7 alone (point sources: +0.0033 sq, residual 2e-15): reference 0.83686 sq
+    h=20a                      error +0.0031 sq =  +0.37 %   vertices    661   0.02 s
+    h=10a                      error +0.0034 sq =  +0.40 %   vertices   1585   0.04 s
+    h=5a                       error +0.0034 sq =  +0.40 %   vertices   5330   0.13 s
+    h=2a                       error +0.0035 sq =  +0.41 %   vertices  24128   0.59 s
+    adaptive from 20a (1p)     error +0.0035 sq =  +0.42 %   vertices    766   0.03 s
+    adaptive from 10a (2p)     error +0.0029 sq =  +0.35 %   vertices   2539   0.12 s
+    fine from 20a (5p)         error +0.0019 sq =  +0.23 %   vertices   1548   0.11 s
+    fine from 10a (4p)         error +0.0029 sq =  +0.35 %   vertices   4306   0.30 s
+pair d=7 common (point sources: +0.0016 sq, residual 2e-15): reference 0.68329 sq
+    h=20a                      error -0.0094 sq =  -1.37 %   vertices    661   0.01 s
+    h=10a                      error +0.0064 sq =  +0.93 %   vertices   1585   0.03 s
+    h=5a                       error +0.0009 sq =  +0.14 %   vertices   5330   0.10 s
+    h=2a                       error +0.0015 sq =  +0.22 %   vertices  24128   0.59 s
+    adaptive from 20a (1p)     error -0.0105 sq =  -1.54 %   vertices    766   0.03 s
+    adaptive from 10a (2p)     error +0.0022 sq =  +0.32 %   vertices   2539   0.12 s
+    fine from 20a (5p)         error +0.0004 sq =  +0.06 %   vertices   1548   0.10 s
+    fine from 10a (4p)         error +0.0015 sq =  +0.23 %   vertices   4306   0.27 s
+pair d=10 loop (point sources: +0.0032 sq, residual 4e-15): reference 0.72930 sq
+    h=20a                      error +0.0123 sq =  +1.69 %   vertices    661   0.01 s
+    h=10a                      error -0.0120 sq =  -1.64 %   vertices   1586   0.02 s
+    h=5a                       error +0.0047 sq =  +0.64 %   vertices   5330   0.09 s
+    h=2a                       error +0.0039 sq =  +0.53 %   vertices  24127   0.56 s
+    adaptive from 20a (2p)     error +0.0088 sq =  +1.20 %   vertices    898   0.04 s
+    adaptive from 10a (2p)     error +0.0043 sq =  +0.59 %   vertices   2539   0.12 s
+    fine from 20a (3p)         error +0.0076 sq =  +1.04 %   vertices   1070   0.06 s
+    fine from 10a (3p)         error +0.0032 sq =  +0.44 %   vertices   3288   0.19 s
+pair d=10 alone (point sources: +0.0016 sq, residual 4e-15): reference 0.83869 sq
+    h=20a                      error +0.0014 sq =  +0.17 %   vertices    661   0.01 s
+    h=10a                      error +0.0017 sq =  +0.20 %   vertices   1586   0.03 s
+    h=5a                       error +0.0011 sq =  +0.13 %   vertices   5330   0.10 s
+    h=2a                       error +0.0018 sq =  +0.21 %   vertices  24127   0.58 s
+    adaptive from 20a (2p)     error +0.0004 sq =  +0.05 %   vertices    898   0.04 s
+    adaptive from 10a (2p)     error +0.0007 sq =  +0.08 %   vertices   2539   0.12 s
+    fine from 20a (3p)         error +0.0002 sq =  +0.02 %   vertices   1070   0.06 s
+    fine from 10a (3p)         error +0.0002 sq =  +0.03 %   vertices   3288   0.19 s
+pair d=10 common (point sources: +0.0008 sq, residual 4e-15): reference 0.65572 sq
+    h=20a                      error -0.0016 sq =  -0.24 %   vertices    661   0.01 s
+    h=10a                      error +0.0046 sq =  +0.71 %   vertices   1586   0.03 s
+    h=5a                       error +0.0001 sq =  +0.01 %   vertices   5330   0.10 s
+    h=2a                       error +0.0008 sq =  +0.13 %   vertices  24127   0.60 s
+    adaptive from 20a (2p)     error -0.0014 sq =  -0.22 %   vertices    898   0.05 s
+    adaptive from 10a (2p)     error -0.0004 sq =  -0.07 %   vertices   2539   0.13 s
+    fine from 20a (3p)         error -0.0016 sq =  -0.25 %   vertices   1070   0.06 s
+    fine from 10a (3p)         error -0.0004 sq =  -0.06 %   vertices   3288   0.21 s
+== D. two overlapping lands (circles cross, centres outside each other), physically one conductor.
+      alone = Z11 against the union as one equipotential; loop = +1/-1 between the two (exact: 0)
+overlap d=1.2 alone: reference 0.79137 sq
+    h=20a                      error +0.0483 sq =  +6.10 %   vertices    662   0.01 s
+    h=10a                      error +0.0486 sq =  +6.14 %   vertices   1585   0.03 s
+    h=5a                       error +0.0484 sq =  +6.11 %   vertices   5330   0.11 s
+    h=2a                       error +0.0383 sq =  +4.83 %   vertices  24128   0.59 s
+    adaptive from 20a (4p)     error +0.0297 sq =  +3.75 %   vertices   1304   0.08 s
+    adaptive from 10a (4p)     error +0.0295 sq =  +3.73 %   vertices   4319   0.29 s
+    fine from 20a (6p)         error +0.0254 sq =  +3.20 %   vertices   1956   0.13 s
+    fine from 10a (5p)         error +0.0275 sq =  +3.47 %   vertices   5609   0.44 s
+overlap d=1.2 loop (error = the spurious loop itself, % of the union value): reference 0.79137 sq
+    h=20a                      error +0.4554 sq = +57.54 %   vertices    662   0.01 s
+    h=10a                      error +0.2986 sq = +37.73 %   vertices   1585   0.03 s
+    h=5a                       error +0.1580 sq = +19.97 %   vertices   5330   0.11 s
+    h=2a                       error +0.1283 sq = +16.21 %   vertices  24128   0.66 s
+    adaptive from 20a (4p)     error +0.1257 sq = +15.88 %   vertices   1304   0.07 s
+    adaptive from 10a (4p)     error +0.1167 sq = +14.74 %   vertices   4319   0.26 s
+    fine from 20a (6p)         error +0.1166 sq = +14.73 %   vertices   1956   0.12 s
+    fine from 10a (5p)         error +0.1150 sq = +14.54 %   vertices   5609   0.41 s
+overlap d=1.5 alone: reference 0.78198 sq
+    h=20a                      error +0.0577 sq =  +7.38 %   vertices    662   0.01 s
+    h=10a                      error +0.0580 sq =  +7.42 %   vertices   1585   0.03 s
+    h=5a                       error +0.0579 sq =  +7.41 %   vertices   5330   0.10 s
+    h=2a                       error +0.0522 sq =  +6.68 %   vertices  24128   0.54 s
+    adaptive from 20a (4p)     error +0.0477 sq =  +6.11 %   vertices   1303   0.08 s
+    adaptive from 10a (3p)     error +0.0521 sq =  +6.67 %   vertices   3296   0.19 s
+    fine from 20a (6p)         error +0.0455 sq =  +5.82 %   vertices   1952   0.13 s
+    fine from 10a (5p)         error +0.0518 sq =  +6.63 %   vertices   5609   0.43 s
+overlap d=1.5 loop (error = the spurious loop itself, % of the union value): reference 0.78198 sq
+    h=20a                      error +0.4688 sq = +59.95 %   vertices    662   0.01 s
+    h=10a                      error +0.3184 sq = +40.72 %   vertices   1585   0.03 s
+    h=5a                       error +0.2000 sq = +25.57 %   vertices   5330   0.11 s
+    h=2a                       error +0.1744 sq = +22.31 %   vertices  24128   0.60 s
+    adaptive from 20a (4p)     error +0.1752 sq = +22.40 %   vertices   1303   0.09 s
+    adaptive from 10a (3p)     error +0.1847 sq = +23.62 %   vertices   3296   0.20 s
+    fine from 20a (6p)         error +0.1679 sq = +21.47 %   vertices   1952   0.14 s
+    fine from 10a (5p)         error +0.1734 sq = +22.17 %   vertices   5609   0.41 s
+overlap d=1.8 alone: reference 0.77331 sq
+    h=20a                      error +0.0664 sq =  +8.59 %   vertices    662   0.01 s
+    h=10a                      error +0.0667 sq =  +8.62 %   vertices   1585   0.03 s
+    h=5a                       error +0.0661 sq =  +8.55 %   vertices   5330   0.10 s
+    h=2a                       error +0.0631 sq =  +8.16 %   vertices  24128   0.58 s
+    adaptive from 20a (4p)     error +0.0598 sq =  +7.74 %   vertices   1300   0.08 s
+    adaptive from 10a (3p)     error +0.0634 sq =  +8.20 %   vertices   3299   0.19 s
+    fine from 20a (6p)         error +0.0593 sq =  +7.66 %   vertices   1960   0.13 s
+    fine from 10a (5p)         error +0.0632 sq =  +8.18 %   vertices   5615   0.42 s
+overlap d=1.8 loop (error = the spurious loop itself, % of the union value): reference 0.77331 sq
+    h=20a                      error +0.4820 sq = +62.33 %   vertices    662   0.01 s
+    h=10a                      error +0.3377 sq = +43.67 %   vertices   1585   0.03 s
+    h=5a                       error +0.2383 sq = +30.82 %   vertices   5330   0.09 s
+    h=2a                       error +0.2165 sq = +28.00 %   vertices  24128   0.57 s
+    adaptive from 20a (4p)     error +0.2221 sq = +28.72 %   vertices   1300   0.08 s
+    adaptive from 10a (3p)     error +0.2321 sq = +30.01 %   vertices   3299   0.20 s
+    fine from 20a (6p)         error +0.2182 sq = +28.21 %   vertices   1960   0.14 s
+    fine from 10a (5p)         error +0.2137 sq = +27.63 %   vertices   5615   0.41 s
+
+real	0m32.880s
+user	0m32.256s
+sys	0m0.236s

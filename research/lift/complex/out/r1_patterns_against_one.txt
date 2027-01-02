@@ -1,0 +1,17 @@
+    0.0010 MHz  |Zii| whole [2.867715 2.867646 2.867644]  patterns [2.867633 2.867647 2.867645]  diff self median 0.00 % max 0.01 %  matrix 0.01 %
+    0.0059 MHz  |Zii| whole [0.485181 0.485251 0.485253]  patterns [0.485064 0.48525  0.485252]  diff self median 0.00 % max 0.04 %  matrix 0.04 %
+    0.0349 MHz  |Zii| whole [0.082046 0.082062 0.082062]  patterns [0.082009 0.082062 0.082062]  diff self median 0.00 % max 0.05 %  matrix 0.05 %
+    0.2064 MHz  |Zii| whole [0.013574 0.013544 0.013575]  patterns [0.013573 0.013544 0.013575]  diff self median 0.01 % max 0.08 %  matrix 0.08 %
+    1.2196 MHz  |Zii| whole [0.003212 0.003317 0.002999]  patterns [0.003209 0.003314 0.003   ]  diff self median 0.46 % max 0.96 %  matrix 0.96 %
+    5.3602 MHz  |Zii| whole [0.010578 0.010608 0.010914]  patterns [0.010473 0.010586 0.010897]  diff self median 0.40 % max 1.23 %  matrix 1.23 %
+   31.6764 MHz  |Zii| whole [0.067448 0.065166 0.065536]  patterns [0.066952 0.065129 0.065487]  diff self median 0.41 % max 1.91 %  matrix 1.91 %
+  103.5394 MHz  |Zii| whole [0.214523 0.208098 0.208779]  patterns [0.21292  0.207978 0.208619]  diff self median 0.17 % max 4.80 %  matrix 4.80 %
+  244.8988 MHz  |Zii| whole [0.498679 0.485045 0.487963]  patterns [0.496152 0.484778 0.487609]  diff self median 0.13 % max 3.11 %  matrix 3.11 %
+  408.1641 MHz  |Zii| whole [0.851824 0.830356 0.836928]  patterns [0.848756 0.829876 0.836259]  diff self median 0.27 % max 3.05 %  matrix 3.05 %
+  611.8715 MHz  |Zii| whole [1.411235 1.385807 1.403677]  patterns [1.407674 1.384665 1.402053]  diff self median 0.14 % max 2.94 %  matrix 2.94 %
+  816.3271 MHz  |Zii| whole [3.097064 3.127087 3.222543]  patterns [3.086106 3.114319 3.207045]  diff self median 3.86 % max 5.68 %  matrix 5.68 %
+ 1020.4087 MHz  |Zii| whole [0.966064 0.852571 0.837739]  patterns [0.953929 0.848192 0.834271]  diff self median 0.47 % max 4.20 %  matrix 4.20 %
+ 1183.6739 MHz  |Zii| whole [1.466176 1.350514 1.335452]  patterns [1.455336 1.347829 1.33331 ]  diff self median 0.20 % max 3.79 %  matrix 3.79 %
+ 1428.5717 MHz  |Zii| whole [2.031866 1.903573 1.901147]  patterns [2.020586 1.901303 1.899099]  diff self median 0.12 % max 3.60 %  matrix 3.60 %
+ 1632.6532 MHz  |Zii| whole [2.433584 2.290344 2.305034]  patterns [2.421356 2.28793  2.302513]  diff self median 0.11 % max 3.54 %  matrix 3.54 %
+ 1877.5511 MHz  |Zii| whole [2.887727 2.723748 2.78052 ]  patterns [2.874148 2.720877 2.776616]  diff self median 0.12 % max 3.50 %  matrix 3.50 %

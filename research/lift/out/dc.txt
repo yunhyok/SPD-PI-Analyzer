@@ -1,0 +1,10 @@
+== v0.4.0   (python research/lift/dc.py TREE)
+GND  18 um, sweep to  100 MHz: 7.8591 mOhm, independent 5.3275, +47.52 %
+GND  18 um, sweep to 3000 MHz: 6.5997 mOhm, independent 5.3275, +23.88 %
+GND 180 um, sweep to  100 MHz: 5.7847 mOhm, independent 3.2559, +77.67 %
+GND 180 um, sweep to 3000 MHz: 5.6563 mOhm, independent 3.2559, +73.73 %
+== lift e   (python research/lift/dc.py TREE)
+GND  18 um, sweep to  100 MHz: 5.3401 mOhm, independent 5.3275, +0.24 %
+GND  18 um, sweep to 3000 MHz: 5.3393 mOhm, independent 5.3275, +0.22 %
+GND 180 um, sweep to  100 MHz: 3.2654 mOhm, independent 3.2559, +0.29 %
+GND 180 um, sweep to 3000 MHz: 3.2656 mOhm, independent 3.2559, +0.30 %

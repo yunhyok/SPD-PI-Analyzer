@@ -1,0 +1,30 @@
+fr4 tand=0.02 d=0.1mm
+  analytic |Z11|  [1.78784043 0.94076003 0.70106502 2.70838644 5.40203327 4.24411874] 
+  analytic |Z21|  [1.88527482 0.52013535 0.07080945 0.0919656  0.81702559 0.55313062]
+  h=0.40mm nodes=  16624 lumped     |dZ|/|Z| self max over ports per frequency 2.48e-04 6.26e-03 2.48e-02 7.70e-03 8.13e-03 1.85e-02 | transfer 1.64e-07 5.62e-05 2.60e-03 9.06e-03 2.86e-02 6.45e-02
+  h=0.40mm nodes=  16624 consistent |dZ|/|Z| self max over ports per frequency 2.48e-04 6.33e-03 3.19e-02 1.03e-02 1.68e-02 1.94e-02 | transfer 1.61e-07 4.79e-05 1.52e-03 1.02e-02 2.00e-02 8.63e-02
+  h=0.40mm nodes=  16624 50/50      |dZ|/|Z| self max over ports per frequency 2.48e-04 6.29e-03 2.83e-02 8.90e-03 7.31e-03 1.41e-02 | transfer 1.62e-07 1.42e-05 6.48e-04 1.67e-03 4.57e-03 1.33e-02
+    (2 s)
+  h=0.20mm nodes=  61494 lumped     |dZ|/|Z| self max over ports per frequency 2.05e-04 4.93e-03 2.36e-02 6.97e-03 3.93e-03 8.99e-03 | transfer 2.61e-08 1.26e-05 6.72e-04 2.28e-03 7.03e-03 1.60e-02
+  h=0.20mm nodes=  61494 consistent |dZ|/|Z| self max over ports per frequency 2.05e-04 4.95e-03 2.55e-02 7.37e-03 7.42e-03 9.58e-03 | transfer 2.73e-08 1.29e-05 3.71e-04 2.52e-03 5.14e-03 2.20e-02
+  h=0.20mm nodes=  61494 50/50      |dZ|/|Z| self max over ports per frequency 2.05e-04 4.94e-03 2.45e-02 7.17e-03 5.25e-03 8.86e-03 | transfer 2.63e-08 1.22e-06 1.80e-04 3.64e-04 1.30e-03 3.55e-03
+    (15 s)
+  h=0.10mm nodes= 241601 lumped     |dZ|/|Z| self max over ports per frequency 1.55e-04 3.91e-03 1.83e-02 5.35e-03 3.54e-03 6.37e-03 | transfer 8.04e-09 3.35e-06 1.67e-04 5.83e-04 1.76e-03 3.98e-03
+  h=0.10mm nodes= 241601 consistent |dZ|/|Z| self max over ports per frequency 1.55e-04 3.92e-03 1.88e-02 5.50e-03 4.48e-03 6.42e-03 | transfer 7.74e-09 3.09e-06 9.44e-05 6.30e-04 1.28e-03 5.54e-03
+  h=0.10mm nodes= 241601 50/50      |dZ|/|Z| self max over ports per frequency 1.55e-04 3.92e-03 1.85e-02 5.41e-03 3.97e-03 6.39e-03 | transfer 7.88e-09 7.28e-07 4.33e-05 9.87e-05 3.10e-04 8.89e-04
+    (128 s)
+low loss tand=0.002 d=0.2mm
+  analytic |Z11|  [ 3.58146186  1.84395747  1.31454675  5.34759356 10.84490552  7.19609435] 
+  analytic |Z21|  [3.77049134 1.02523557 0.16948981 0.07576302 1.48774042 1.8823173 ]
+  h=0.40mm nodes=  16624 lumped     |dZ|/|Z| self max over ports per frequency 2.39e-04 6.31e-03 7.32e-02 7.21e-03 7.36e-03 3.06e-01 | transfer 1.59e-07 5.45e-05 3.05e-03 3.45e-02 4.07e-02 2.77e-01
+  h=0.40mm nodes=  16624 consistent |dZ|/|Z| self max over ports per frequency 2.39e-04 6.38e-03 1.06e-01 1.34e-02 2.21e-02 3.74e-01 | transfer 1.55e-07 4.63e-05 1.99e-03 4.85e-02 5.12e-02 3.45e-01
+  h=0.40mm nodes=  16624 50/50      |dZ|/|Z| self max over ports per frequency 2.39e-04 6.35e-03 8.96e-02 1.01e-02 7.94e-03 3.68e-02 | transfer 1.57e-07 1.41e-05 6.33e-04 7.04e-03 1.13e-02 2.88e-02
+    (3 s)
+  h=0.20mm nodes=  61494 lumped     |dZ|/|Z| self max over ports per frequency 1.98e-04 4.97e-03 7.38e-02 7.11e-03 1.69e-03 9.14e-02 | transfer 2.54e-08 1.21e-05 7.67e-04 8.73e-03 9.99e-03 8.23e-02
+  h=0.20mm nodes=  61494 consistent |dZ|/|Z| self max over ports per frequency 1.98e-04 4.99e-03 8.22e-02 8.36e-03 9.03e-03 8.30e-02 | transfer 2.59e-08 1.25e-05 5.02e-04 1.19e-02 1.25e-02 7.60e-02
+  h=0.20mm nodes=  61494 50/50      |dZ|/|Z| self max over ports per frequency 1.98e-04 4.98e-03 7.80e-02 7.65e-03 5.38e-03 1.38e-02 | transfer 2.57e-08 1.21e-06 1.76e-04 1.64e-03 2.95e-03 7.31e-03
+    (20 s)
+
+real	2m55.020s
+user	2m33.522s
+sys	0m7.455s

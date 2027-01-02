@@ -1,0 +1,3 @@
+Jittered meshes as experiment H builds them (a fresh generator with seed 7 for every pitch)
+  lambda/36 jitter +-0.3 pitch: 14308 points, 0 outside the plate, area / plate = 1.000000, negative triangles 0, smallest triangle / median = 0.116
+  lambda/12 jitter +-0.3 pitch: 1700 points, 0 outside the plate, area / plate = 1.000000, negative triangles 0, smallest triangle / median = 0.187

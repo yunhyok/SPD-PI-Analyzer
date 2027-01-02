@@ -1,0 +1,3115 @@
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/adapt.py b/pi_analyzer/adapt.py
+--- a/pi_analyzer/adapt.py	2027-01-01 07:55:42.763595079 +0000
++++ b/pi_analyzer/adapt.py	2027-01-01 05:23:42.000000000 +0000
+@@ -17,20 +17,17 @@
+     across the edges. `scale` weights each column in units of its own excitation energy.
+     """
+     points, faces, cot, fraction, _, _, r, exempt = mesh
++    v = volts[faces]
++    # Current leaving through the edge opposite a corner is minus twice its element residual.
++    out = -2 * (
++        np.roll(cot, 1, axis=1)[..., None] * (v - np.roll(v, -1, axis=1))
++        + np.roll(cot, -1, axis=1)[..., None] * (v - np.roll(v, 1, axis=1))
++    ).reshape(-1, volts.shape[1])
+     a, b = np.roll(faces, -1, axis=1).ravel(), np.roll(faces, 1, axis=1).ravel()
+     keys = np.minimum(a, b).astype(np.int64) * len(points) + np.maximum(a, b)
+     _, edge, count = np.unique(keys, return_inverse=True, return_counts=True)
+     gather = sparse.csr_matrix((np.ones(len(edge)), (edge, np.arange(len(edge)))))
+-    jump = np.zeros(len(count))
+-    # A few columns at a time. All of them took several times the memory of the fields.
+-    for part in (slice(i, i + 8) for i in range(0, volts.shape[1], 8)):
+-        v = volts[:, part][faces]
+-        # Current leaving through the edge opposite a corner is minus twice its element residual.
+-        out = -2 * (
+-            np.roll(cot, 1, axis=1)[..., None] * (v - np.roll(v, -1, axis=1))
+-            + np.roll(cot, -1, axis=1)[..., None] * (v - np.roll(v, 1, axis=1))
+-        ).reshape(-1, v.shape[2])
+-        jump += abs(gather @ out) ** 2 @ scale[part]
++    jump = abs(gather @ out) ** 2 @ scale
+     # An open copper edge carries no normal current. Its whole flux is the residual of one face.
+     jump *= np.where(count == 1, 1.0, 0.5)
+     eta = jump[edge].reshape(-1, 3).sum(axis=1) / (fraction * r)
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/api.py b/pi_analyzer/api.py
+--- a/pi_analyzer/api.py	2027-01-01 07:55:42.767595079 +0000
++++ b/pi_analyzer/api.py	2027-01-01 05:23:42.000000000 +0000
+@@ -21,9 +21,6 @@
+ from .reduce import watch
+ from .solver import solve
+ 
+-# Where Windows refuses new files, Python 3.12 tries two billion names before it fails. Later ones try 20.
+-tempfile.TMP_MAX = 20
+-
+ 
+ @dataclass(frozen=True)
+ class Info:
+@@ -81,20 +78,19 @@
+ 
+ 
+ def _cpu_seconds():
+-    """CPU time of this process, under None, and of each live worker of a pool."""
++    """CPU time of this process, under None, and of each live child, which are the workers of a pool."""
+     used = {None: time.process_time()}
+-    for worker in multiprocessing.active_children():
++    for child in psutil.Process().children():
+         try:
+-            used[worker] = sum(psutil.Process(worker.pid).cpu_times()[:2])
++            used[child] = sum(child.cpu_times()[:2])
+         except psutil.Error:
+             pass
+     return used
+ 
+ 
+ def _spent(before):
+-    """CPU seconds since `before`. Workers of an earlier analysis that are still ending are left out."""
+-    now = _cpu_seconds()
+-    return now[None] - before[None] + sum(now[p] for p in now.keys() - before.keys())
++    """CPU seconds since `before`. A worker of a cancelled analysis that has ended since is left out."""
++    return sum(seconds - before.get(process, 0.0) for process, seconds in _cpu_seconds().items())
+ 
+ 
+ def _usage(wall, cpu, pooled):
+@@ -160,11 +156,8 @@
+     if limit > 1:
+         # Creating the pool starts no process. Workers appear with the first task.
+         context = multiprocessing.get_context()
+-        # An Event has a lock that a worker killed in its poll would keep, and setting it would hang.
+-        halt = context.Semaphore(0)
+-        # Left to itself the program meshes the GND next to the rail groups, in a process of its own.
+-        size = limit if workers else min(61, limit + 1)
+-        pool = ProcessPoolExecutor(size, mp_context=context, initializer=watch, initargs=(halt,))
++        halt = context.Event()
++        pool = ProcessPoolExecutor(limit, mp_context=context, initializer=watch, initargs=(halt,))
+     try:
+         # Parsing shapes in workers pays only for a large file.
+         board = read_layout(path, c, update, pool if stamp.st_size > 8 * 1024**2 else None)
+@@ -173,19 +166,18 @@
+             board, c, hz, z0, backend, cpus, update, check, pool, mesh, peaks
+         )
+         # The workers are still alive here, so their CPU time can be read.
+-        pooled = bool(_cpu_seconds().keys() - cpu.keys())
+         cpu = _spent(cpu)
++        pooled = bool(multiprocessing.active_children())
+         done = True
+     except (KeyError, IndexError) as exc:
+         raise ValueError(f"필수 도체 정보 누락 · {exc}") from exc
+     finally:
+         if pool is not None:
+             # After a cancel or an error nothing waits for the workers. They stop at their next
+-            # poll, which a meshing step can delay by seconds. Except where workers are forked:
+-            # the next ones would copy the locks of a pool that is still ending, and could hang.
++            # poll, which a meshing step can delay by seconds.
+             if not done:
+-                halt.release()
+-            pool.shutdown(wait=done or context.get_start_method() == "fork", cancel_futures=True)
++                halt.set()
++            pool.shutdown(wait=done, cancel_futures=True)
+     after = path.stat()
+     if (stamp.st_ino, stamp.st_size, stamp.st_mtime_ns) != (
+         after.st_ino,
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/app.py b/pi_analyzer/app.py
+--- a/pi_analyzer/app.py	2027-01-01 08:52:54.239799056 +0000
++++ b/pi_analyzer/app.py	2027-01-01 05:23:42.000000000 +0000
+@@ -67,10 +67,7 @@
+     if isinstance(exc, MemoryError) or (
+         system and (exc.errno == errno.ENOMEM or getattr(exc, "winerror", None) in (8, 14, 1455))
+     ):
+-        return (
+-            "메모리가 부족합니다. 해석점 수를 줄이거나 메시 수렴을 ‘세분화 없음’으로 바꾸거나"
+-            " 다른 프로그램을 닫고 다시 실행하세요."
+-        )
++        return "메모리가 부족합니다. 해석점 수나 메시 수렴 단계를 낮추거나 다른 프로그램을 닫고 다시 실행하세요."
+     # Only an error that names a file is about one. A worker that cannot start names none.
+     if system and (exc.filename2 or exc.filename):
+         reason = (
+@@ -82,7 +79,7 @@
+     if isinstance(exc, BrokenExecutor):
+         return (
+             "계산 프로세스가 예기치 않게 종료되었습니다."
+-            " 메모리 부족일 수 있으니 CPU 작업 수를 1 또는 2로 정하고 다시 실행하세요."
++            " 메모리 부족일 수 있으니 CPU 작업 수를 낮추고 다시 실행하세요."
+         )
+     return str(exc) or type(exc).__name__
+ 
+@@ -147,11 +144,9 @@
+         self.clock = QTimer(self, interval=1000, timeout=self._tick)
+         self.statusBar().showMessage("파일 읽기와 해석, 저장을 이 PC에서 처리합니다.")
+         self._enable()
++        # Below this the port names and the chart are too small to read. The layout sets the width.
++        self.setMinimumHeight(560)
+         size = self.screen().availableGeometry().size()
+-        # Below this the port names and the chart are too small to read. The layout sets the width, and
+-        # the height as well on a screen without the room for this, such as Full HD at 200 %.
+-        if size.height() * 0.91 > 560:
+-            self.setMinimumHeight(560)
+         self.resize(min(1360, round(size.width() * 0.94)), min(860, round(size.height() * 0.91)))
+ 
+     def event(self, event):
+@@ -161,9 +156,6 @@
+         return super().event(event)
+ 
+     def eventFilter(self, field, event):
+-        # The second half of a double click. The run and the cancel button take each other's place.
+-        if event.type() == QEvent.Type.MouseButtonDblClick and field in (self.go, self.cancel_button):
+-            return True
+         # The wheel belongs to the panel under the pointer unless the setting is being edited.
+         if event.type() == QEvent.Type.Wheel and not field.hasFocus():
+             event.ignore()
+@@ -188,8 +180,10 @@
+         self.solve_action = action(analysis, "해석 실행", "Ctrl+Enter", self.run_analysis)
+         # Enter is the keypad key. Return is the one on the main block.
+         self.solve_action.setShortcuts([QKeySequence("Ctrl+Enter"), QKeySequence("Ctrl+Return")])
+-        self.cancel_action = action(analysis, "해석 취소", "Esc", self.ask_cancel)
+-        self.find_action = action(analysis, "포트 검색", "Ctrl+F", self._find)
++        self.cancel_action = action(analysis, "해석 취소", "Esc", self.cancel)
++        self.find_action = action(
++            analysis, "포트 검색", "Ctrl+F", lambda: self.responses.search.setFocus()
++        )
+         self.details_action = action(analysis, "해석 정보", "Ctrl+I", self.details)
+         help_menu = self.menuBar().addMenu("도움말(&H)")
+         action(help_menu, "사용 방법", "F1", self._help)
+@@ -309,15 +303,12 @@
+             self.mesh.addItem("세분화 없음" if rule is None else f"변화 {100 * rule[0]:g}% 이내", mode)
+         self.mesh.setCurrentIndex(self.mesh.findData("adaptive"))
+         self.mesh.setToolTip(
+-            "포트 임피던스 변화가 이 값 이내에서 안정될 때까지 메시 세분 · 측정이나 기준 해석 대비 정확도 아님"
++            "포트 임피던스 변화가 이 값 이내가 될 때까지 메시 세분 · 측정이나 기준 해석 대비 정확도 아님"
+         )
+         self.mesh.currentIndexChanged.connect(self._enable)
+         self.backend = QComboBox()
+         self.backend.addItems(["자동", "CPU", "CUDA"])
+-        self.backend.setToolTip(
+-            "자동은 GPU와 CPU가 주파수를 나눠 함께 계산하고, CUDA는 GPU로 가능한 계산을 모두 GPU에 맡깁니다.\n"
+-            "GPU 계산에는 호환 NVIDIA GPU와 드라이버가 필요합니다."
+-        )
++        self.backend.setToolTip("CUDA 연산에는 호환 NVIDIA GPU와 드라이버가 필요합니다.")
+         if not cuda_driver():
+             # Offered without a driver, it fails only after the run has started.
+             self.backend.setItemText(2, "CUDA · 드라이버 없음")
+@@ -375,10 +366,8 @@
+         self.go = button("해석 실행", self.run_analysis, "primary")
+         self.go.setMinimumHeight(38)
+         self.go.setToolTip("전체 포트 해석 · Ctrl+Enter")
+-        self.cancel_button = button("해석 취소  ·  Esc", self.ask_cancel, "warning")
++        self.cancel_button = button("해석 취소  ·  Esc", self.cancel, "warning")
+         self.cancel_button.setMinimumHeight(38)
+-        self.go.installEventFilter(self)
+-        self.cancel_button.installEventFilter(self)
+         side.addWidget(self.go)
+         side.addWidget(self.cancel_button)
+         self.compute = label("", "muted")
+@@ -413,7 +402,7 @@
+         """Convert S from the kept Z when only the reference impedance differs. True when it did."""
+         r, key = self.result, self._settings_key()
+         # shortcut: converted on the GUI thread, so a large result still needs a run, use a Job if missed
+-        if key[:-1] != self.last_settings[:-1] or len(r.frequencies) * len(r.names) ** 3 >= 3e8:
++        if key[:-1] != self.last_settings[:-1] or len(r.frequencies) * len(r.names) ** 3 >= 5e7:
+             return False
+         eye = np.eye(len(r.names)) * key[-1]
+         self.result = type(r)(**{**vars(r), "s": np.linalg.solve(r.z + eye, r.z - eye), "z0": key[-1]})
+@@ -519,14 +508,6 @@
+         box.setText(text)
+         box.exec()
+ 
+-    def ask_cancel(self):
+-        """Ask before a long run is lost. Esc is also the key that one leaves the port search with."""
+-        age = time.monotonic() - self.started
+-        text = f"{duration(age)} 동안 진행한 해석을 취소하시겠습니까?"
+-        yes, no = QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No
+-        if age < 30 or QMessageBox.question(self, "해석 취소", text, yes | no, no) == yes:
+-            self.cancel()
+-
+     def cancel(self):
+         if self.job is not None and self.job.cancellable:
+             self.job.stop.set()
+@@ -693,18 +674,14 @@
+         )
+ 
+     def _notes(self):
+-        # A run reads the file again, so its notes replace those of opening it.
+-        warnings = (self.result or self.info).warnings
++        warnings = list(self.info.warnings)
+         self.compute.setVisible(self.result is not None)
+         if self.result is not None:
+             # The core adds and reorders detail lines, so a line is known by how it starts.
+             starts = "사용 자원", "CPU 추출"
+             used = [d for start in starts for d in self.result.details if d.startswith(start)]
+-            missed = [x for x in warnings if "미수렴" in x or "한도 도달" in x]
+-            # Both, or the remark behind the memory, would push the button with the number of notes
+-            # out of the panel on a small display.
+-            used = [x.split(" (프로그램")[0] for x in used[:1]]
+-            self.compute.setText("\n".join([f"해석 시간 {duration(self.ran[0])}", *(missed or used)]))
++            self.compute.setText("\n".join([f"해석 시간 {duration(self.ran[0])}", *used[:1]]))
++            warnings.extend(self.result.warnings)
+         self.warnings = list(dict.fromkeys(warnings))
+         self.info_button.setText(
+             f"해석 정보  ·  주의 {len(self.warnings)}건" if self.warnings else "해석 정보"
+@@ -726,10 +703,6 @@
+         dialog.resize(min(self.width() - 40, 680), min(self.height() - 80, 520))
+         dialog.exec()
+ 
+-    def _find(self):
+-        self.responses.search.setFocus()
+-        self.responses.search.selectAll()
+-
+     def details(self):
+         lines = [str(self.path), "", LIMITS]
+         if self.warnings:
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/circuits.py b/pi_analyzer/circuits.py
+--- a/pi_analyzer/circuits.py	2027-01-01 07:55:42.775595079 +0000
++++ b/pi_analyzer/circuits.py	2027-01-01 05:23:42.000000000 +0000
+@@ -4,6 +4,7 @@
+ import re
+ from collections import Counter
+ from dataclasses import dataclass, field
++from itertools import chain
+ from mmap import ACCESS_READ, mmap
+ from pathlib import Path
+ 
+@@ -65,9 +66,7 @@
+ def _sections(data):
+     # The leading newline lets the regex engine skip the body of every geometry record.
+     first = 3 if data[:3] == b"\xef\xbb\xbf" else 0
+-    # A list: a search that is still open when an error is raised keeps the map from closing, and that
+-    # failure would take the place of the error.
+-    starts = [first, *(m.start() + 1 for m in re.finditer(rb"\n[ \t]*\.", data))]
++    starts = chain((first,), (m.start() + 1 for m in re.finditer(rb"\n[ \t]*\.", data)))
+     current, start = None, first
+     settings = True
+     for pos in starts:
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/cuda.py b/pi_analyzer/cuda.py
+--- a/pi_analyzer/cuda.py	2027-01-01 07:55:42.779595080 +0000
++++ b/pi_analyzer/cuda.py	2027-01-01 05:23:42.000000000 +0000
+@@ -2,14 +2,13 @@
+ 
+ import ctypes as ct
+ import sys
+-from contextlib import suppress
+ from pathlib import Path
+ from threading import get_ident
+ from time import perf_counter
+ 
+ import numpy as np
+ 
+-MAX_N = 512  # length of the shared arrays in solve.cu
++MAX_N = 256
+ _BATCH_BYTES = 128 * 1024**2
+ 
+ 
+@@ -92,10 +91,7 @@
+             # Destroying this context releases its module and scratch buffer too.
+             context, self.context = self.context, ct.c_void_p()
+             self.capacity = 0
+-            # After a launch that timed out every call returns its error, this one too. The CPU has solved
+-            # those systems again, so the results must not get lost here.
+-            with suppress(CudaError):
+-                self._call("cuCtxDestroy_v2", context)
++            self._call("cuCtxDestroy_v2", context)
+ 
+     def __exit__(self, *_):
+         self.close()
+@@ -127,10 +123,7 @@
+             else:
+                 self.capacity = size
+                 break
+-        # Nothing is timed yet, and the time per byte grows with the order. 256 MiB of systems with
+-        # n = k = 512 would keep a slow device busy for the two seconds of the display watchdog.
+-        first = 2 * _BATCH_BYTES * 512 // max(512, n + k)
+-        return step, min(step, max(1, (first - extra) // per_matrix))
++        return step, min(step, max(1, (2 * _BATCH_BYTES - extra) // per_matrix))
+ 
+     def _paced(self, count, step, size, check=None):
+         """Slices of the systems, one launch each. A launch grows while quick and shrinks once slow."""
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/geometry.py b/pi_analyzer/geometry.py
+--- a/pi_analyzer/geometry.py	2027-01-01 05:31:04.139079196 +0000
++++ b/pi_analyzer/geometry.py	2027-01-01 05:24:30.562596440 +0000
+@@ -236,6 +236,9 @@
+         shape = np.asarray(weights) / total
+         self.bridges.append((Bridge(spec, total, shape, pins, sites or [], sheet), list(zip(ids, shape))))
+ 
++    def contact(self, spec, total, node, vertex, pins, shares):
++        self.bridges.append((Bridge(spec, total, np.array(shares), pins, [], None), [(node, 1.0), (vertex, -1.0)]))
++
+     def new(self):
+         i = len(self.parent)
+         self.parent.append(i)
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/ground.py b/pi_analyzer/ground.py
+--- a/pi_analyzer/ground.py	2027-01-01 08:52:54.243799056 +0000
++++ b/pi_analyzer/ground.py	2027-01-01 05:24:30.562717141 +0000
+@@ -3,7 +3,6 @@
+ from __future__ import annotations
+ 
+ from collections import defaultdict
+-from concurrent.futures import ThreadPoolExecutor
+ from dataclasses import dataclass
+ from math import log1p, pi
+ from mmap import ACCESS_READ, mmap
+@@ -43,11 +42,9 @@
+         return ids[tree.query(xy)[1]]
+ 
+ 
+-def _fields(ground, meshes, max_hz, threads, check):
++def _fields(ground, meshes, max_hz, check):
+     """Return currents from each port sink to the part pads and to the sheet area it can reach."""
+-    coeff = [
+-        0.0 if e[0][0] == "part" else abs(admittance(e[0], 2j * pi * max_hz, None)) for e in ground.edges
+-    ]
++    coeff = [0.0 if e[0][0] == "part" else abs(admittance(e[0], 2j * pi * max_hz, None)) for e in ground.edges]
+     matrix = metric(ground, coeff)
+     # A current that had to leave an island through its gauge node would be a false singularity.
+     island = sparse.csgraph.connected_components(matrix, directed=False)[1]
+@@ -71,14 +68,13 @@
+     rows, cols, values = (np.concatenate(v or [[]]) for v in (rows, cols, values))
+     load = sparse.csr_matrix((values, (rows, cols)), shape=shape)
+     check()
+-    with ThreadPoolExecutor(threads) as pool:
+-        field = basis(matrix, load, ground.negative, None, check, load.shape[1], pool)
++    field = basis(matrix, load, ground.negative, None, check, limit=load.shape[1])
+     field = field[:, : load.shape[1]]
+     energy = np.maximum((load.T @ field).diagonal(), 1e-300)
+     return field, energy, {e[0]: c for e, c in zip(ground.edges, coeff)}
+ 
+ 
+-def build(layout, circuit, reference, max_hz, mesh=None, threads=1, check=halted, note=None):
++def build(layout, circuit, reference, max_hz, mesh=None, check=halted, note=None):
+     """Triangulate the reference, connect its traces, via barrels and actual terminal pads."""
+     net = layout.nets[reference]
+     returns = tuple(s.layer for s in net.sheets)
+@@ -102,6 +98,13 @@
+     if mesh is None:
+         return _network(layout, circuit, reference, net, g, nodes)[0]
+     g.access = []
++    from . import mesh as m
++    images = {}
++    for image, land in m.IMAGES.items():
++        images[image] = g.new()
++        g.drills[images[image]] = land
++        next(c for c in calls if c[1].layer == image[1])[3].append((*image[2:], images[image]))
++    nodes["images"] = images
+     tolerance, passes = mesh
+     seeds, last, cells, changes = {}, None, [], [None]
+     for step in range(passes + 1):
+@@ -120,7 +123,7 @@
+                 layout, circuit, reference, net, mesh_sheets(job, g, calls, seeds, check), nodes
+             )
+         cells.append(ground.cells)
+-        field, energy, scale = _fields(ground, meshes, max_hz, threads, check)
++        field, energy, scale = _fields(ground, meshes, max_hz, check)
+         # Without a field there is nothing to refine.
+         done = not len(energy)
+         if last is not None:
+@@ -131,9 +134,7 @@
+         if done or step == passes:
+             break
+         last = energy
+-        grown = refine(
+-            seeds, meshes, [field[m[4]] for m in meshes], [scale[m[5]] / energy for m in meshes]
+-        )
++        grown = refine(seeds, meshes, [field[m[4]] for m in meshes], [scale[m[5]] / energy for m in meshes])
+         done = grown == 0 and (changes[-1] or 0) < tolerance
+         if not grown or ground.cells + 2 * grown > max(4 * cells[0], cells[0] + 20000):
+             break
+@@ -219,19 +220,12 @@
+         if np.any(keep):
+             bundles.append((key, a[keep], b[keep], w[keep]))
+         groups.clear()
++    pins.update(nodes.get("images", {}))
+     pins = {k: idx[i] for k, i in pins.items()}
+     negative = np.array([pins[p.negative[0]] for p in circuit.ports])
+     surfaces = {layer: (tree, idx[ids]) for layer, (tree, ids) in sheets.items()}
+     meshes = [(*m[:4], idx[m[4]], *m[5:]) for m in g.meshes]
+     network = Ground(
+-        surfaces,
+-        pins,
+-        negative,
+-        bundles,
+-        int(idx.max() + 1),
+-        g.cells,
+-        g.boundaries,
+-        g.subgrid,
+-        g.warnings,
++        surfaces, pins, negative, bundles, int(idx.max() + 1), g.cells, g.boundaries, g.subgrid, g.warnings
+     )
+     return network, meshes, bare
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/mesh.py b/pi_analyzer/mesh.py
+--- a/pi_analyzer/mesh.py	2027-01-01 07:55:42.787595080 +0000
++++ b/pi_analyzer/mesh.py	2027-01-01 05:24:30.562351211 +0000
+@@ -36,9 +36,7 @@
+     def outside(free):
+         if clear is None or not len(free) or not len(contacts):
+             return free
+-        near = cKDTree(contacts).sparse_distance_matrix(
+-            cKDTree(free), clear.max(), output_type="coo_matrix"
+-        )
++        near = cKDTree(contacts).sparse_distance_matrix(cKDTree(free), clear.max(), output_type="coo_matrix")
+         inside = np.zeros(len(free), bool)
+         inside[near.col[near.data < clear[near.row]]] = True
+         return free[~inside]
+@@ -209,16 +207,10 @@
+     row_land = np.r_[land[~away], far_land[inner]]
+     row_local = np.r_[np.zeros((~away).sum(), int), local[inner]]
+     spans = np.diff(w.indptr)[row_vertex]
+-    at = (
+-        np.arange(spans.sum())
+-        - np.repeat(np.cumsum(spans) - spans, spans)
+-        + np.repeat(w.indptr[row_vertex], spans)
+-    )
++    at = np.arange(spans.sum()) - np.repeat(np.cumsum(spans) - spans, spans) + np.repeat(w.indptr[row_vertex], spans)
+     to, conductance = w.indices[at], w.data[at]
+     of, i = np.repeat(row_land, spans), np.repeat(row_local, spans)
+-    j = np.where(
+-        owner[to] == of, 0, 1 + np.searchsorted(lookup, of.astype(np.int64) * n + to) - start[of]
+-    )
++    j = np.where(owner[to] == of, 0, 1 + np.searchsorted(lookup, of.astype(np.int64) * n + to) - start[of])
+     size = np.diff(start) + 1
+     radius = np.linalg.norm(points[far_vertex] - points[pins[far_land]], axis=1) / lands[far_land]
+     image = np.linalg.norm(points[far_vertex] - mirror[far_land], axis=1) / reach[far_land]
+@@ -288,9 +280,8 @@
+     return split(np.arange(len(xy)), min(count, len(xy)))
+ 
+ 
+-def spacing(layer, max_hz):
+-    """Distance of the grid points on a plane, a 36th of the wavelength and 2 mm at most."""
+-    return min(2e-3, 1 / (36 * max_hz * sqrt(MU * EPS * layer.er)))
++EXACT = False
++IMAGES = {}
+ 
+ 
+ def planar(graph, name, sheet, layer, locations, max_hz, data=None, terminals=()):
+@@ -300,7 +291,7 @@
+     sites = np.asarray(locations).reshape(-1, 3)
+     all_xy = sites[:, :2]
+     all_pins = sites[:, 2].astype(np.int64)
+-    size = spacing(layer, max_hz)
++    size = min(2e-3, 1 / (36 * max_hz * sqrt(MU * EPS * layer.er)))
+     shape, holes, resolved = perforate(sheet, terminals, data)
+     if resolved:
+         sheet = replace(sheet, shape=shape)
+@@ -320,9 +311,7 @@
+         xmin, ymin, xmax, ymax = poly.bounds
+         # triangulate() never lays more than about 30,000 grid points over one outline.
+         if (xmax - xmin) * (ymax - ymin) > 30000 * size**2:
+-            graph.warnings.add(
+-                "평면 크기에 비해 최고 주파수가 높아 메시 간격 확대 · 고주파 공진 오차 가능"
+-            )
++            graph.warnings.add("평면 크기에 비해 최고 주파수가 높아 메시 간격 확대 · 고주파 공진 오차 가능")
+         outline = poly.simplify(min(1e-6 if poly.interiors else 5e-6, pitch / 50))
+         if (
+             abs(outline.area - poly.area) > poly.area * 0.002
+@@ -391,16 +380,24 @@
+                     for k in group:
+                         graph.tie(int(nodes[k]), int(nodes[hub]))
+             nodes, pins, lands, tied = nodes[hubs], pins[hubs], lands[hubs], [tied[k] for k in hubs]
+-            star = [
+-                np.bincount(np.r_[ia, ib], np.tile(w, 2), len(points))[pins] for w in (cot.ravel(), solid)
+-            ]
++            star = [np.bincount(np.r_[ia, ib], np.tile(w, 2), len(points))[pins] for w in (cot.ravel(), solid)]
+             squares, extra, covered = wells(points, ia, ib, solid, pins, lands, tied, star[0] / star[1])
+             if graph.is_ground:
+                 graph.tri_edges.append((key, ids[extra[0]], ids[extra[1]], extra[2] / r))
+             else:
+                 graph.edges[key].extend(zip(ids[extra[0]], ids[extra[1]], extra[2] / r))
+             graph.meshes.append((points, faces, cot, fraction, ids, key, r, covered[faces].any(axis=1)))
+-        for node, p, count in zip(nodes, pins, squares):
++        for node, p, land, count in zip(nodes, pins, lands, squares):
++            if EXACT and not graph.is_ground:
++                count = max(count, 1e-3)
++                keys, shares = [], []
++                for other, cap, _, _ in sheet.returns:
++                    image = ("image", other, *np.round(points[p], 8))
++                    IMAGES[image] = float(land)
++                    keys.append(image)
++                    shares.append(cap / sheet.capacitance)
++                spec = ("metal", round(ell / r, 16), round(skin, 16))
++                graph.contact(spec, 1 / (r * count), int(node), int(ids[p]), keys, shares)
+             graph.copper(node, int(ids[p]), r * count, ell * count, skin)
+         if graph.is_ground:
+             continue
+@@ -411,7 +408,7 @@
+             )
+             wavelength = 1 / (max_hz * sqrt(MU * EPS * layer.er))
+             modal = _modes(points, mass, ia, ib, cot.ravel(), wavelength)
+-            for other, cap, _, _ in sheet.returns:
++            for other, cap, _, _ in () if EXACT else sheet.returns:
+                 # Use the same orthogonal charge distributions on both faces of the dielectric.
+                 for mode, eigenvalue in zip(modal[0].T, modal[1]):
+                     magnetic = cap / sheet.capacitance * eigenvalue * poly.area / r
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/plot.py b/pi_analyzer/plot.py
+--- a/pi_analyzer/plot.py	2027-01-01 08:52:54.243799056 +0000
++++ b/pi_analyzer/plot.py	2027-01-01 05:23:42.000000000 +0000
+@@ -78,21 +78,10 @@
+         self.setStyle(tickTextOffset=7, tickLength=-4)
+ 
+     def logTickValues(self, minVal, maxVal, size, stdTicks):
+-        # Within a decade the round numbers are those of the linear axis.
++        # Retain ticks when the entire view is between adjacent powers of ten.
+         if maxVal - minVal < 0.85:
+-            self.logMode = False
+-            ticks = self.tickValues(10.0**minVal, 10.0**maxVal, size)
+-            self.logMode = True
+-            return [(step, np.log10(at).tolist()) for step, at in ticks]
+-        ticks = super().logTickValues(minVal, maxVal, size, stdTicks)
+-        if len(ticks) == 1:
+-            # The first level is always labelled, a later one only where its labels have room.
+-            decades = np.arange(np.floor(minVal), np.ceil(maxVal) + 1)
+-            levels = [
+-                np.add.outer(decades, np.log10(d)).ravel() for d in ([1], [2, 5], [3, 4, 6, 7, 8, 9])
+-            ]
+-            ticks = [(None, at[(at >= minVal) & (at <= maxVal)].tolist()) for at in levels]
+-        return ticks
++            return stdTicks
++        return super().logTickValues(minVal, maxVal, size, stdTicks)
+ 
+     def tickStrings(self, values, scale, spacing):
+         fmt = frequency if self.orientation == "bottom" else number
+@@ -157,7 +146,6 @@
+         layout.addWidget(self.controls)
+         self.stack = QStackedWidget()
+         self.empty = label(IDLE, "muted")
+-        self.empty.setWordWrap(True)
+         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+         self.empty.setStyleSheet("background: #15181d; border: 1px solid #414751")
+         self.stack.addWidget(self.empty)
+@@ -230,8 +218,9 @@
+         self.table.horizontalHeader().setMinimumSectionSize(76)
+         # A value drawn with its middle cut out reads as another value, so the columns hold the
+         # longest text of their format. 18 is the margin of a cell and a pixel to spare.
+-        # shortcut: 1000 ports give longer texts that are cut, widen if seen
+-        for k, text in enumerate(("S888,888", "-0.000123456"), 1):
++        # shortcut: 1000 ports or a peak below 0.1 Hz give longer texts that are cut, widen if seen
++        longest = "S888,888", "-0.000123456", "-0.000123456", "-0.000123456 · 888.8 MHz"
++        for k, text in enumerate(longest, 1):
+             self.table.setColumnWidth(k, self.table.fontMetrics().horizontalAdvance(text) + 18)
+         self.table.setMinimumHeight(84)
+         # Tab would otherwise walk the cells for ever and never leave the table.
+@@ -373,11 +362,6 @@
+                         if fn is peak and series[k] < np.nanmax(series):
+                             tip += f"\n공진 피크 · 해석 범위 끝은 {np.nanmax(series):.9g} {unit}"
+                         cell.setToolTip(tip)
+-        # Only as wide as the values of all rows ask for, hidden ones included: names need the room.
+-        advance, head = self.table.fontMetrics().horizontalAdvance, self.table.horizontalHeader()
+-        for k in (3, 4):
+-            longest = max(advance(self.table.item(i, k).text()) for i in range(self.table.rowCount()))
+-            self.table.setColumnWidth(k, max(head.sectionSizeHint(k), longest + 18))
+         self.redraw()
+ 
+     def _goal(self, typed=None):
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/reduce.py b/pi_analyzer/reduce.py
+--- a/pi_analyzer/reduce.py	2027-01-01 07:55:42.795595081 +0000
++++ b/pi_analyzer/reduce.py	2027-01-01 05:23:42.000000000 +0000
+@@ -40,17 +40,16 @@
+ _halt = None
+ 
+ 
+-def watch(halt):
+-    """Pool initializer. A worker then stops its rail group once the semaphore `halt` is released."""
++def watch(event):
++    """Pool initializer. A worker then stops its rail group once the analysis is cancelled or fails."""
+     global _halt
+-    _halt = halt
++    _halt = event
+     # A spawned worker does not inherit the caller's limit, and BLAS threads only slow SuperLU down.
+     threadpool_limits(limits=1, user_api="blas")
+ 
+ 
+ def halted():
+-    if _halt is not None and _halt.acquire(False):
+-        _halt.release()
++    if _halt is not None and _halt.is_set():
+         raise InterruptedError("해석을 취소했습니다.")
+ 
+ 
+@@ -115,14 +114,12 @@
+     adjacency = sparse.coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n))
+     _, cluster = sparse.csgraph.connected_components(adjacency, directed=False)
+     active, pins = {}, []
+-    for k, (i, j) in graph.ports.items():
++    for i, j in graph.ports.values():
+         u, v = roots[i], roots[j]
+         if u == v:
+-            raise ValueError(f"P{k + 1} · 포트 양극과 음극이 단락되어 있습니다.")
++            raise ValueError("포트 양극과 음극이 단락되어 있습니다.")
+         if cluster[u] != cluster[v]:
+-            raise ValueError(
+-                f"P{k + 1} · 포트의 전류 귀환 경로가 없습니다. 소자 연결, 평면 및 기준 NET 확인 필요"
+-            )
++            raise ValueError("포트의 전류 귀환 경로가 없습니다. 소자 연결, 평면 및 기준 NET 확인 필요")
+         active[cluster[u]] = 0 if cluster[u] == cluster[0] else v
+         pins.append((u, v))
+     keep = np.isin(cluster, list(active)) & (np.arange(n) == roots)
+@@ -187,10 +184,9 @@
+     return groups, incidence, weights, types, drive
+ 
+ 
+-def span(a, threads=1, check=halted, scale=None):
+-    """Orthonormal basis of the columns of a tall matrix, down to 1e-12 of `scale`.
++def span(a, threads=1, check=halted):
++    """Orthonormal basis of the columns of a tall matrix, down to 1e-12 of its largest singular value.
+ 
+-    That is the largest singular value unless the columns are remainders of larger ones.
+     Row blocks of a fixed height are reduced by QR in threads, so the result does not depend on
+     their number. The stacked triangles carry the singular values and turn each Q into its
+     share of the left singular vectors.
+@@ -211,7 +207,7 @@
+     with ThreadPoolExecutor(threads) as pool:
+         q, r = zip(*pool.map(triangle, parts))
+         w, s, _ = np.linalg.svd(np.vstack(r), full_matrices=False)
+-        w = w[:, s > 1e-12 * (scale or s[0])]
++        w = w[:, s > 1e-12 * s[0]]
+         basis = np.empty((rows, w.shape[1]))
+         at = np.cumsum([0, *map(len, r)])
+ 
+@@ -292,12 +288,9 @@
+     return stamps
+ 
+ 
+-# Change of the reduced response that still calls for a snapshot, how many may be added, and the dense
+-# work of one comparison in frequencies times unknowns cubed. What a last snapshot changes is not the
+-# error that is left: 1.2e-5 was seen before 4.5e-3, and 1e-4 is wanted.
+-SETTLED = 1.0e-6
+-ADDED = 128
+-PASS = 2**32
++# Change of the reduced response that still calls for a snapshot, and how many may be added.
++SETTLED = 1.0e-4
++ADDED = 64
+ 
+ 
+ def project(graph, hz, models, threads=1, check=halted):
+@@ -347,36 +340,16 @@
+             snapshots[:, start : start + half] = voltage.real
+             snapshots[:, start + half : start + 2 * half] = voltage.imag
+ 
+-        def moved(watch):
+-            """Largest scaled change per drive that the columns of the basis from `old` on make."""
+-            drive, flat = basis.T @ rhs, stamps.reshape(len(stamps), -1)
+-            order, many = drive.shape
+-            step = max(1, 2**25 // (16 * order**2))
++        def response(drive, stamps):
++            """All drives of a reduced model at the watched frequencies."""
++            step = max(1, 2**25 // (16 * len(drive) ** 2))
+ 
+             def solve(part):
+                 check()
+-                nodal = (coeff[part] @ flat).reshape(len(part), order, order)
+-                # The model before is the leading block: one elimination gives its response and the change.
+-                load = np.broadcast_to(drive[:old], (len(part), old, many))
+-                x = np.linalg.solve(
+-                    nodal[:, :old, :old], np.concatenate((load, nodal[:, :old, old:]), axis=2)
+-                )
+-                left = nodal[:, old:, :old] @ x
+-                rest = drive[old:] - left[:, :, :many]
+-                gain = rest.transpose(0, 2, 1) @ np.linalg.solve(
+-                    nodal[:, old:, old:] - left[:, :, many:], rest
+-                )
+-                scale = np.sqrt(abs(np.einsum("fii->fi", drive[:old].T @ x[:, :, :many] + gain)))
+-                bound = scale[:, :, None] * scale[:, None, :]
+-                change = np.divide(abs(gain), bound, out=np.zeros(bound.shape), where=bound > 0)
+-                # Return bridges act through the GND network, which is itself reduced to a percent.
+-                change[:, primary:] *= SETTLED / 0.01
+-                change[:, :primary, primary:] *= SETTLED / 0.01
+-                return change.max(axis=2)
++                nodal = (coeff[part] @ stamps.reshape(len(stamps), -1)).reshape(len(part), *drive.shape[:1] * 2)
++                return drive.T @ np.linalg.solve(nodal, drive)
+ 
+-            return np.concatenate(
+-                list(pool.map(solve, [watch[i : i + step] for i in range(0, len(watch), step)]))
+-            )
++            return np.concatenate(list(pool.map(solve, [watch[i : i + step] for i in range(0, len(watch), step)])))
+ 
+         # SuperLU and LAPACK release the interpreter lock. Each frequency is independent.
+         with ThreadPoolExecutor(concurrent(size, threads, len(grid))) as pool:
+@@ -392,55 +365,47 @@
+             snapshots /= norms
+             basis = span(snapshots, threads, check)
+             # A plane with more modes in the band than its few drives span is wrong between the
+-            # snapshots, and nothing in the reduced model shows it. Snapshots of the drives whose
+-            # response still moves are therefore added where it moves most, starting from the
+-            # change that half of the snapshots make.
++            # snapshots, and nothing in the reduced model shows it. Snapshots of every drive are
++            # therefore added where the response still moves, starting from the change that half
++            # of the snapshots make.
+             # shortcut: rails reduced to more than 320 unknowns are not checked and none grows past
+-            # 768, the dense solves of a check would rival the sweep. Nine such models were right to
+-            # 1.3e-7 where the mesh resolves the band, which is up to about 80 modes a plane. Where
+-            # the mesh warns that it does not they can be wrong, by 0.45 with 20 ports on 240 x 170
+-            # mm to 6 GHz: check those as well when such sweeps matter
++            # 768, the dense solves of a check would rival the sweep; revisit when a rail with
++            # over 20 ports and taps is wrong between its snapshots
+             checked = basis.shape[1] <= 320
+             if checked:
+-                # Half of the snapshots come first, so that their model is the leading block. They are cut
+-                # at 1e-8: smooth snapshots depend on each other, and at 1e-12 half of them often span
+-                # the space of all, which then agrees with itself whatever it misses.
+-                inner = span((basis.T @ snapshots)[:, half], threads, check, 1.0e4)
+-                basis, old = basis @ np.linalg.qr(inner, mode="complete")[0], inner.shape[1]
++                # Half of the snapshots, in the coordinates of the model that all of them span.
++                inner = span((basis.T @ snapshots)[:, half], threads, check)
+             del snapshots
+             stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
+-            most = len(grid) + ADDED
+-            while checked:
+-                # A pass costs about as many dense solves as the first one, however the model grows. The
+-                # points that it leaves out have their turn before the model counts as settled.
+-                stride = max(1, min(-(-len(hz) * basis.shape[1] ** 3 // PASS), len(hz) // 65))
+-                for turn in range(stride):
+-                    watch = np.arange(turn, len(hz), stride)
+-                    change = moved(watch)
+-                    # The model is exact at its snapshots, so they show nothing of the other frequencies.
+-                    # Nor do their twins: the two progressions of a band can meet up to rounding.
+-                    change[np.isclose(hz[watch, None], hz[grid], 1e-9).any(axis=1)] = 0.0
+-                    if change.max() >= SETTLED:
++            if checked:
++                reach = min(len(hz), 1025, max(65, 2**32 // basis.shape[1] ** 3))
++                watch = np.unique(np.linspace(0, len(hz) - 1, reach).round().astype(int))
++                added = []
++                before = response(inner.T @ (basis.T @ rhs), inner.T @ stamps @ inner)
++                while True:
++                    after = response(basis.T @ rhs, stamps)
++                    scale = np.sqrt(abs(np.einsum("fii->fi", after)))
++                    bound = scale[:, :, None] * scale[:, None, :]
++                    change = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
++                    # Return bridges act through the GND network, which is itself reduced to a percent.
++                    change[:, primary:] *= 0.01
++                    change[:, :primary, primary:] *= 0.01
++                    change = change.max(axis=(1, 2))
++                    change[np.isin(watch, added)] = 0.0
++                    if change.max() < SETTLED or len(added) == ADDED or basis.shape[1] > 768:
+                         break
+-                else:
+-                    break
+-                if len(grid) == most or basis.shape[1] > 768:
+-                    graph.warnings.add(
+-                        "전원망 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 권장"
+-                    )
+-                    break
+-                k = change.max(axis=1).argmax()
+-                grid.append(watch[k])
+-                voltage = voltages(watch[k], rhs[:, change[k] >= SETTLED])
+-                fresh = np.column_stack((voltage.real, voltage.imag))
+-                norms = np.linalg.norm(fresh, axis=0)
+-                fresh = fresh[:, norms > 0] / norms[norms > 0]
+-                # Twice, because rounding of the first projection shows in the smallest additions.
+-                for _ in range(2):
+-                    if fresh.shape[1]:
+-                        fresh = span(fresh - basis @ (basis.T @ fresh), threads, check, 1.0)
+-                basis, old = np.column_stack((basis, fresh)), basis.shape[1]
+-                stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
++                    added.append(watch[change.argmax()])
++                    voltage = voltages(added[-1], rhs)
++                    fresh = np.column_stack((voltage.real, voltage.imag))
++                    norms = np.linalg.norm(fresh, axis=0)
++                    basis = span(np.column_stack((basis, fresh[:, norms > 0] / norms[norms > 0])), threads, check)
++                    stamps = _galerkin(basis, incidence, weights, types, len(specs), threads, check)
++                    before = after
++                    # A pass costs about as many dense solves as the first one, however the model grows.
++                    while len(watch) >= 130 and len(watch) * basis.shape[1] ** 3 > 2**32:
++                        watch, before = watch[::2], before[::2]
++                if change.max() >= SETTLED:
++                    graph.warnings.add("전원망 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 권장")
+     drive = basis.T @ rhs
+     stamps, pack = _pack(coeff, stamps, [i for i, x in enumerate(specs) if x[0] == "metal"])
+     law = (list(specs), pack)
+@@ -524,7 +489,5 @@
+         system = project(graph, hz, models, threads, check)
+         system.refinement = refinement
+         return system
+-    except (KeyError, IndexError) as exc:
+-        raise ValueError(f"{job.name} · 필수 도체 정보 누락 · {exc}") from exc
+-    except ValueError as exc:
++    except (KeyError, IndexError, ValueError) as exc:
+         raise ValueError(f"{job.name} · {exc}") from exc
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/reference.py b/pi_analyzer/reference.py
+--- a/pi_analyzer/reference.py	2027-01-01 07:55:42.799595081 +0000
++++ b/pi_analyzer/reference.py	2027-01-01 05:23:42.000000000 +0000
+@@ -11,11 +11,6 @@
+ 
+ from .reduce import admittance, factor
+ 
+-# Change of the port impedance that still calls for exact fields, and how often they may be added.
+-# Errors of up to four times the last change were seen on a board with a model for every capacitor.
+-SETTLED = 2.0e-3
+-ADDED = 64
+-
+ 
+ @dataclass
+ class ReturnModel:
+@@ -23,8 +18,6 @@
+     shunts: np.ndarray
+     coefficients: np.ndarray
+     stamps: np.ndarray
+-    # Contact columns, voltage fields on the nodes and their stamps, for a model to be extended.
+-    trial: tuple = ()
+ 
+ 
+ def contacts(ground, bridges):
+@@ -49,12 +42,12 @@
+ 
+ 
+ def metric(ground, coeff):
+-    """Nodal matrix. Magnitudes of the admittances make it a positive real reference problem."""
++    """Positive real reference problem for constructing the approximation space only."""
+     edges = ground.edges
+     if not edges:
+         return sparse.csr_matrix((ground.size, ground.size))
+     a, b = [np.concatenate([e[i] for e in edges]) for i in (1, 2)]
+-    y = np.concatenate([e[3] * c for e, c in zip(edges, coeff)])
++    y = np.concatenate([e[3] * abs(c) for e, c in zip(edges, coeff)])
+     adj = sparse.csr_matrix((y, (a, b)), shape=(ground.size, ground.size))
+     adj = adj + adj.T
+     adj.eliminate_zeros()
+@@ -68,8 +61,7 @@
+         # Sheets stacked through many vias fill like a volume, as n ** (4 / 3).
+         # shortcut: the constant is a guess from synthetic stacks (35 to 70 bytes at peak on one
+         # to three sheets, over 145 on sixteen); replace it by the measured fill of real boards
+-        need = 50 * matrix.dtype.itemsize * n ** (4 / 3)
+-        direct = n < 20000 or need < 0.5 * psutil.virtual_memory().available
++        direct = n < 20000 or 400 * n ** (4 / 3) < 0.5 * psutil.virtual_memory().available
+     if direct:
+         try:
+             return [], factor(matrix)
+@@ -77,20 +69,13 @@
+             pass
+     import pyamg
+ 
+-    if np.iscomplexobj(matrix):
+-        # Levels of the magnitudes, a positive real problem, precondition the complex iteration.
+-        off = abs(matrix - sparse.diags(matrix.diagonal()))
+-        own = np.asarray(off.sum(axis=1) + abs(matrix.sum(axis=1))).ravel()
+-        matrix = (sparse.diags(own) - off).tocsr()
+     # Aggregates smoothed along the strong couplings take a third to two thirds of the steps
+     # that classical coarsening does on stacked sheets. pyamg starts its estimate of a spectral
+     # radius from the global random state, which would make two runs differ.
+     state = np.random.get_state()
+     np.random.seed(0)
+     try:
+-        mg = pyamg.smoothed_aggregation_solver(
+-            matrix, strength="evolution", max_coarse=2300, max_levels=15
+-        )
++        mg = pyamg.smoothed_aggregation_solver(matrix, strength="evolution", max_coarse=2300, max_levels=15)
+     finally:
+         np.random.set_state(state)
+     levels = []
+@@ -115,35 +100,30 @@
+     return x
+ 
+ 
+-def _trial(levels, lu, b, check, lock=None, warn=None, a=None, steps=None):
++def _trial(levels, lu, b, check, lock=None, warn=None, steps=200):
+     if not levels:
+         return lu.solve(b)
+     if lock is None:
+         lock = Lock()
+     # Preconditioned conjugate gradients, to a residual that no longer shows in the impedance.
+-    # Without conjugation the recurrence also holds for a complex symmetric matrix. The real cycle
+-    # then takes the two parts of a complex residual as columns.
+-    a = levels[0][0] if a is None else a
++    a = levels[0][0]
+     residual = b
+     x = np.zeros_like(b)
+     direction = previous = None
+-    # An exact complex field enters the impedance at its frequency with the square of its error. Every
+-    # resonance of the planes below that frequency takes steps, 520 in all on 400 by 300 mm at 2.5 GHz.
+-    exact = np.iscomplexobj(b)
+-    target = (1.0e-4 if exact else 1.0e-6) * np.linalg.norm(b, axis=0)
+-    for step in range(steps or (1000 if exact else 200)):
++    target = 1.0e-6 * np.linalg.norm(b, axis=0)
++    for step in range(steps):
+         check()
+         if np.all(np.linalg.norm(residual, axis=0) <= target):
+             break
+-        z = _cycle(levels, lu, residual.view(float), lock).view(residual.dtype)
++        z = _cycle(levels, lu, residual, lock)
+         energy = np.einsum("ij,ij->j", residual, z)
+         if step:
+-            beta = np.divide(energy, previous, out=np.zeros_like(energy), where=previous != 0)
++            beta = np.divide(energy, previous, out=np.zeros_like(energy), where=previous > 0)
+             z += direction * beta
+         direction = z
+         applied = a @ direction
+         norm = np.einsum("ij,ij->j", direction, applied)
+-        alpha = np.divide(energy, norm, out=np.zeros_like(energy), where=norm != 0)
++        alpha = np.divide(energy, norm, out=np.zeros_like(energy), where=norm > 0)
+         x += direction * alpha
+         residual = residual - applied * alpha
+         previous = energy
+@@ -153,40 +133,42 @@
+     return x
+ 
+ 
+-def _sources(load, levels, lu, negative, importance, limit, spread, check):
++def _sources(load, levels, lu, negative, importance, limit, spread, warn):
+     if load.shape[1] <= limit:
+         return np.eye(load.shape[1])
+-    # Rank return-current patterns by their energy in the mesh. Keep every port group.
++    # Rank return-current patterns in the coarse mesh energy norm. Keep every port group.
++    f = load
++    for _, _, r, _ in levels:
++        f = r @ f
++    f = f.tocsc()
+     active = np.unique(negative, return_index=True)[1]
+     active = active[negative[active] != negative[0]]
+-    h = (load.tocsc()[:, len(negative) :] @ importance).tocsc()
++    h = (f[:, len(negative) :] @ importance).tocsc()
+     # The dense trial fields of both metrics stay within a quarter of the free memory.
+     room = psutil.virtual_memory().available // (64 * load.shape[0]) - len(active)
+     width = int(max(8, min(256, h.shape[1], room)))
+     # A deterministic randomized range finder avoids a dense contact-by-contact impedance matrix.
+     rng = np.random.default_rng(13437)
+     sketch = rng.standard_normal((h.shape[1], min(h.shape[1], width + 16)))
+-    lock = Lock()
+ 
+-    def respond(b):
+-        """Voltages across the patterns. One multigrid cycle is close enough to rank them."""
++    def solve(b):
+         x = np.empty_like(b)
+ 
+         def block(i):
+-            check()
+-            part = slice(i, i + 8)
+-            current = h @ b[:, part]
+-            x[:, part] = h.T @ (_cycle(levels, lu, current, lock) if levels else lu.solve(current))
++            x[:, i : i + 8] = lu.solve(b[:, i : i + 8])
+ 
+         spread(block, b.shape[1])
+         return x
+ 
+     for _ in range(2):
+-        sketch = np.linalg.qr(respond(sketch), mode="reduced")[0]
+-    gram = sketch.T @ respond(sketch)
++        sketch = np.linalg.qr(h.T @ solve(h @ sketch), mode="reduced")[0]
++    gram = sketch.T @ (h.T @ solve(h @ sketch))
+     energy, v = np.linalg.eigh((gram + gram.T) / 2)
+-    # What the patterns left out do to a port is settled by the fields that `extend` adds.
+-    width = max(8, min(width, np.count_nonzero(energy > 1.0e-4 * energy.max(initial=0.0))))
++    # A pattern left out with more than this share of the largest energy shows in the impedance.
++    felt = energy > 1.0e-4 * energy[-1]
++    if warn and felt[: len(felt) - width].any():
++        warn("GND 귀환 전류 패턴 일부 생략 · 귀환 경로가 많은 포트의 임피던스 오차 가능")
++    width = max(8, min(width, int(felt.sum())))
+     directions = importance @ (sketch @ v[:, -width:])
+     q = np.zeros((load.shape[1], len(active) + directions.shape[1]))
+     q[active, np.arange(len(active))] = 1.0
+@@ -213,7 +195,7 @@
+         levels, lu = hierarchy(sub)
+         check()
+         # Free memory bounds the dense work arrays in flight, the pool bounds the threads.
+-        count = psutil.virtual_memory().available // (len(labels) * 400 * matrix.dtype.itemsize)
++        count = psutil.virtual_memory().available // (len(labels) * 3200)
+ 
+         def spread(task, width):
+             """Run a task on every block of eight columns. The blocks do not depend on the threads."""
+@@ -224,15 +206,15 @@
+                 for i in range(0, width, 8):
+                     task(i)
+ 
+-        q = _sources(load, levels, lu, negative, importance, limit, spread, check)
+-        u = np.zeros((len(labels), q.shape[1] + len(other)), matrix.dtype)
++        q = _sources(load, levels, lu, negative, importance, limit, spread, warn)
++        u = np.zeros((len(labels), q.shape[1] + len(other)))
+         lock = Lock()
+ 
+         def solve_fields(i):
+             check()
+             part = slice(i, min(i + 8, q.shape[1]))
+             b = load @ q[:, part]
+-            u[keep, part] = _trial(levels, lu, b, check, lock, warn, sub)
++            u[keep, part] = _trial(levels, lu, b, check, lock, warn)
+ 
+         spread(solve_fields, q.shape[1])
+     else:
+@@ -242,28 +224,20 @@
+     return u
+ 
+ 
+-def _stamps(ground, fields, known, check, pool):
+-    """Stamps between all fields. Those of all but the last block of fields are known."""
+-    m = known.shape[1]
+-    size = m + fields[-1].shape[1]
+-    result = np.zeros((len(ground.edges), size, size))
+-    result[:, :m, :m] = known
+-    # A thread holds 32 MiB of voltage differences at a time. The sums do not depend on the threads.
+-    step = max(1, 2**22 // max(1, size))
+-    parts = [(i, start) for i, edge in enumerate(ground.edges) for start in range(0, len(edge[1]), step)]
++def _stamps(ground, u, check, pool):
++    result = np.zeros((len(ground.edges), u.shape[1], u.shape[1]))
+ 
+-    def rows(part):
+-        check()
+-        index, start = part
++    def accumulate(index):
+         _, a, b, w = ground.edges[index]
+-        s = slice(start, start + step)
+-        diff = np.column_stack([u[a[s]] - u[b[s]] for u in fields])
+-        return diff[:, m:].T @ (w[s, None] * diff)
++        out = result[index]
++        check()
++        for start in range(0, len(a), 16384):
++            s = slice(start, start + 16384)
++            diff = u[a[s]] - u[b[s]]
++            out += diff.T @ (w[s, None] * diff)
+ 
+     run = pool.map if pool and ground.size > 20000 else map
+-    for (index, _), new in zip(parts, run(rows, parts)):
+-        result[index, m:] += new
+-    result[:, :m, m:] = result[:, m:, :m].transpose(0, 2, 1)
++    list(run(accumulate, range(len(result))))
+     return result
+ 
+ 
+@@ -298,43 +272,12 @@
+     # Return currents spread by resistance at the bottom of the sweep and by inductance at its top.
+     u = np.column_stack(
+         [
+-            basis(
+-                metric(ground, abs(c)),
+-                f,
+-                ground.negative,
+-                importance,
+-                check,
+-                limit,
+-                pool,
+-                ground.warnings.add,
+-            )
++            basis(metric(ground, c), f, ground.negative, importance, check, limit, pool, ground.warnings.add)
+             for c in (coeff[-1], coeff[0])
+         ]
+     )
+-    return _galerkin(ground, f, [u], np.empty((len(ground.edges), 0, 0)), shunts, coeff, check, pool)
+-
+-
+-def extend(ground, model, coeff, sinks, check, pool=None):
+-    """The model with the exact voltages of the contact currents `sinks` at one frequency added.
+-
+-    It is the model itself when the iteration for these voltages does not converge.
+-    """
+-    f, fields, stamps = model.trial
+-    n = sinks.shape[1]
+-    load = sparse.csr_matrix(f @ sinks)
+-    said = []
+-    v = basis(metric(ground, coeff), load, ground.negative, None, check, max(96, n), pool, said.append)
+-    if said:
+-        ground.warnings.update(said)
+-        return model
+-    # The real and the imaginary part are two fields.
+-    v = v[:, :n].view(float)
+-    return _galerkin(ground, f, [*fields, v], stamps, model.shunts, model.coefficients, check, pool)
+-
+-
+-def _galerkin(ground, f, fields, known, shunts, coeff, check, pool):
+-    probes = np.column_stack([f.T @ u for u in fields])
+-    stamps = _stamps(ground, fields, known, check, pool)
++    probes = f.T @ u
++    stamps = _stamps(ground, u, check, pool)
+     # Whiten independent voltage fields before solving the frequency-dependent GND system.
+     gram = np.einsum("i,ijk->jk", abs(coeff[-1]), stamps)
+     norm = np.maximum(np.diag(gram), np.sum(probes**2, axis=0))
+@@ -343,9 +286,7 @@
+     eig, rot = np.linalg.eigh(scale[:, None] * gram * scale)
+     keep = eig > 1.0e-11 * max(1.0, eig[-1]) if len(eig) else np.array([], bool)
+     transform = scale[:, None] * rot[:, keep] / np.sqrt(eig[keep])
+-    return ReturnModel(
+-        probes @ transform, shunts, coeff, transform.T @ stamps @ transform, (f, fields, stamps)
+-    )
++    return ReturnModel(probes @ transform, shunts, coeff, transform.T @ stamps @ transform)
+ 
+ 
+ def reduce_network(ground, local, hz, models, check, pool=None):
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/solve.cu b/pi_analyzer/solve.cu
+--- a/pi_analyzer/solve.cu	2027-01-01 07:55:42.803595081 +0000
++++ b/pi_analyzer/solve.cu	2027-01-01 05:23:42.000000000 +0000
+@@ -34,7 +34,7 @@
+     b += blockIdx.x * n * k;
+     const int t = threadIdx.x;
+     const int lane = t % 32, warp = t / 32, warps = blockDim.x / 32;
+-    __shared__ double2 col[512], top[512], rhs[512], inv;
++    __shared__ double2 col[256], top[256], rhs[256], inv;
+     __shared__ int pivot;
+     double smallest = 0, largest = 0;
+ 
+@@ -80,15 +80,15 @@
+             return;
+         }
+         // Swap and normalize only the trailing columns and right-hand sides.
+-        for (int c = p + 1 + t; c < n; c += blockDim.x) {
+-            double2 z = top[c] = mul(a[pivot*n+c], inv);
+-            if (pivot != p) a[pivot*n+c] = a[p*n+c];
+-            a[p*n+c] = z;
++        if (t > p && t < n) {
++            double2 z = top[t] = mul(a[pivot*n+t], inv);
++            if (pivot != p) a[pivot*n+t] = a[p*n+t];
++            a[p*n+t] = z;
+         }
+-        for (int j = t; j < k; j += blockDim.x) {
+-            double2 z = rhs[j] = mul(b[pivot*k+j], inv);
+-            if (pivot != p) b[pivot*k+j] = b[p*k+j];
+-            b[p*k+j] = z;
++        if (t < k) {
++            double2 z = rhs[t] = mul(b[pivot*k+t], inv);
++            if (pivot != p) b[pivot*k+t] = b[p*k+t];
++            b[p*k+t] = z;
+         }
+         __syncthreads();
+         for (int r = p + 1 + warp; r < n; r += warps) {
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/solve.ptx b/pi_analyzer/solve.ptx
+--- a/pi_analyzer/solve.ptx	2027-01-01 07:55:42.803595081 +0000
++++ b/pi_analyzer/solve.ptx	2027-01-01 05:23:42.000000000 +0000
+@@ -214,283 +214,287 @@
+ 	.param .u32 solve_param_3
+ )
+ {
+-	.reg .pred 	%p<75>;
+-	.reg .b32 	%r<225>;
+-	.reg .f64 	%fd<386>;
+-	.reg .b64 	%rd<135>;
++	.reg .pred 	%p<73>;
++	.reg .b32 	%r<206>;
++	.reg .f64 	%fd<368>;
++	.reg .b64 	%rd<112>;
+ 	// demoted variable
+-	.shared .align 16 .b8 _ZZ5solveE3col[8192];
++	.shared .align 16 .b8 _ZZ5solveE3col[4096];
+ 	// demoted variable
+-	.shared .align 16 .b8 _ZZ5solveE3top[8192];
++	.shared .align 16 .b8 _ZZ5solveE3top[4096];
+ 	// demoted variable
+-	.shared .align 16 .b8 _ZZ5solveE3rhs[8192];
++	.shared .align 16 .b8 _ZZ5solveE3rhs[4096];
+ 	// demoted variable
+ 	.shared .align 16 .b8 _ZZ5solveE3inv[16];
+ 	// demoted variable
+ 	.shared .align 4 .u32 _ZZ5solveE5pivot;
+ 
+-	ld.param.u64 	%rd22, [solve_param_0];
+-	ld.param.u64 	%rd23, [solve_param_1];
+-	ld.param.u32 	%r77, [solve_param_2];
+-	ld.param.u32 	%r78, [solve_param_3];
+-	cvta.to.global.u64 	%rd1, %rd22;
+-	cvta.to.global.u64 	%rd2, %rd23;
+-	mov.u32 	%r79, %ctaid.x;
+-	mul.lo.s32 	%r80, %r79, %r77;
+-	mul.lo.s32 	%r81, %r80, %r77;
+-	cvt.u64.u32 	%rd3, %r81;
+-	mul.lo.s32 	%r82, %r80, %r78;
+-	cvt.u64.u32 	%rd4, %r82;
++	ld.param.u64 	%rd28, [solve_param_0];
++	ld.param.u64 	%rd29, [solve_param_1];
++	ld.param.u32 	%r64, [solve_param_2];
++	ld.param.u32 	%r65, [solve_param_3];
++	cvta.to.global.u64 	%rd1, %rd28;
++	cvta.to.global.u64 	%rd2, %rd29;
++	mov.u32 	%r66, %ctaid.x;
++	mul.lo.s32 	%r67, %r66, %r64;
++	mul.lo.s32 	%r68, %r67, %r64;
++	cvt.u64.u32 	%rd3, %r68;
++	mul.lo.s32 	%r69, %r67, %r65;
++	cvt.u64.u32 	%rd4, %r69;
+ 	mov.u32 	%r1, %tid.x;
+-	shr.s32 	%r83, %r1, 31;
+-	shr.u32 	%r84, %r83, 27;
+-	add.s32 	%r85, %r1, %r84;
+-	and.b32  	%r86, %r85, -32;
+-	sub.s32 	%r2, %r1, %r86;
+-	mov.u32 	%r3, %ntid.x;
+-	setp.lt.s32 	%p1, %r77, 1;
+-	@%p1 bra 	$L__BB1_49;
+-
+-	cvt.rn.f64.s32 	%fd26, %r77;
++	shr.s32 	%r70, %r1, 31;
++	shr.u32 	%r71, %r70, 27;
++	add.s32 	%r72, %r1, %r71;
++	and.b32  	%r73, %r72, -32;
++	sub.s32 	%r2, %r1, %r73;
++	setp.lt.s32 	%p1, %r64, 1;
++	@%p1 bra 	$L__BB1_47;
++
++	mul.wide.s32 	%rd30, %r1, 16;
++	mov.u64 	%rd31, _ZZ5solveE3top;
++	add.s64 	%rd5, %rd31, %rd30;
++	mov.u64 	%rd32, _ZZ5solveE3rhs;
++	add.s64 	%rd6, %rd32, %rd30;
++	cvt.rn.f64.s32 	%fd26, %r64;
+ 	mul.f64 	%fd1, %fd26, 0d3CB0000000000000;
+-	not.b32 	%r89, %r2;
+-	add.s32 	%r6, %r89, %r78;
+-	shr.u32 	%r90, %r6, 5;
+-	add.s32 	%r91, %r90, 1;
+-	and.b32  	%r7, %r91, 3;
+-	cvt.s64.s32 	%rd5, %r2;
+-	shl.b32 	%r92, %r77, 5;
+-	mul.wide.s32 	%rd6, %r92, 16;
+-	shr.s32 	%r12, %r85, 5;
+-	mov.u32 	%r205, 0;
+-	mov.f64 	%fd385, 0d0000000000000000;
+-	shl.b64 	%rd115, %rd5, 4;
+-	mov.f64 	%fd384, %fd385;
++	not.b32 	%r76, %r2;
++	add.s32 	%r6, %r76, %r65;
++	shr.u32 	%r77, %r6, 5;
++	add.s32 	%r78, %r77, 1;
++	and.b32  	%r7, %r78, 3;
++	cvt.s64.s32 	%rd7, %r2;
++	shl.b32 	%r79, %r64, 5;
++	mul.wide.s32 	%rd8, %r79, 16;
++	shr.s32 	%r12, %r72, 5;
++	mov.u32 	%r190, 0;
++	mov.f64 	%fd367, 0d0000000000000000;
++	shl.b64 	%rd92, %rd7, 4;
++	mov.f64 	%fd366, %fd367;
+ 
+ $L__BB1_2:
+-	add.s32 	%r192, %r1, 31;
+-	add.s32 	%r191, %r77, -2;
+-	sub.s32 	%r190, %r191, %r2;
+-	setp.gt.u32 	%p2, %r192, 62;
++	add.s32 	%r176, %r1, 31;
++	add.s32 	%r175, %r64, -2;
++	sub.s32 	%r174, %r175, %r2;
++	setp.gt.u32 	%p2, %r176, 62;
+ 	@%p2 bra 	$L__BB1_16;
+ 
+-	add.s32 	%r15, %r205, %r2;
+-	setp.ge.s32 	%p3, %r15, %r77;
+-	mov.f64 	%fd382, 0d0000000000000000;
+-	mov.u32 	%r211, %r205;
++	add.s32 	%r15, %r190, %r2;
++	setp.ge.s32 	%p3, %r15, %r64;
++	mov.f64 	%fd364, 0d0000000000000000;
++	mov.u32 	%r196, %r190;
+ 	@%p3 bra 	$L__BB1_11;
+ 
+-	add.s32 	%r194, %r77, -2;
+-	sub.s32 	%r193, %r190, %r205;
+-	add.s32 	%r97, %r193, 1;
+-	shr.u32 	%r98, %r97, 5;
+-	add.s32 	%r99, %r98, 1;
+-	and.b32  	%r16, %r99, 3;
++	add.s32 	%r178, %r64, -2;
++	sub.s32 	%r177, %r174, %r190;
++	add.s32 	%r84, %r177, 1;
++	shr.u32 	%r85, %r84, 5;
++	add.s32 	%r86, %r85, 1;
++	and.b32  	%r16, %r86, 3;
+ 	setp.eq.s32 	%p4, %r16, 0;
+-	mov.f64 	%fd382, 0d0000000000000000;
+-	mov.u32 	%r206, %r15;
+-	mov.u32 	%r211, %r205;
++	mov.f64 	%fd364, 0d0000000000000000;
++	mov.u32 	%r191, %r15;
++	mov.u32 	%r196, %r190;
+ 	@%p4 bra 	$L__BB1_8;
+ 
+-	mad.lo.s32 	%r17, %r15, %r77, %r205;
+-	cvt.s64.s32 	%rd24, %r17;
+-	add.s64 	%rd25, %rd24, %rd3;
+-	shl.b64 	%rd26, %rd25, 4;
+-	add.s64 	%rd27, %rd1, %rd26;
+-	ld.global.v2.f64 	{%fd30, %fd31}, [%rd27];
+-	mul.wide.s32 	%rd28, %r15, 16;
+-	mov.u64 	%rd29, _ZZ5solveE3col;
+-	add.s64 	%rd7, %rd29, %rd28;
+-	st.shared.v2.f64 	[%rd7], {%fd30, %fd31};
++	mad.lo.s32 	%r17, %r15, %r64, %r190;
++	cvt.s64.s32 	%rd33, %r17;
++	add.s64 	%rd34, %rd33, %rd3;
++	shl.b64 	%rd35, %rd34, 4;
++	add.s64 	%rd36, %rd1, %rd35;
++	ld.global.v2.f64 	{%fd30, %fd31}, [%rd36];
++	mul.wide.s32 	%rd37, %r15, 16;
++	mov.u64 	%rd38, _ZZ5solveE3col;
++	add.s64 	%rd9, %rd38, %rd37;
++	st.shared.v2.f64 	[%rd9], {%fd30, %fd31};
+ 	abs.f64 	%fd34, %fd30;
+ 	abs.f64 	%fd35, %fd31;
+ 	add.f64 	%fd36, %fd34, %fd35;
+ 	setp.gt.f64 	%p5, %fd36, 0d0000000000000000;
+-	max.f64 	%fd382, %fd36, 0d0000000000000000;
+-	selp.b32 	%r211, %r15, %r205, %p5;
+-	add.s32 	%r206, %r15, 32;
++	max.f64 	%fd364, %fd36, 0d0000000000000000;
++	selp.b32 	%r196, %r15, %r190, %p5;
++	add.s32 	%r191, %r15, 32;
+ 	setp.eq.s32 	%p6, %r16, 1;
+ 	@%p6 bra 	$L__BB1_8;
+ 
+-	add.s32 	%r21, %r17, %r92;
+-	cvt.s64.s32 	%rd30, %r21;
+-	add.s64 	%rd31, %rd30, %rd3;
+-	shl.b64 	%rd32, %rd31, 4;
+-	add.s64 	%rd33, %rd1, %rd32;
+-	ld.global.v2.f64 	{%fd37, %fd38}, [%rd33];
+-	st.shared.v2.f64 	[%rd7+512], {%fd37, %fd38};
++	add.s32 	%r21, %r17, %r79;
++	cvt.s64.s32 	%rd39, %r21;
++	add.s64 	%rd40, %rd39, %rd3;
++	shl.b64 	%rd41, %rd40, 4;
++	add.s64 	%rd42, %rd1, %rd41;
++	ld.global.v2.f64 	{%fd37, %fd38}, [%rd42];
++	st.shared.v2.f64 	[%rd9+512], {%fd37, %fd38};
+ 	abs.f64 	%fd41, %fd37;
+ 	abs.f64 	%fd42, %fd38;
+ 	add.f64 	%fd43, %fd41, %fd42;
+-	setp.gt.f64 	%p7, %fd43, %fd382;
+-	selp.f64 	%fd382, %fd43, %fd382, %p7;
+-	selp.b32 	%r211, %r206, %r211, %p7;
+-	add.s32 	%r206, %r15, 64;
++	setp.gt.f64 	%p7, %fd43, %fd364;
++	selp.f64 	%fd364, %fd43, %fd364, %p7;
++	selp.b32 	%r196, %r191, %r196, %p7;
++	add.s32 	%r191, %r15, 64;
+ 	setp.eq.s32 	%p8, %r16, 2;
+ 	@%p8 bra 	$L__BB1_8;
+ 
+-	add.s32 	%r100, %r21, %r92;
+-	cvt.s64.s32 	%rd34, %r100;
+-	add.s64 	%rd35, %rd34, %rd3;
+-	shl.b64 	%rd36, %rd35, 4;
+-	add.s64 	%rd37, %rd1, %rd36;
+-	ld.global.v2.f64 	{%fd44, %fd45}, [%rd37];
+-	st.shared.v2.f64 	[%rd7+1024], {%fd44, %fd45};
++	add.s32 	%r87, %r21, %r79;
++	cvt.s64.s32 	%rd43, %r87;
++	add.s64 	%rd44, %rd43, %rd3;
++	shl.b64 	%rd45, %rd44, 4;
++	add.s64 	%rd46, %rd1, %rd45;
++	ld.global.v2.f64 	{%fd44, %fd45}, [%rd46];
++	st.shared.v2.f64 	[%rd9+1024], {%fd44, %fd45};
+ 	abs.f64 	%fd48, %fd44;
+ 	abs.f64 	%fd49, %fd45;
+ 	add.f64 	%fd50, %fd48, %fd49;
+-	setp.gt.f64 	%p9, %fd50, %fd382;
+-	selp.f64 	%fd382, %fd50, %fd382, %p9;
+-	selp.b32 	%r211, %r206, %r211, %p9;
+-	add.s32 	%r206, %r15, 96;
++	setp.gt.f64 	%p9, %fd50, %fd364;
++	selp.f64 	%fd364, %fd50, %fd364, %p9;
++	selp.b32 	%r196, %r191, %r196, %p9;
++	add.s32 	%r191, %r15, 96;
+ 
+ $L__BB1_8:
+-	setp.lt.u32 	%p10, %r97, 96;
++	setp.lt.u32 	%p10, %r84, 96;
+ 	@%p10 bra 	$L__BB1_11;
+ 
+ $L__BB1_10:
+-	mad.lo.s32 	%r102, %r206, %r77, %r205;
+-	cvt.s64.s32 	%rd38, %r102;
+-	add.s64 	%rd39, %rd38, %rd3;
+-	shl.b64 	%rd40, %rd39, 4;
+-	add.s64 	%rd41, %rd1, %rd40;
+-	ld.global.v2.f64 	{%fd51, %fd52}, [%rd41];
+-	mul.wide.s32 	%rd42, %r206, 16;
+-	mov.u64 	%rd43, _ZZ5solveE3col;
+-	add.s64 	%rd44, %rd43, %rd42;
+-	st.shared.v2.f64 	[%rd44], {%fd51, %fd52};
++	mad.lo.s32 	%r89, %r191, %r64, %r190;
++	cvt.s64.s32 	%rd47, %r89;
++	add.s64 	%rd48, %rd47, %rd3;
++	shl.b64 	%rd49, %rd48, 4;
++	add.s64 	%rd50, %rd1, %rd49;
++	ld.global.v2.f64 	{%fd51, %fd52}, [%rd50];
++	mul.wide.s32 	%rd51, %r191, 16;
++	mov.u64 	%rd52, _ZZ5solveE3col;
++	add.s64 	%rd53, %rd52, %rd51;
++	st.shared.v2.f64 	[%rd53], {%fd51, %fd52};
+ 	abs.f64 	%fd55, %fd51;
+ 	abs.f64 	%fd56, %fd52;
+ 	add.f64 	%fd57, %fd55, %fd56;
+-	setp.gt.f64 	%p11, %fd57, %fd382;
+-	selp.f64 	%fd58, %fd57, %fd382, %p11;
+-	selp.b32 	%r103, %r206, %r211, %p11;
+-	add.s64 	%rd45, %rd41, %rd6;
+-	ld.global.v2.f64 	{%fd59, %fd60}, [%rd45];
+-	st.shared.v2.f64 	[%rd44+512], {%fd59, %fd60};
++	setp.gt.f64 	%p11, %fd57, %fd364;
++	selp.f64 	%fd58, %fd57, %fd364, %p11;
++	selp.b32 	%r90, %r191, %r196, %p11;
++	add.s64 	%rd54, %rd50, %rd8;
++	ld.global.v2.f64 	{%fd59, %fd60}, [%rd54];
++	st.shared.v2.f64 	[%rd53+512], {%fd59, %fd60};
+ 	abs.f64 	%fd63, %fd59;
+ 	abs.f64 	%fd64, %fd60;
+ 	add.f64 	%fd65, %fd63, %fd64;
+ 	setp.gt.f64 	%p12, %fd65, %fd58;
+ 	selp.f64 	%fd66, %fd65, %fd58, %p12;
+-	add.s32 	%r104, %r206, 32;
+-	selp.b32 	%r105, %r104, %r103, %p12;
+-	add.s64 	%rd46, %rd45, %rd6;
+-	ld.global.v2.f64 	{%fd67, %fd68}, [%rd46];
+-	st.shared.v2.f64 	[%rd44+1024], {%fd67, %fd68};
++	add.s32 	%r91, %r191, 32;
++	selp.b32 	%r92, %r91, %r90, %p12;
++	add.s64 	%rd55, %rd54, %rd8;
++	ld.global.v2.f64 	{%fd67, %fd68}, [%rd55];
++	st.shared.v2.f64 	[%rd53+1024], {%fd67, %fd68};
+ 	abs.f64 	%fd71, %fd67;
+ 	abs.f64 	%fd72, %fd68;
+ 	add.f64 	%fd73, %fd71, %fd72;
+ 	setp.gt.f64 	%p13, %fd73, %fd66;
+ 	selp.f64 	%fd74, %fd73, %fd66, %p13;
+-	add.s32 	%r106, %r206, 64;
+-	selp.b32 	%r107, %r106, %r105, %p13;
+-	add.s64 	%rd47, %rd46, %rd6;
+-	ld.global.v2.f64 	{%fd75, %fd76}, [%rd47];
+-	st.shared.v2.f64 	[%rd44+1536], {%fd75, %fd76};
++	add.s32 	%r93, %r191, 64;
++	selp.b32 	%r94, %r93, %r92, %p13;
++	add.s64 	%rd56, %rd55, %rd8;
++	ld.global.v2.f64 	{%fd75, %fd76}, [%rd56];
++	st.shared.v2.f64 	[%rd53+1536], {%fd75, %fd76};
+ 	abs.f64 	%fd79, %fd75;
+ 	abs.f64 	%fd80, %fd76;
+ 	add.f64 	%fd81, %fd79, %fd80;
+ 	setp.gt.f64 	%p14, %fd81, %fd74;
+-	selp.f64 	%fd382, %fd81, %fd74, %p14;
+-	add.s32 	%r108, %r206, 96;
+-	selp.b32 	%r211, %r108, %r107, %p14;
+-	add.s32 	%r206, %r206, 128;
+-	setp.lt.s32 	%p15, %r206, %r77;
++	selp.f64 	%fd364, %fd81, %fd74, %p14;
++	add.s32 	%r95, %r191, 96;
++	selp.b32 	%r196, %r95, %r94, %p14;
++	add.s32 	%r191, %r191, 128;
++	setp.lt.s32 	%p15, %r191, %r64;
+ 	@%p15 bra 	$L__BB1_10;
+ 
+ $L__BB1_11:
+ 	// begin inline asm
+-	mov.b64 {%r109,%r110}, %fd382;
++	mov.b64 {%r96,%r97}, %fd364;
+ 	// end inline asm
+-	mov.u32 	%r129, 2;
+-	mov.u32 	%r130, 31;
+-	mov.u32 	%r131, 16;
+-	mov.u32 	%r132, -1;
+-	shfl.sync.down.b32 	%r112|%p16, %r110, %r131, %r130, %r132;
+-	shfl.sync.down.b32 	%r111|%p17, %r109, %r131, %r130, %r132;
++	mov.u32 	%r116, 2;
++	mov.u32 	%r117, 31;
++	mov.u32 	%r118, 16;
++	mov.u32 	%r119, -1;
++	shfl.sync.down.b32 	%r99|%p16, %r97, %r118, %r117, %r119;
++	shfl.sync.down.b32 	%r98|%p17, %r96, %r118, %r117, %r119;
+ 	// begin inline asm
+-	mov.b64 %fd83, {%r111,%r112};
++	mov.b64 %fd83, {%r98,%r99};
+ 	// end inline asm
+-	shfl.sync.down.b32 	%r133|%p18, %r211, %r131, %r130, %r132;
+-	setp.gt.f64 	%p19, %fd83, %fd382;
+-	selp.f64 	%fd84, %fd83, %fd382, %p19;
+-	selp.b32 	%r134, %r133, %r211, %p19;
++	shfl.sync.down.b32 	%r120|%p18, %r196, %r118, %r117, %r119;
++	setp.gt.f64 	%p19, %fd83, %fd364;
++	selp.f64 	%fd84, %fd83, %fd364, %p19;
++	selp.b32 	%r121, %r120, %r196, %p19;
+ 	// begin inline asm
+-	mov.b64 {%r113,%r114}, %fd84;
++	mov.b64 {%r100,%r101}, %fd84;
+ 	// end inline asm
+-	mov.u32 	%r135, 8;
+-	shfl.sync.down.b32 	%r116|%p20, %r114, %r135, %r130, %r132;
+-	shfl.sync.down.b32 	%r115|%p21, %r113, %r135, %r130, %r132;
++	mov.u32 	%r122, 8;
++	shfl.sync.down.b32 	%r103|%p20, %r101, %r122, %r117, %r119;
++	shfl.sync.down.b32 	%r102|%p21, %r100, %r122, %r117, %r119;
+ 	// begin inline asm
+-	mov.b64 %fd85, {%r115,%r116};
++	mov.b64 %fd85, {%r102,%r103};
+ 	// end inline asm
+-	shfl.sync.down.b32 	%r136|%p22, %r134, %r135, %r130, %r132;
++	shfl.sync.down.b32 	%r123|%p22, %r121, %r122, %r117, %r119;
+ 	setp.gt.f64 	%p23, %fd85, %fd84;
+ 	selp.f64 	%fd86, %fd85, %fd84, %p23;
+-	selp.b32 	%r137, %r136, %r134, %p23;
++	selp.b32 	%r124, %r123, %r121, %p23;
+ 	// begin inline asm
+-	mov.b64 {%r117,%r118}, %fd86;
++	mov.b64 {%r104,%r105}, %fd86;
+ 	// end inline asm
+-	mov.u32 	%r138, 4;
+-	shfl.sync.down.b32 	%r120|%p24, %r118, %r138, %r130, %r132;
+-	shfl.sync.down.b32 	%r119|%p25, %r117, %r138, %r130, %r132;
++	mov.u32 	%r125, 4;
++	shfl.sync.down.b32 	%r107|%p24, %r105, %r125, %r117, %r119;
++	shfl.sync.down.b32 	%r106|%p25, %r104, %r125, %r117, %r119;
+ 	// begin inline asm
+-	mov.b64 %fd87, {%r119,%r120};
++	mov.b64 %fd87, {%r106,%r107};
+ 	// end inline asm
+-	shfl.sync.down.b32 	%r139|%p26, %r137, %r138, %r130, %r132;
++	shfl.sync.down.b32 	%r126|%p26, %r124, %r125, %r117, %r119;
+ 	setp.gt.f64 	%p27, %fd87, %fd86;
+ 	selp.f64 	%fd88, %fd87, %fd86, %p27;
+-	selp.b32 	%r140, %r139, %r137, %p27;
++	selp.b32 	%r127, %r126, %r124, %p27;
+ 	// begin inline asm
+-	mov.b64 {%r121,%r122}, %fd88;
++	mov.b64 {%r108,%r109}, %fd88;
+ 	// end inline asm
+-	shfl.sync.down.b32 	%r124|%p28, %r122, %r129, %r130, %r132;
+-	shfl.sync.down.b32 	%r123|%p29, %r121, %r129, %r130, %r132;
++	shfl.sync.down.b32 	%r111|%p28, %r109, %r116, %r117, %r119;
++	shfl.sync.down.b32 	%r110|%p29, %r108, %r116, %r117, %r119;
+ 	// begin inline asm
+-	mov.b64 %fd89, {%r123,%r124};
++	mov.b64 %fd89, {%r110,%r111};
+ 	// end inline asm
+-	shfl.sync.down.b32 	%r141|%p30, %r140, %r129, %r130, %r132;
++	shfl.sync.down.b32 	%r128|%p30, %r127, %r116, %r117, %r119;
+ 	setp.gt.f64 	%p31, %fd89, %fd88;
+ 	selp.f64 	%fd90, %fd89, %fd88, %p31;
+-	selp.b32 	%r142, %r141, %r140, %p31;
++	selp.b32 	%r129, %r128, %r127, %p31;
+ 	// begin inline asm
+-	mov.b64 {%r125,%r126}, %fd90;
++	mov.b64 {%r112,%r113}, %fd90;
+ 	// end inline asm
+-	mov.u32 	%r143, 1;
+-	shfl.sync.down.b32 	%r128|%p32, %r126, %r143, %r130, %r132;
+-	shfl.sync.down.b32 	%r127|%p33, %r125, %r143, %r130, %r132;
++	mov.u32 	%r130, 1;
++	shfl.sync.down.b32 	%r115|%p32, %r113, %r130, %r117, %r119;
++	shfl.sync.down.b32 	%r114|%p33, %r112, %r130, %r117, %r119;
+ 	// begin inline asm
+-	mov.b64 %fd91, {%r127,%r128};
++	mov.b64 %fd91, {%r114,%r115};
+ 	// end inline asm
+-	shfl.sync.down.b32 	%r144|%p34, %r142, %r143, %r130, %r132;
++	shfl.sync.down.b32 	%r131|%p34, %r129, %r130, %r117, %r119;
+ 	setp.gt.f64 	%p35, %fd91, %fd90;
+ 	selp.f64 	%fd12, %fd91, %fd90, %p35;
+-	selp.b32 	%r34, %r144, %r142, %p35;
++	selp.b32 	%r34, %r131, %r129, %p35;
+ 	bar.warp.sync 	-1;
+ 	setp.ne.s32 	%p36, %r2, 0;
+ 	@%p36 bra 	$L__BB1_16;
+ 
+-	setp.eq.s32 	%p37, %r205, 0;
+-	mov.f64 	%fd383, %fd12;
++	setp.eq.s32 	%p37, %r190, 0;
++	mov.f64 	%fd365, %fd12;
+ 	@%p37 bra 	$L__BB1_14;
+ 
+-	min.f64 	%fd383, %fd385, %fd12;
++	min.f64 	%fd365, %fd367, %fd12;
+ 
+ $L__BB1_14:
+-	max.f64 	%fd384, %fd384, %fd12;
+-	mul.f64 	%fd92, %fd1, %fd384;
+-	setp.gt.f64 	%p38, %fd383, %fd92;
+-	selp.b32 	%r145, %r34, -1, %p38;
+-	st.shared.u32 	[_ZZ5solveE5pivot], %r145;
+-	setp.lt.s32 	%p39, %r145, 0;
+-	mov.f64 	%fd385, %fd383;
++	max.f64 	%fd366, %fd366, %fd12;
++	mul.f64 	%fd92, %fd1, %fd366;
++	setp.gt.f64 	%p38, %fd365, %fd92;
++	selp.b32 	%r132, %r34, -1, %p38;
++	st.shared.u32 	[_ZZ5solveE5pivot], %r132;
++	setp.lt.s32 	%p39, %r132, 0;
++	mov.f64 	%fd367, %fd365;
+ 	@%p39 bra 	$L__BB1_16;
+ 
+-	mul.wide.s32 	%rd48, %r34, 16;
+-	mov.u64 	%rd49, _ZZ5solveE3col;
+-	add.s64 	%rd50, %rd49, %rd48;
+-	ld.shared.v2.f64 	{%fd93, %fd94}, [%rd50];
++	mul.wide.s32 	%rd57, %r34, 16;
++	mov.u64 	%rd58, _ZZ5solveE3col;
++	add.s64 	%rd59, %rd58, %rd57;
++	ld.shared.v2.f64 	{%fd93, %fd94}, [%rd59];
+ 	div.rn.f64 	%fd97, %fd93, %fd12;
+ 	div.rn.f64 	%fd98, %fd94, %fd12;
+ 	mul.f64 	%fd99, %fd98, %fd98;
+@@ -501,510 +505,433 @@
+ 	mul.f64 	%fd104, %fd97, %fd102;
+ 	neg.f64 	%fd105, %fd103;
+ 	st.shared.v2.f64 	[_ZZ5solveE3inv], {%fd104, %fd105};
+-	mul.wide.s32 	%rd51, %r205, 16;
+-	add.s64 	%rd52, %rd49, %rd51;
+-	ld.shared.v4.u32 	{%r146, %r147, %r148, %r149}, [%rd52];
+-	st.shared.v4.u32 	[%rd50], {%r146, %r147, %r148, %r149};
+-	mov.f64 	%fd385, %fd383;
++	mul.wide.s32 	%rd60, %r190, 16;
++	add.s64 	%rd61, %rd58, %rd60;
++	ld.shared.v4.u32 	{%r133, %r134, %r135, %r136}, [%rd61];
++	st.shared.v4.u32 	[%rd59], {%r133, %r134, %r135, %r136};
++	mov.f64 	%fd367, %fd365;
+ 
+ $L__BB1_16:
+ 	bar.sync 	0;
+ 	ld.shared.u32 	%r35, [_ZZ5solveE5pivot];
+ 	setp.lt.s32 	%p40, %r35, 0;
+-	@%p40 bra 	$L__BB1_60;
++	@%p40 bra 	$L__BB1_58;
+ 
+-	add.s32 	%r36, %r205, 1;
+-	add.s32 	%r212, %r36, %r1;
+-	setp.ge.s32 	%p41, %r212, %r77;
+-	@%p41 bra 	$L__BB1_23;
+-
+-	mul.lo.s32 	%r38, %r35, %r77;
+-	ld.shared.v2.f64 	{%fd106, %fd107}, [_ZZ5solveE3inv];
+-	mul.lo.s32 	%r39, %r205, %r77;
+-	setp.eq.s32 	%p42, %r35, %r205;
+-	@%p42 bra 	$L__BB1_22;
+-	bra.uni 	$L__BB1_20;
++	setp.ge.s32 	%p41, %r1, %r64;
++	setp.le.s32 	%p42, %r1, %r190;
++	or.pred  	%p43, %p41, %p42;
++	@%p43 bra 	$L__BB1_22;
++
++	mad.lo.s32 	%r141, %r35, %r64, %r1;
++	cvt.s64.s32 	%rd62, %r141;
++	add.s64 	%rd63, %rd62, %rd3;
++	shl.b64 	%rd64, %rd63, 4;
++	add.s64 	%rd10, %rd1, %rd64;
++	ld.global.v2.f64 	{%fd106, %fd107}, [%rd10];
++	ld.shared.v2.f64 	{%fd110, %fd111}, [_ZZ5solveE3inv];
++	mul.f64 	%fd114, %fd106, %fd110;
++	mul.f64 	%fd115, %fd107, %fd111;
++	mul.f64 	%fd116, %fd107, %fd110;
++	fma.rn.f64 	%fd19, %fd106, %fd111, %fd116;
++	sub.f64 	%fd18, %fd114, %fd115;
++	st.shared.v2.f64 	[%rd5], {%fd18, %fd19};
++	mad.lo.s32 	%r142, %r190, %r64, %r1;
++	cvt.s64.s32 	%rd65, %r142;
++	add.s64 	%rd66, %rd65, %rd3;
++	shl.b64 	%rd67, %rd66, 4;
++	add.s64 	%rd11, %rd1, %rd67;
++	setp.eq.s32 	%p44, %r35, %r190;
++	@%p44 bra 	$L__BB1_21;
+ 
+-$L__BB1_22:
+-	add.s32 	%r164, %r38, %r212;
+-	cvt.s64.s32 	%rd64, %r164;
+-	add.s64 	%rd65, %rd64, %rd3;
+-	shl.b64 	%rd66, %rd65, 4;
+-	add.s64 	%rd67, %rd1, %rd66;
+-	ld.global.v2.f64 	{%fd117, %fd118}, [%rd67];
+-	mul.f64 	%fd121, %fd117, %fd106;
+-	mul.f64 	%fd122, %fd118, %fd107;
+-	mul.f64 	%fd123, %fd118, %fd106;
+-	mul.wide.s32 	%rd68, %r212, 16;
+-	mov.u64 	%rd69, _ZZ5solveE3top;
+-	add.s64 	%rd70, %rd69, %rd68;
+-	fma.rn.f64 	%fd124, %fd117, %fd107, %fd123;
+-	sub.f64 	%fd125, %fd121, %fd122;
+-	st.shared.v2.f64 	[%rd70], {%fd125, %fd124};
+-	add.s32 	%r165, %r212, %r39;
+-	cvt.s64.s32 	%rd71, %r165;
+-	add.s64 	%rd72, %rd71, %rd3;
+-	shl.b64 	%rd73, %rd72, 4;
+-	add.s64 	%rd74, %rd1, %rd73;
+-	st.global.v2.f64 	[%rd74], {%fd125, %fd124};
+-	add.s32 	%r212, %r212, %r3;
+-	setp.lt.s32 	%p44, %r212, %r77;
+-	@%p44 bra 	$L__BB1_22;
+-	bra.uni 	$L__BB1_23;
+-
+-$L__BB1_20:
+-	add.s32 	%r154, %r38, %r212;
+-	cvt.s64.s32 	%rd53, %r154;
+-	add.s64 	%rd54, %rd53, %rd3;
+-	shl.b64 	%rd55, %rd54, 4;
+-	add.s64 	%rd56, %rd1, %rd55;
+-	ld.global.v2.f64 	{%fd108, %fd109}, [%rd56];
+-	mul.f64 	%fd112, %fd108, %fd106;
+-	mul.f64 	%fd113, %fd109, %fd107;
+-	mul.f64 	%fd114, %fd109, %fd106;
+-	mul.wide.s32 	%rd57, %r212, 16;
+-	mov.u64 	%rd58, _ZZ5solveE3top;
+-	add.s64 	%rd59, %rd58, %rd57;
+-	fma.rn.f64 	%fd115, %fd108, %fd107, %fd114;
+-	sub.f64 	%fd116, %fd112, %fd113;
+-	st.shared.v2.f64 	[%rd59], {%fd116, %fd115};
+-	add.s32 	%r155, %r212, %r39;
+-	cvt.s64.s32 	%rd60, %r155;
+-	add.s64 	%rd61, %rd60, %rd3;
+-	shl.b64 	%rd62, %rd61, 4;
+-	add.s64 	%rd63, %rd1, %rd62;
+-	ld.global.v4.u32 	{%r156, %r157, %r158, %r159}, [%rd63];
+-	st.global.v4.u32 	[%rd56], {%r156, %r157, %r158, %r159};
+-	st.global.v2.f64 	[%rd63], {%fd116, %fd115};
+-	add.s32 	%r212, %r212, %r3;
+-	setp.lt.s32 	%p43, %r212, %r77;
+-	@%p43 bra 	$L__BB1_20;
+-
+-$L__BB1_23:
+-	setp.ge.s32 	%p45, %r1, %r78;
+-	@%p45 bra 	$L__BB1_29;
+-
+-	mul.lo.s32 	%r44, %r35, %r78;
+-	ld.shared.v2.f64 	{%fd126, %fd127}, [_ZZ5solveE3inv];
+-	mul.lo.s32 	%r45, %r205, %r78;
+-	setp.eq.s32 	%p46, %r35, %r205;
+-	@%p46 bra 	$L__BB1_27;
+-	bra.uni 	$L__BB1_25;
++	ld.global.v4.u32 	{%r143, %r144, %r145, %r146}, [%rd11];
++	st.global.v4.u32 	[%rd10], {%r143, %r144, %r145, %r146};
+ 
+-$L__BB1_27:
+-	mov.u32 	%r215, %r1;
++$L__BB1_21:
++	st.global.v2.f64 	[%rd11], {%fd18, %fd19};
+ 
+-$L__BB1_28:
+-	add.s32 	%r176, %r44, %r215;
+-	cvt.s64.s32 	%rd86, %r176;
+-	add.s64 	%rd87, %rd86, %rd4;
+-	shl.b64 	%rd88, %rd87, 4;
+-	add.s64 	%rd89, %rd2, %rd88;
+-	ld.global.v2.f64 	{%fd137, %fd138}, [%rd89];
+-	mul.f64 	%fd141, %fd137, %fd126;
+-	mul.f64 	%fd142, %fd138, %fd127;
+-	mul.f64 	%fd143, %fd138, %fd126;
+-	mul.wide.s32 	%rd90, %r215, 16;
+-	mov.u64 	%rd91, _ZZ5solveE3rhs;
+-	add.s64 	%rd92, %rd91, %rd90;
+-	fma.rn.f64 	%fd144, %fd137, %fd127, %fd143;
+-	sub.f64 	%fd145, %fd141, %fd142;
+-	st.shared.v2.f64 	[%rd92], {%fd145, %fd144};
+-	add.s32 	%r177, %r215, %r45;
+-	cvt.s64.s32 	%rd93, %r177;
+-	add.s64 	%rd94, %rd93, %rd4;
+-	shl.b64 	%rd95, %rd94, 4;
+-	add.s64 	%rd96, %rd2, %rd95;
+-	st.global.v2.f64 	[%rd96], {%fd145, %fd144};
+-	add.s32 	%r215, %r215, %r3;
+-	setp.lt.s32 	%p48, %r215, %r78;
+-	@%p48 bra 	$L__BB1_28;
+-	bra.uni 	$L__BB1_29;
++$L__BB1_22:
++	setp.ge.s32 	%p45, %r1, %r65;
++	@%p45 bra 	$L__BB1_27;
+ 
+-$L__BB1_25:
+-	mov.u32 	%r214, %r1;
++	mad.lo.s32 	%r151, %r35, %r65, %r1;
++	cvt.s64.s32 	%rd68, %r151;
++	add.s64 	%rd69, %rd68, %rd4;
++	shl.b64 	%rd70, %rd69, 4;
++	add.s64 	%rd12, %rd2, %rd70;
++	ld.global.v2.f64 	{%fd117, %fd118}, [%rd12];
++	ld.shared.v2.f64 	{%fd121, %fd122}, [_ZZ5solveE3inv];
++	mul.f64 	%fd125, %fd117, %fd121;
++	mul.f64 	%fd126, %fd118, %fd122;
++	mul.f64 	%fd127, %fd118, %fd121;
++	fma.rn.f64 	%fd21, %fd117, %fd122, %fd127;
++	sub.f64 	%fd20, %fd125, %fd126;
++	st.shared.v2.f64 	[%rd6], {%fd20, %fd21};
++	mad.lo.s32 	%r152, %r190, %r65, %r1;
++	cvt.s64.s32 	%rd71, %r152;
++	add.s64 	%rd72, %rd71, %rd4;
++	shl.b64 	%rd73, %rd72, 4;
++	add.s64 	%rd13, %rd2, %rd73;
++	setp.eq.s32 	%p46, %r35, %r190;
++	@%p46 bra 	$L__BB1_26;
++
++	ld.global.v4.u32 	{%r153, %r154, %r155, %r156}, [%rd13];
++	st.global.v4.u32 	[%rd12], {%r153, %r154, %r155, %r156};
+ 
+ $L__BB1_26:
+-	add.s32 	%r166, %r44, %r214;
+-	cvt.s64.s32 	%rd75, %r166;
+-	add.s64 	%rd76, %rd75, %rd4;
+-	shl.b64 	%rd77, %rd76, 4;
+-	add.s64 	%rd78, %rd2, %rd77;
+-	ld.global.v2.f64 	{%fd128, %fd129}, [%rd78];
+-	mul.f64 	%fd132, %fd128, %fd126;
+-	mul.f64 	%fd133, %fd129, %fd127;
+-	mul.f64 	%fd134, %fd129, %fd126;
+-	mul.wide.s32 	%rd79, %r214, 16;
+-	mov.u64 	%rd80, _ZZ5solveE3rhs;
+-	add.s64 	%rd81, %rd80, %rd79;
+-	fma.rn.f64 	%fd135, %fd128, %fd127, %fd134;
+-	sub.f64 	%fd136, %fd132, %fd133;
+-	st.shared.v2.f64 	[%rd81], {%fd136, %fd135};
+-	add.s32 	%r167, %r214, %r45;
+-	cvt.s64.s32 	%rd82, %r167;
+-	add.s64 	%rd83, %rd82, %rd4;
+-	shl.b64 	%rd84, %rd83, 4;
+-	add.s64 	%rd85, %rd2, %rd84;
+-	ld.global.v4.u32 	{%r168, %r169, %r170, %r171}, [%rd85];
+-	st.global.v4.u32 	[%rd78], {%r168, %r169, %r170, %r171};
+-	st.global.v2.f64 	[%rd85], {%fd136, %fd135};
+-	add.s32 	%r214, %r214, %r3;
+-	setp.lt.s32 	%p47, %r214, %r78;
+-	@%p47 bra 	$L__BB1_26;
++	st.global.v2.f64 	[%rd13], {%fd20, %fd21};
+ 
+-$L__BB1_29:
++$L__BB1_27:
+ 	bar.sync 	0;
+-	add.s32 	%r216, %r36, %r12;
+-	setp.ge.s32 	%p49, %r216, %r77;
+-	@%p49 bra 	$L__BB1_48;
+-
+-	add.s32 	%r196, %r77, -2;
+-	sub.s32 	%r195, %r190, %r205;
+-	add.s32 	%r51, %r36, %r2;
+-	shr.u32 	%r178, %r195, 5;
+-	add.s32 	%r179, %r178, 1;
+-	and.b32  	%r52, %r179, 3;
+-	cvt.s64.s32 	%rd8, %r51;
+-	add.s32 	%r53, %r51, 32;
+-	add.s32 	%r54, %r51, 64;
+-	add.s32 	%r55, %r51, 96;
+-
+-$L__BB1_31:
+-	mul.wide.s32 	%rd97, %r216, 16;
+-	mov.u64 	%rd98, _ZZ5solveE3col;
+-	add.s64 	%rd99, %rd98, %rd97;
+-	ld.shared.v2.f64 	{%fd146, %fd147}, [%rd99];
+-	setp.ge.s32 	%p50, %r51, %r77;
+-	@%p50 bra 	$L__BB1_39;
+-
+-	setp.eq.s32 	%p51, %r52, 0;
+-	mul.lo.s32 	%r57, %r216, %r77;
+-	mov.u32 	%r217, %r51;
+-	@%p51 bra 	$L__BB1_36;
+-
+-	setp.eq.s32 	%p52, %r52, 1;
+-	add.s32 	%r180, %r51, %r57;
+-	cvt.s64.s32 	%rd100, %r180;
+-	add.s64 	%rd101, %rd100, %rd3;
+-	shl.b64 	%rd102, %rd101, 4;
+-	add.s64 	%rd9, %rd1, %rd102;
+-	ld.global.v2.f64 	{%fd148, %fd149}, [%rd9];
+-	shl.b64 	%rd103, %rd8, 4;
+-	mov.u64 	%rd104, _ZZ5solveE3top;
+-	add.s64 	%rd10, %rd104, %rd103;
+-	ld.shared.v2.f64 	{%fd152, %fd153}, [%rd10];
+-	mul.f64 	%fd156, %fd146, %fd152;
+-	sub.f64 	%fd157, %fd148, %fd156;
+-	mul.f64 	%fd158, %fd146, %fd153;
+-	sub.f64 	%fd159, %fd149, %fd158;
+-	mul.f64 	%fd160, %fd147, %fd152;
+-	fma.rn.f64 	%fd161, %fd147, %fd153, %fd157;
+-	sub.f64 	%fd162, %fd159, %fd160;
+-	st.global.v2.f64 	[%rd9], {%fd161, %fd162};
+-	mov.u32 	%r217, %r53;
+-	@%p52 bra 	$L__BB1_36;
+-
+-	setp.eq.s32 	%p53, %r52, 2;
+-	ld.global.v2.f64 	{%fd163, %fd164}, [%rd9+512];
+-	ld.shared.v2.f64 	{%fd167, %fd168}, [%rd10+512];
+-	mul.f64 	%fd171, %fd146, %fd167;
+-	sub.f64 	%fd172, %fd163, %fd171;
+-	mul.f64 	%fd173, %fd146, %fd168;
+-	sub.f64 	%fd174, %fd164, %fd173;
+-	mul.f64 	%fd175, %fd147, %fd167;
+-	sub.f64 	%fd176, %fd174, %fd175;
+-	fma.rn.f64 	%fd177, %fd147, %fd168, %fd172;
+-	st.global.v2.f64 	[%rd9+512], {%fd177, %fd176};
+-	mov.u32 	%r217, %r54;
+-	@%p53 bra 	$L__BB1_36;
++	add.s32 	%r36, %r190, 1;
++	add.s32 	%r197, %r36, %r12;
++	setp.ge.s32 	%p47, %r197, %r64;
++	@%p47 bra 	$L__BB1_46;
++
++	add.s32 	%r180, %r64, -2;
++	sub.s32 	%r179, %r174, %r190;
++	add.s32 	%r38, %r36, %r2;
++	shr.u32 	%r161, %r179, 5;
++	add.s32 	%r162, %r161, 1;
++	and.b32  	%r39, %r162, 3;
++	cvt.s64.s32 	%rd14, %r38;
++	add.s32 	%r40, %r38, 32;
++	add.s32 	%r41, %r38, 64;
++	add.s32 	%r42, %r38, 96;
+ 
+-	ld.global.v2.f64 	{%fd178, %fd179}, [%rd9+1024];
+-	ld.shared.v2.f64 	{%fd182, %fd183}, [%rd10+1024];
+-	mul.f64 	%fd186, %fd146, %fd182;
+-	sub.f64 	%fd187, %fd178, %fd186;
+-	mul.f64 	%fd188, %fd146, %fd183;
+-	sub.f64 	%fd189, %fd179, %fd188;
+-	mul.f64 	%fd190, %fd147, %fd182;
+-	sub.f64 	%fd191, %fd189, %fd190;
+-	fma.rn.f64 	%fd192, %fd147, %fd183, %fd187;
+-	st.global.v2.f64 	[%rd9+1024], {%fd192, %fd191};
+-	mov.u32 	%r217, %r55;
++$L__BB1_29:
++	mul.wide.s32 	%rd74, %r197, 16;
++	mov.u64 	%rd75, _ZZ5solveE3col;
++	add.s64 	%rd76, %rd75, %rd74;
++	ld.shared.v2.f64 	{%fd128, %fd129}, [%rd76];
++	setp.ge.s32 	%p48, %r38, %r64;
++	@%p48 bra 	$L__BB1_37;
++
++	setp.eq.s32 	%p49, %r39, 0;
++	mul.lo.s32 	%r44, %r197, %r64;
++	mov.u32 	%r198, %r38;
++	@%p49 bra 	$L__BB1_34;
++
++	setp.eq.s32 	%p50, %r39, 1;
++	add.s32 	%r163, %r38, %r44;
++	cvt.s64.s32 	%rd77, %r163;
++	add.s64 	%rd78, %rd77, %rd3;
++	shl.b64 	%rd79, %rd78, 4;
++	add.s64 	%rd15, %rd1, %rd79;
++	ld.global.v2.f64 	{%fd130, %fd131}, [%rd15];
++	shl.b64 	%rd80, %rd14, 4;
++	add.s64 	%rd16, %rd31, %rd80;
++	ld.shared.v2.f64 	{%fd134, %fd135}, [%rd16];
++	mul.f64 	%fd138, %fd128, %fd134;
++	sub.f64 	%fd139, %fd130, %fd138;
++	mul.f64 	%fd140, %fd128, %fd135;
++	sub.f64 	%fd141, %fd131, %fd140;
++	mul.f64 	%fd142, %fd129, %fd134;
++	fma.rn.f64 	%fd143, %fd129, %fd135, %fd139;
++	sub.f64 	%fd144, %fd141, %fd142;
++	st.global.v2.f64 	[%rd15], {%fd143, %fd144};
++	mov.u32 	%r198, %r40;
++	@%p50 bra 	$L__BB1_34;
++
++	setp.eq.s32 	%p51, %r39, 2;
++	ld.global.v2.f64 	{%fd145, %fd146}, [%rd15+512];
++	ld.shared.v2.f64 	{%fd149, %fd150}, [%rd16+512];
++	mul.f64 	%fd153, %fd128, %fd149;
++	sub.f64 	%fd154, %fd145, %fd153;
++	mul.f64 	%fd155, %fd128, %fd150;
++	sub.f64 	%fd156, %fd146, %fd155;
++	mul.f64 	%fd157, %fd129, %fd149;
++	sub.f64 	%fd158, %fd156, %fd157;
++	fma.rn.f64 	%fd159, %fd129, %fd150, %fd154;
++	st.global.v2.f64 	[%rd15+512], {%fd159, %fd158};
++	mov.u32 	%r198, %r41;
++	@%p51 bra 	$L__BB1_34;
++
++	ld.global.v2.f64 	{%fd160, %fd161}, [%rd15+1024];
++	ld.shared.v2.f64 	{%fd164, %fd165}, [%rd16+1024];
++	mul.f64 	%fd168, %fd128, %fd164;
++	sub.f64 	%fd169, %fd160, %fd168;
++	mul.f64 	%fd170, %fd128, %fd165;
++	sub.f64 	%fd171, %fd161, %fd170;
++	mul.f64 	%fd172, %fd129, %fd164;
++	sub.f64 	%fd173, %fd171, %fd172;
++	fma.rn.f64 	%fd174, %fd129, %fd165, %fd169;
++	st.global.v2.f64 	[%rd15+1024], {%fd174, %fd173};
++	mov.u32 	%r198, %r42;
++
++$L__BB1_34:
++	add.s32 	%r189, %r64, -2;
++	sub.s32 	%r188, %r174, %r190;
++	setp.lt.u32 	%p52, %r188, 96;
++	@%p52 bra 	$L__BB1_37;
+ 
+ $L__BB1_36:
+-	add.s32 	%r204, %r77, -2;
+-	sub.s32 	%r203, %r190, %r205;
+-	setp.lt.u32 	%p54, %r203, 96;
+-	@%p54 bra 	$L__BB1_39;
+-
+-$L__BB1_38:
+-	add.s32 	%r181, %r217, %r57;
+-	cvt.s64.s32 	%rd105, %r181;
+-	add.s64 	%rd106, %rd105, %rd3;
+-	shl.b64 	%rd107, %rd106, 4;
+-	add.s64 	%rd108, %rd1, %rd107;
+-	ld.global.v2.f64 	{%fd193, %fd194}, [%rd108];
+-	mul.wide.s32 	%rd109, %r217, 16;
+-	mov.u64 	%rd110, _ZZ5solveE3top;
+-	add.s64 	%rd111, %rd110, %rd109;
+-	ld.shared.v2.f64 	{%fd197, %fd198}, [%rd111];
+-	mul.f64 	%fd201, %fd146, %fd197;
+-	sub.f64 	%fd202, %fd193, %fd201;
+-	mul.f64 	%fd203, %fd146, %fd198;
+-	sub.f64 	%fd204, %fd194, %fd203;
+-	mul.f64 	%fd205, %fd147, %fd197;
+-	fma.rn.f64 	%fd206, %fd147, %fd198, %fd202;
+-	sub.f64 	%fd207, %fd204, %fd205;
+-	st.global.v2.f64 	[%rd108], {%fd206, %fd207};
+-	ld.global.v2.f64 	{%fd208, %fd209}, [%rd108+512];
+-	ld.shared.v2.f64 	{%fd212, %fd213}, [%rd111+512];
+-	mul.f64 	%fd216, %fd146, %fd212;
+-	sub.f64 	%fd217, %fd208, %fd216;
+-	mul.f64 	%fd218, %fd146, %fd213;
+-	sub.f64 	%fd219, %fd209, %fd218;
+-	mul.f64 	%fd220, %fd147, %fd212;
+-	fma.rn.f64 	%fd221, %fd147, %fd213, %fd217;
+-	sub.f64 	%fd222, %fd219, %fd220;
+-	st.global.v2.f64 	[%rd108+512], {%fd221, %fd222};
+-	ld.global.v2.f64 	{%fd223, %fd224}, [%rd108+1024];
+-	ld.shared.v2.f64 	{%fd227, %fd228}, [%rd111+1024];
+-	mul.f64 	%fd231, %fd146, %fd227;
+-	sub.f64 	%fd232, %fd223, %fd231;
+-	mul.f64 	%fd233, %fd146, %fd228;
+-	sub.f64 	%fd234, %fd224, %fd233;
+-	mul.f64 	%fd235, %fd147, %fd227;
+-	fma.rn.f64 	%fd236, %fd147, %fd228, %fd232;
+-	sub.f64 	%fd237, %fd234, %fd235;
+-	st.global.v2.f64 	[%rd108+1024], {%fd236, %fd237};
+-	ld.global.v2.f64 	{%fd238, %fd239}, [%rd108+1536];
+-	ld.shared.v2.f64 	{%fd242, %fd243}, [%rd111+1536];
+-	mul.f64 	%fd246, %fd146, %fd242;
+-	sub.f64 	%fd247, %fd238, %fd246;
+-	mul.f64 	%fd248, %fd146, %fd243;
+-	sub.f64 	%fd249, %fd239, %fd248;
+-	mul.f64 	%fd250, %fd147, %fd242;
+-	fma.rn.f64 	%fd251, %fd147, %fd243, %fd247;
+-	sub.f64 	%fd252, %fd249, %fd250;
+-	st.global.v2.f64 	[%rd108+1536], {%fd251, %fd252};
+-	add.s32 	%r217, %r217, 128;
+-	setp.lt.s32 	%p55, %r217, %r77;
+-	@%p55 bra 	$L__BB1_38;
+-
+-$L__BB1_39:
+-	setp.ge.s32 	%p56, %r2, %r78;
+-	@%p56 bra 	$L__BB1_47;
+-
+-	setp.eq.s32 	%p57, %r7, 0;
+-	mul.lo.s32 	%r61, %r216, %r78;
+-	mov.u32 	%r219, %r2;
+-	@%p57 bra 	$L__BB1_44;
+-
+-	add.s32 	%r219, %r2, 32;
+-	setp.eq.s32 	%p58, %r7, 1;
+-	add.s32 	%r182, %r2, %r61;
+-	cvt.s64.s32 	%rd112, %r182;
+-	add.s64 	%rd113, %rd112, %rd4;
+-	shl.b64 	%rd114, %rd113, 4;
+-	add.s64 	%rd11, %rd2, %rd114;
+-	ld.global.v2.f64 	{%fd253, %fd254}, [%rd11];
+-	mov.u64 	%rd116, _ZZ5solveE3rhs;
+-	add.s64 	%rd12, %rd116, %rd115;
+-	ld.shared.v2.f64 	{%fd257, %fd258}, [%rd12];
+-	mul.f64 	%fd261, %fd146, %fd257;
+-	sub.f64 	%fd262, %fd253, %fd261;
+-	mul.f64 	%fd263, %fd146, %fd258;
+-	sub.f64 	%fd264, %fd254, %fd263;
+-	mul.f64 	%fd265, %fd147, %fd257;
+-	fma.rn.f64 	%fd266, %fd147, %fd258, %fd262;
+-	sub.f64 	%fd267, %fd264, %fd265;
+-	st.global.v2.f64 	[%rd11], {%fd266, %fd267};
+-	@%p58 bra 	$L__BB1_44;
+-
+-	add.s32 	%r219, %r2, 64;
+-	setp.eq.s32 	%p59, %r7, 2;
+-	ld.global.v2.f64 	{%fd268, %fd269}, [%rd11+512];
+-	ld.shared.v2.f64 	{%fd272, %fd273}, [%rd12+512];
+-	mul.f64 	%fd276, %fd146, %fd272;
+-	sub.f64 	%fd277, %fd268, %fd276;
+-	mul.f64 	%fd278, %fd146, %fd273;
+-	sub.f64 	%fd279, %fd269, %fd278;
+-	mul.f64 	%fd280, %fd147, %fd272;
+-	sub.f64 	%fd281, %fd279, %fd280;
+-	fma.rn.f64 	%fd282, %fd147, %fd273, %fd277;
+-	st.global.v2.f64 	[%rd11+512], {%fd282, %fd281};
+-	@%p59 bra 	$L__BB1_44;
++	add.s32 	%r164, %r198, %r44;
++	cvt.s64.s32 	%rd82, %r164;
++	add.s64 	%rd83, %rd82, %rd3;
++	shl.b64 	%rd84, %rd83, 4;
++	add.s64 	%rd85, %rd1, %rd84;
++	ld.global.v2.f64 	{%fd175, %fd176}, [%rd85];
++	mul.wide.s32 	%rd86, %r198, 16;
++	add.s64 	%rd88, %rd31, %rd86;
++	ld.shared.v2.f64 	{%fd179, %fd180}, [%rd88];
++	mul.f64 	%fd183, %fd128, %fd179;
++	sub.f64 	%fd184, %fd175, %fd183;
++	mul.f64 	%fd185, %fd128, %fd180;
++	sub.f64 	%fd186, %fd176, %fd185;
++	mul.f64 	%fd187, %fd129, %fd179;
++	fma.rn.f64 	%fd188, %fd129, %fd180, %fd184;
++	sub.f64 	%fd189, %fd186, %fd187;
++	st.global.v2.f64 	[%rd85], {%fd188, %fd189};
++	ld.global.v2.f64 	{%fd190, %fd191}, [%rd85+512];
++	ld.shared.v2.f64 	{%fd194, %fd195}, [%rd88+512];
++	mul.f64 	%fd198, %fd128, %fd194;
++	sub.f64 	%fd199, %fd190, %fd198;
++	mul.f64 	%fd200, %fd128, %fd195;
++	sub.f64 	%fd201, %fd191, %fd200;
++	mul.f64 	%fd202, %fd129, %fd194;
++	fma.rn.f64 	%fd203, %fd129, %fd195, %fd199;
++	sub.f64 	%fd204, %fd201, %fd202;
++	st.global.v2.f64 	[%rd85+512], {%fd203, %fd204};
++	ld.global.v2.f64 	{%fd205, %fd206}, [%rd85+1024];
++	ld.shared.v2.f64 	{%fd209, %fd210}, [%rd88+1024];
++	mul.f64 	%fd213, %fd128, %fd209;
++	sub.f64 	%fd214, %fd205, %fd213;
++	mul.f64 	%fd215, %fd128, %fd210;
++	sub.f64 	%fd216, %fd206, %fd215;
++	mul.f64 	%fd217, %fd129, %fd209;
++	fma.rn.f64 	%fd218, %fd129, %fd210, %fd214;
++	sub.f64 	%fd219, %fd216, %fd217;
++	st.global.v2.f64 	[%rd85+1024], {%fd218, %fd219};
++	ld.global.v2.f64 	{%fd220, %fd221}, [%rd85+1536];
++	ld.shared.v2.f64 	{%fd224, %fd225}, [%rd88+1536];
++	mul.f64 	%fd228, %fd128, %fd224;
++	sub.f64 	%fd229, %fd220, %fd228;
++	mul.f64 	%fd230, %fd128, %fd225;
++	sub.f64 	%fd231, %fd221, %fd230;
++	mul.f64 	%fd232, %fd129, %fd224;
++	fma.rn.f64 	%fd233, %fd129, %fd225, %fd229;
++	sub.f64 	%fd234, %fd231, %fd232;
++	st.global.v2.f64 	[%rd85+1536], {%fd233, %fd234};
++	add.s32 	%r198, %r198, 128;
++	setp.lt.s32 	%p53, %r198, %r64;
++	@%p53 bra 	$L__BB1_36;
+ 
+-	add.s32 	%r219, %r2, 96;
+-	ld.global.v2.f64 	{%fd283, %fd284}, [%rd11+1024];
+-	ld.shared.v2.f64 	{%fd287, %fd288}, [%rd12+1024];
+-	mul.f64 	%fd291, %fd146, %fd287;
+-	sub.f64 	%fd292, %fd283, %fd291;
+-	mul.f64 	%fd293, %fd146, %fd288;
+-	sub.f64 	%fd294, %fd284, %fd293;
+-	mul.f64 	%fd295, %fd147, %fd287;
+-	sub.f64 	%fd296, %fd294, %fd295;
+-	fma.rn.f64 	%fd297, %fd147, %fd288, %fd292;
+-	st.global.v2.f64 	[%rd11+1024], {%fd297, %fd296};
++$L__BB1_37:
++	setp.ge.s32 	%p54, %r2, %r65;
++	@%p54 bra 	$L__BB1_45;
++
++	setp.eq.s32 	%p55, %r7, 0;
++	mul.lo.s32 	%r48, %r197, %r65;
++	mov.u32 	%r200, %r2;
++	@%p55 bra 	$L__BB1_42;
++
++	add.s32 	%r200, %r2, 32;
++	setp.eq.s32 	%p56, %r7, 1;
++	add.s32 	%r165, %r2, %r48;
++	cvt.s64.s32 	%rd89, %r165;
++	add.s64 	%rd90, %rd89, %rd4;
++	shl.b64 	%rd91, %rd90, 4;
++	add.s64 	%rd17, %rd2, %rd91;
++	ld.global.v2.f64 	{%fd235, %fd236}, [%rd17];
++	add.s64 	%rd18, %rd32, %rd92;
++	ld.shared.v2.f64 	{%fd239, %fd240}, [%rd18];
++	mul.f64 	%fd243, %fd128, %fd239;
++	sub.f64 	%fd244, %fd235, %fd243;
++	mul.f64 	%fd245, %fd128, %fd240;
++	sub.f64 	%fd246, %fd236, %fd245;
++	mul.f64 	%fd247, %fd129, %fd239;
++	fma.rn.f64 	%fd248, %fd129, %fd240, %fd244;
++	sub.f64 	%fd249, %fd246, %fd247;
++	st.global.v2.f64 	[%rd17], {%fd248, %fd249};
++	@%p56 bra 	$L__BB1_42;
++
++	add.s32 	%r200, %r2, 64;
++	setp.eq.s32 	%p57, %r7, 2;
++	ld.global.v2.f64 	{%fd250, %fd251}, [%rd17+512];
++	ld.shared.v2.f64 	{%fd254, %fd255}, [%rd18+512];
++	mul.f64 	%fd258, %fd128, %fd254;
++	sub.f64 	%fd259, %fd250, %fd258;
++	mul.f64 	%fd260, %fd128, %fd255;
++	sub.f64 	%fd261, %fd251, %fd260;
++	mul.f64 	%fd262, %fd129, %fd254;
++	sub.f64 	%fd263, %fd261, %fd262;
++	fma.rn.f64 	%fd264, %fd129, %fd255, %fd259;
++	st.global.v2.f64 	[%rd17+512], {%fd264, %fd263};
++	@%p57 bra 	$L__BB1_42;
++
++	add.s32 	%r200, %r2, 96;
++	ld.global.v2.f64 	{%fd265, %fd266}, [%rd17+1024];
++	ld.shared.v2.f64 	{%fd269, %fd270}, [%rd18+1024];
++	mul.f64 	%fd273, %fd128, %fd269;
++	sub.f64 	%fd274, %fd265, %fd273;
++	mul.f64 	%fd275, %fd128, %fd270;
++	sub.f64 	%fd276, %fd266, %fd275;
++	mul.f64 	%fd277, %fd129, %fd269;
++	sub.f64 	%fd278, %fd276, %fd277;
++	fma.rn.f64 	%fd279, %fd129, %fd270, %fd274;
++	st.global.v2.f64 	[%rd17+1024], {%fd279, %fd278};
++
++$L__BB1_42:
++	not.b32 	%r187, %r2;
++	add.s32 	%r186, %r187, %r65;
++	setp.lt.u32 	%p58, %r186, 96;
++	@%p58 bra 	$L__BB1_45;
+ 
+ $L__BB1_44:
+-	not.b32 	%r202, %r2;
+-	add.s32 	%r201, %r202, %r78;
+-	setp.lt.u32 	%p60, %r201, 96;
+-	@%p60 bra 	$L__BB1_47;
++	add.s32 	%r166, %r200, %r48;
++	cvt.s64.s32 	%rd94, %r166;
++	add.s64 	%rd95, %rd94, %rd4;
++	shl.b64 	%rd96, %rd95, 4;
++	add.s64 	%rd97, %rd2, %rd96;
++	ld.global.v2.f64 	{%fd280, %fd281}, [%rd97];
++	mul.wide.s32 	%rd98, %r200, 16;
++	add.s64 	%rd100, %rd32, %rd98;
++	ld.shared.v2.f64 	{%fd284, %fd285}, [%rd100];
++	mul.f64 	%fd288, %fd128, %fd284;
++	sub.f64 	%fd289, %fd280, %fd288;
++	mul.f64 	%fd290, %fd128, %fd285;
++	sub.f64 	%fd291, %fd281, %fd290;
++	mul.f64 	%fd292, %fd129, %fd284;
++	fma.rn.f64 	%fd293, %fd129, %fd285, %fd289;
++	sub.f64 	%fd294, %fd291, %fd292;
++	st.global.v2.f64 	[%rd97], {%fd293, %fd294};
++	ld.global.v2.f64 	{%fd295, %fd296}, [%rd97+512];
++	ld.shared.v2.f64 	{%fd299, %fd300}, [%rd100+512];
++	mul.f64 	%fd303, %fd128, %fd299;
++	sub.f64 	%fd304, %fd295, %fd303;
++	mul.f64 	%fd305, %fd128, %fd300;
++	sub.f64 	%fd306, %fd296, %fd305;
++	mul.f64 	%fd307, %fd129, %fd299;
++	fma.rn.f64 	%fd308, %fd129, %fd300, %fd304;
++	sub.f64 	%fd309, %fd306, %fd307;
++	st.global.v2.f64 	[%rd97+512], {%fd308, %fd309};
++	ld.global.v2.f64 	{%fd310, %fd311}, [%rd97+1024];
++	ld.shared.v2.f64 	{%fd314, %fd315}, [%rd100+1024];
++	mul.f64 	%fd318, %fd128, %fd314;
++	sub.f64 	%fd319, %fd310, %fd318;
++	mul.f64 	%fd320, %fd128, %fd315;
++	sub.f64 	%fd321, %fd311, %fd320;
++	mul.f64 	%fd322, %fd129, %fd314;
++	fma.rn.f64 	%fd323, %fd129, %fd315, %fd319;
++	sub.f64 	%fd324, %fd321, %fd322;
++	st.global.v2.f64 	[%rd97+1024], {%fd323, %fd324};
++	ld.global.v2.f64 	{%fd325, %fd326}, [%rd97+1536];
++	ld.shared.v2.f64 	{%fd329, %fd330}, [%rd100+1536];
++	mul.f64 	%fd333, %fd128, %fd329;
++	sub.f64 	%fd334, %fd325, %fd333;
++	mul.f64 	%fd335, %fd128, %fd330;
++	sub.f64 	%fd336, %fd326, %fd335;
++	mul.f64 	%fd337, %fd129, %fd329;
++	fma.rn.f64 	%fd338, %fd129, %fd330, %fd334;
++	sub.f64 	%fd339, %fd336, %fd337;
++	st.global.v2.f64 	[%rd97+1536], {%fd338, %fd339};
++	add.s32 	%r200, %r200, 128;
++	setp.lt.s32 	%p59, %r200, %r65;
++	@%p59 bra 	$L__BB1_44;
++
++$L__BB1_45:
++	mov.u32 	%r182, %ntid.x;
++	shr.u32 	%r181, %r182, 5;
++	add.s32 	%r197, %r197, %r181;
++	setp.lt.s32 	%p60, %r197, %r64;
++	@%p60 bra 	$L__BB1_29;
+ 
+ $L__BB1_46:
+-	add.s32 	%r183, %r219, %r61;
+-	cvt.s64.s32 	%rd117, %r183;
+-	add.s64 	%rd118, %rd117, %rd4;
+-	shl.b64 	%rd119, %rd118, 4;
+-	add.s64 	%rd120, %rd2, %rd119;
+-	ld.global.v2.f64 	{%fd298, %fd299}, [%rd120];
+-	mul.wide.s32 	%rd121, %r219, 16;
+-	mov.u64 	%rd122, _ZZ5solveE3rhs;
+-	add.s64 	%rd123, %rd122, %rd121;
+-	ld.shared.v2.f64 	{%fd302, %fd303}, [%rd123];
+-	mul.f64 	%fd306, %fd146, %fd302;
+-	sub.f64 	%fd307, %fd298, %fd306;
+-	mul.f64 	%fd308, %fd146, %fd303;
+-	sub.f64 	%fd309, %fd299, %fd308;
+-	mul.f64 	%fd310, %fd147, %fd302;
+-	fma.rn.f64 	%fd311, %fd147, %fd303, %fd307;
+-	sub.f64 	%fd312, %fd309, %fd310;
+-	st.global.v2.f64 	[%rd120], {%fd311, %fd312};
+-	ld.global.v2.f64 	{%fd313, %fd314}, [%rd120+512];
+-	ld.shared.v2.f64 	{%fd317, %fd318}, [%rd123+512];
+-	mul.f64 	%fd321, %fd146, %fd317;
+-	sub.f64 	%fd322, %fd313, %fd321;
+-	mul.f64 	%fd323, %fd146, %fd318;
+-	sub.f64 	%fd324, %fd314, %fd323;
+-	mul.f64 	%fd325, %fd147, %fd317;
+-	fma.rn.f64 	%fd326, %fd147, %fd318, %fd322;
+-	sub.f64 	%fd327, %fd324, %fd325;
+-	st.global.v2.f64 	[%rd120+512], {%fd326, %fd327};
+-	ld.global.v2.f64 	{%fd328, %fd329}, [%rd120+1024];
+-	ld.shared.v2.f64 	{%fd332, %fd333}, [%rd123+1024];
+-	mul.f64 	%fd336, %fd146, %fd332;
+-	sub.f64 	%fd337, %fd328, %fd336;
+-	mul.f64 	%fd338, %fd146, %fd333;
+-	sub.f64 	%fd339, %fd329, %fd338;
+-	mul.f64 	%fd340, %fd147, %fd332;
+-	fma.rn.f64 	%fd341, %fd147, %fd333, %fd337;
+-	sub.f64 	%fd342, %fd339, %fd340;
+-	st.global.v2.f64 	[%rd120+1024], {%fd341, %fd342};
+-	ld.global.v2.f64 	{%fd343, %fd344}, [%rd120+1536];
+-	ld.shared.v2.f64 	{%fd347, %fd348}, [%rd123+1536];
+-	mul.f64 	%fd351, %fd146, %fd347;
+-	sub.f64 	%fd352, %fd343, %fd351;
+-	mul.f64 	%fd353, %fd146, %fd348;
+-	sub.f64 	%fd354, %fd344, %fd353;
+-	mul.f64 	%fd355, %fd147, %fd347;
+-	fma.rn.f64 	%fd356, %fd147, %fd348, %fd352;
+-	sub.f64 	%fd357, %fd354, %fd355;
+-	st.global.v2.f64 	[%rd120+1536], {%fd356, %fd357};
+-	add.s32 	%r219, %r219, 128;
+-	setp.lt.s32 	%p61, %r219, %r78;
+-	@%p61 bra 	$L__BB1_46;
++	bar.sync 	0;
++	setp.lt.s32 	%p61, %r36, %r64;
++	mov.u32 	%r190, %r36;
++	@%p61 bra 	$L__BB1_2;
+ 
+ $L__BB1_47:
+-	shr.u32 	%r197, %r3, 5;
+-	add.s32 	%r216, %r216, %r197;
+-	setp.lt.s32 	%p62, %r216, %r77;
+-	@%p62 bra 	$L__BB1_31;
+-
+-$L__BB1_48:
+-	bar.sync 	0;
+-	setp.lt.s32 	%p63, %r36, %r77;
+-	mov.u32 	%r205, %r36;
+-	@%p63 bra 	$L__BB1_2;
++	setp.gt.s32 	%p62, %r65, 16;
++	mov.u32 	%r202, 32;
++	@%p62 bra 	$L__BB1_49;
++
++	setp.gt.s32 	%p63, %r65, 8;
++	setp.gt.s32 	%p64, %r65, 2;
++	selp.b32 	%r168, 4, %r65, %p64;
++	setp.gt.s32 	%p65, %r65, 4;
++	selp.b32 	%r169, 8, %r168, %p65;
++	selp.b32 	%r202, 16, %r169, %p63;
+ 
+ $L__BB1_49:
+-	setp.gt.s32 	%p64, %r78, 16;
+-	mov.u32 	%r221, 32;
+-	@%p64 bra 	$L__BB1_51;
+-
+-	setp.gt.s32 	%p65, %r78, 8;
+-	setp.gt.s32 	%p66, %r78, 2;
+-	selp.b32 	%r185, 4, %r78, %p66;
+-	setp.gt.s32 	%p67, %r78, 4;
+-	selp.b32 	%r186, 8, %r185, %p67;
+-	selp.b32 	%r221, 16, %r186, %p65;
++	setp.lt.s32 	%p66, %r64, 2;
++	@%p66 bra 	$L__BB1_60;
+ 
+-$L__BB1_51:
+-	setp.lt.s32 	%p68, %r77, 2;
+-	@%p68 bra 	$L__BB1_62;
++	div.s32 	%r55, %r1, %r202;
++	shl.b64 	%rd101, %rd4, 4;
++	add.s64 	%rd19, %rd2, %rd101;
++	mul.wide.s32 	%rd20, %r202, 16;
++	mov.u32 	%r203, %r64;
+ 
+-	div.s32 	%r68, %r1, %r221;
+-	shl.b64 	%rd124, %rd4, 4;
+-	add.s64 	%rd13, %rd2, %rd124;
+-	mul.wide.s32 	%rd14, %r221, 16;
+-	mov.u32 	%r222, %r77;
++$L__BB1_51:
++	add.s32 	%r57, %r203, -1;
++	setp.ge.s32 	%p67, %r55, %r57;
++	@%p67 bra 	$L__BB1_57;
++
++	mov.u32 	%r173, %ntid.x;
++	rem.s32 	%r58, %r1, %r202;
++	div.u32 	%r59, %r173, %r202;
++	mad.lo.s32 	%r170, %r65, %r57, %r58;
++	mul.wide.s32 	%rd102, %r170, 16;
++	add.s64 	%rd21, %rd19, %rd102;
++	mov.u32 	%r204, %r55;
+ 
+ $L__BB1_53:
+-	add.s32 	%r70, %r222, -1;
+-	setp.ge.s32 	%p69, %r68, %r70;
+-	@%p69 bra 	$L__BB1_59;
+-
+-	rem.s32 	%r71, %r1, %r221;
+-	div.u32 	%r72, %r3, %r221;
+-	mad.lo.s32 	%r187, %r78, %r70, %r71;
+-	mul.wide.s32 	%rd125, %r187, 16;
+-	add.s64 	%rd15, %rd13, %rd125;
+-	mov.u32 	%r223, %r68;
++	setp.ge.s32 	%p68, %r58, %r65;
++	@%p68 bra 	$L__BB1_56;
+ 
+-$L__BB1_55:
+-	setp.ge.s32 	%p70, %r71, %r78;
+-	@%p70 bra 	$L__BB1_58;
++	mad.lo.s32 	%r171, %r204, %r64, %r57;
++	cvt.s64.s32 	%rd103, %r171;
++	add.s64 	%rd22, %rd103, %rd3;
++	mad.lo.s32 	%r172, %r65, %r204, %r58;
++	mul.wide.s32 	%rd104, %r172, 16;
++	add.s64 	%rd111, %rd19, %rd104;
++	mov.u64 	%rd110, %rd21;
++	mov.u32 	%r205, %r58;
+ 
+-	mad.lo.s32 	%r188, %r223, %r77, %r70;
+-	cvt.s64.s32 	%rd126, %r188;
+-	add.s64 	%rd16, %rd126, %rd3;
+-	mad.lo.s32 	%r189, %r78, %r223, %r71;
+-	mul.wide.s32 	%rd127, %r189, 16;
+-	add.s64 	%rd134, %rd13, %rd127;
+-	mov.u64 	%rd133, %rd15;
+-	mov.u32 	%r224, %r71;
++$L__BB1_55:
++	ld.global.v2.f64 	{%fd340, %fd341}, [%rd111];
++	shl.b64 	%rd105, %rd22, 4;
++	add.s64 	%rd106, %rd1, %rd105;
++	ld.global.v2.f64 	{%fd344, %fd345}, [%rd106];
++	ld.global.v2.f64 	{%fd348, %fd349}, [%rd110];
++	mul.f64 	%fd352, %fd344, %fd348;
++	sub.f64 	%fd353, %fd340, %fd352;
++	mul.f64 	%fd354, %fd344, %fd349;
++	sub.f64 	%fd355, %fd341, %fd354;
++	mul.f64 	%fd356, %fd345, %fd348;
++	fma.rn.f64 	%fd357, %fd345, %fd349, %fd353;
++	sub.f64 	%fd358, %fd355, %fd356;
++	st.global.v2.f64 	[%rd111], {%fd357, %fd358};
++	add.s64 	%rd111, %rd111, %rd20;
++	add.s64 	%rd110, %rd110, %rd20;
++	add.s32 	%r205, %r205, %r202;
++	setp.lt.s32 	%p69, %r205, %r65;
++	@%p69 bra 	$L__BB1_55;
++
++$L__BB1_56:
++	add.s32 	%r204, %r59, %r204;
++	setp.lt.s32 	%p70, %r204, %r57;
++	@%p70 bra 	$L__BB1_53;
+ 
+ $L__BB1_57:
+-	ld.global.v2.f64 	{%fd358, %fd359}, [%rd134];
+-	shl.b64 	%rd128, %rd16, 4;
+-	add.s64 	%rd129, %rd1, %rd128;
+-	ld.global.v2.f64 	{%fd362, %fd363}, [%rd129];
+-	ld.global.v2.f64 	{%fd366, %fd367}, [%rd133];
+-	mul.f64 	%fd370, %fd362, %fd366;
+-	sub.f64 	%fd371, %fd358, %fd370;
+-	mul.f64 	%fd372, %fd362, %fd367;
+-	sub.f64 	%fd373, %fd359, %fd372;
+-	mul.f64 	%fd374, %fd363, %fd366;
+-	fma.rn.f64 	%fd375, %fd363, %fd367, %fd371;
+-	sub.f64 	%fd376, %fd373, %fd374;
+-	st.global.v2.f64 	[%rd134], {%fd375, %fd376};
+-	add.s64 	%rd134, %rd134, %rd14;
+-	add.s64 	%rd133, %rd133, %rd14;
+-	add.s32 	%r224, %r224, %r221;
+-	setp.lt.s32 	%p71, %r224, %r78;
+-	@%p71 bra 	$L__BB1_57;
++	bar.sync 	0;
++	setp.gt.s32 	%p71, %r203, 2;
++	mov.u32 	%r203, %r57;
++	@%p71 bra 	$L__BB1_51;
++	bra.uni 	$L__BB1_60;
+ 
+ $L__BB1_58:
+-	add.s32 	%r223, %r72, %r223;
+-	setp.lt.s32 	%p72, %r223, %r70;
+-	@%p72 bra 	$L__BB1_55;
++	setp.ne.s32 	%p72, %r1, 0;
++	@%p72 bra 	$L__BB1_60;
+ 
+-$L__BB1_59:
+-	bar.sync 	0;
+-	setp.gt.s32 	%p73, %r222, 2;
+-	mov.u32 	%r222, %r70;
+-	@%p73 bra 	$L__BB1_53;
+-	bra.uni 	$L__BB1_62;
++	shl.b64 	%rd107, %rd4, 4;
++	add.s64 	%rd108, %rd2, %rd107;
++	mov.u64 	%rd109, 9221120237041090560;
++	st.global.u64 	[%rd108], %rd109;
+ 
+ $L__BB1_60:
+-	setp.ne.s32 	%p74, %r1, 0;
+-	@%p74 bra 	$L__BB1_62;
+-
+-	shl.b64 	%rd130, %rd4, 4;
+-	add.s64 	%rd131, %rd2, %rd130;
+-	mov.u64 	%rd132, 9221120237041090560;
+-	st.global.u64 	[%rd131], %rd132;
+-
+-$L__BB1_62:
+ 	ret;
+ 
+ }
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/solver.py b/pi_analyzer/solver.py
+--- a/pi_analyzer/solver.py	2027-01-01 08:52:54.243799056 +0000
++++ b/pi_analyzer/solver.py	2027-01-01 05:23:42.000000000 +0000
+@@ -2,15 +2,12 @@
+ 
+ from __future__ import annotations
+ 
+-from collections import defaultdict
+ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+ from contextlib import ExitStack
+ from dataclasses import replace
+-from time import perf_counter
+ 
+ import numpy as np
+ import psutil
+-import shapely as sh
+ from scipy import sparse
+ from scipy.sparse.linalg import splu
+ from threadpoolctl import threadpool_limits
+@@ -20,12 +17,8 @@
+ from .cuda import MAX_N, Cuda, CudaError
+ from .fields import coupling
+ from .geometry import plan
+-from .mesh import spacing
+ from .reduce import coefficients, prepare
+ 
+-# Taps up to which the coupling between planes is solved as a dense system. It does not follow the device.
+-DENSE = 256
+-
+ 
+ def _cpu(a, b):
+     try:
+@@ -64,9 +57,6 @@
+         self.threads = workers
+         self.check = check
+         self.pool = stack.enter_context(ThreadPoolExecutor(workers))
+-        # Part of the systems that goes to the device, by the binary size of their order. The threads
+-        # solve the rest at the same time. A device that was asked for takes all it can hold.
+-        self.split = defaultdict(lambda: 1.0 if backend == "cuda" else 0.5)
+         if backend != "cpu":
+             try:
+                 self.gpu = stack.enter_context(Cuda())
+@@ -79,53 +69,31 @@
+     def solve(self, a, b, reduced=None, left=None):
+         """X of AX=B per frequency, or `left` X. With `reduced`, A is its stamps weighted by `a`."""
+         n, k = b.shape[-2:]
+-        count, size = len(a), n.bit_length()
+-        self.count += count
+-        x = np.empty((count, n if left is None else len(left), k), complex)
+-        began = perf_counter()
+-
+-        def host(first, stop):
+-            """The threads solve these systems, a share at a time, as many at once as fit in memory."""
+-            share = _share(n)
+-            starts = range(first, stop, share)
+-            queue = iter(starts)
+-
+-            def work():
+-                for i in queue:
+-                    if self.check:
+-                        self.check()
+-                    s = slice(i, min(i + share, stop))
+-                    if reduced is None:
+-                        y = _cpu(a[s], b[s])
+-                    else:
+-                        y = _cpu(_matrices(a[s], reduced), np.broadcast_to(b, (s.stop - i, n, k)))
+-                    x[s] = y if left is None else left @ y
+-                return perf_counter() - began
+-
+-            workers = min(len(starts), _batch(n, self.threads) // share)
+-            return [self.pool.submit(work) for _ in range(workers)]
+-
+-        cut = round(count * self.split[size]) if self.gpu and max(k, n) <= MAX_N else 0
+-        tasks = host(cut, count)
+-        spent = 0.0
+-        if cut:
++        self.count += len(a)
++        if self.gpu and max(k, n) <= MAX_N:
+             try:
+                 if reduced is None:
+-                    y = self.gpu.solve(a[:cut], b[:cut])
++                    x = self.gpu.solve(a, b)
+                 else:
+-                    y = self.gpu.solve_reduced(a[:cut], reduced, b, self.check)
+-                x[:cut] = y if left is None else left @ y
+-                self.gpu_count += cut
+-                spent = perf_counter() - began
++                    x = self.gpu.solve_reduced(a, reduced, b, self.check)
++                self.gpu_count += len(a)
++                return x if left is None else left @ x
+             except CudaError as exc:
+                 self.warnings.append(f"CUDA 계산 검증 실패 · 해당 구간 CPU 재계산 · {exc}")
+-                tasks += host(0, cut)
+-        ended = [task.result() for task in tasks]
+-        if spent and ended:
+-            # Next time the device and the threads shall need the same time.
+-            device, threads = cut / spent, (count - cut) / max(ended)
+-            self.split[size] = device / (device + threads)
+-        return x
++
++        def part(s):
++            if self.check:
++                self.check()
++            if reduced is None:
++                x = _cpu(a[s], b[s])
++            else:
++                x = _cpu(_matrices(a[s], reduced), np.broadcast_to(b, (len(a[s]), n, k)))
++            return x if left is None else left @ x
++
++        share = _share(n)
++        parts = [slice(i, i + share) for i in range(0, len(a), share)]
++        run = self.pool.map if len(parts) > 1 and self.threads > 1 else map
++        return np.concatenate(list(run(part, parts)))
+ 
+ 
+ def _batch(n, threads):
+@@ -158,19 +126,19 @@
+ 
+ 
+ def _couple(tt, tp, row, col, values, engine):
+-    """Inter-plane electric and magnetic coupling currents, and their part of the system."""
++    """Eliminate inter-plane electric and magnetic coupling currents."""
+     rows, cols, blocks = tt
+     nt = tp.shape[1]
+     if not nt:
+-        return tp, 0.0
+-    if nt <= DENSE:
++        return 0.0
++    if nt <= MAX_N:
+         shape = (len(tp), nt, nt)
+         y = np.zeros(shape, complex)
+         y[:, row, col] = y[:, col, row] = values
+         ztt = np.zeros(shape, complex)
+         ztt[:, rows, cols] = blocks
+         x = engine.solve(np.eye(nt) - y @ ztt, y @ tp)
+-        return x, tp.transpose(0, 2, 1) @ x
++        return tp.transpose(0, 2, 1) @ x
+     eye = sparse.eye(nt, format="csc")
+ 
+     def close(k):
+@@ -181,18 +149,14 @@
+             x = splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
+         except RuntimeError as exc:
+             raise ValueError("층간 결합 행렬 확인 필요") from exc
+-        return x, tp[k].T @ x
++        return tp[k].T @ x
+ 
+     engine.count += len(tp)
+-    x, part = zip(*engine.pool.map(close, range(len(tp))))
+-    return np.stack(x), np.stack(part)
++    return np.stack(list(engine.pool.map(close, range(len(tp)))))
+ 
+ 
+-def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=None):
+-    """Close power-plane modes, then eliminate the shared GND voltage unknowns.
+-
+-    `sinks` takes the currents that every port drives into the contacts of the GND network.
+-    """
++def _interface(local, pairs, modes, nports, hz, engine, update, ground):
++    """Close power-plane modes, then eliminate the shared GND voltage unknowns."""
+     taps = {t: i for i, t in enumerate(t for _, names, _, _ in local for t in names)}
+     nt = len(taps)
+     ng = ground.drive.shape[1] if ground is not None else 0
+@@ -214,18 +178,22 @@
+     z = np.empty((len(hz), nports, nports), complex)
+     size = nports + ng
+     step = max(
+-        1, min(128, (128 * 1024**2) // (16 * (size * size + nt * (size + (nt if nt <= DENSE else 0)))))
++        1, min(128, (128 * 1024**2) // (16 * (size * size + nt * (size + (nt if nt <= MAX_N else 0)))))
+     )
+-
+-    def fill(first, out, tp):
+-        """Currents of the frequencies from `first` on, as many as `out` and `tp` hold."""
+-        part = slice(first, first + len(out))
++    for start in range(0, len(hz), step):
++        stop = min(len(hz), start + step)
++        update(86 + int(9 * start / len(hz)), f"전원면·GND 연립 풀이 · {stop}/{len(hz)}")
++        block = slice(start, stop)
++        out = np.zeros((stop - start, size, size), complex)
++        tp = np.zeros((stop - start, nt, size), complex)
+         if ng:
+             # N is the physical current sink at the port's negative terminal.
+             out[:, nports:, :nports] = -ground.drive[:nports].T
+-            out[:, nports:, nports:] = -_matrices(ground.coefficients[part], ground.stamps)
++            out[:, nports:, nports:] = -(
++                ground.coefficients[block] @ ground.stamps.reshape(-1, ng * ng)
++            ).reshape(-1, ng, ng)
+         for p, t, response, span in systems:
+-            r = response[part]
++            r = response[block]
+             n = len(p)
+             m = n + len(t)
+             out[:, p[:, None], p] = r[:, :n, :n]
+@@ -233,42 +201,18 @@
+             if not ng or span.start == span.stop:
+                 continue
+             h = ground.drive[nports + span.start : nports + span.stop]
+-            y = ground.shunts[part, span]
++            y = ground.shunts[block, span]
+             by = y[:, :, None] * h
+             mapped = r[:, :, m:] @ by
+             out[:, nports:, p] += mapped[:, :n].transpose(0, 2, 1)
+             tp[:, t, nports:] = mapped[:, n:m]
+             out[:, nports:, nports:] += by.transpose(0, 2, 1) @ (mapped[:, m:] - h)
+-
+-    for start in range(0, len(hz), step):
+-        stop = min(len(hz), start + step)
+-        update(86 + int(9 * start / len(hz)), f"전원면·GND 연립 풀이 · {stop}/{len(hz)}")
+-        block = slice(start, stop)
+-        out = np.zeros((stop - start, size, size), complex)
+-        tp = np.zeros((stop - start, nt, size), complex)
+-        shares = list(_blocks(stop - start, _share(size)))
+-        firsts = [start + s.start for s in shares]
+-        list(engine.pool.map(fill, firsts, [out[s] for s in shares], [tp[s] for s in shares]))
+-        x, part = _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
+-        out += part
++        out += _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
+         z[block] = out[:, :nports, :nports]
+         if ng:
+             current = out[:, nports:, :nports]
+             v = engine.solve(-out[:, nports:, nports:], current)
+             z[block] += current.transpose(0, 2, 1) @ v
+-        if sinks is None:
+-            continue
+-        sinks[block, :nports] = -np.eye(nports)
+-        tap = x[:, :, :nports] + x[:, :, nports:] @ v
+-        for p, t, response, span in systems:
+-            r = response[block]
+-            n = len(p)
+-            m = n + len(t)
+-            y = ground.shunts[block, span, None]
+-            lift = y * (ground.drive[nports + span.start : nports + span.stop] @ v)
+-            rise = r[:, m:, n:m] @ tap[:, t] + r[:, m:, m:] @ lift
+-            rise[:, :, p] += r[:, m:, :n]
+-            sinks[block, nports + span.start : nports + span.stop] = y * rise - lift
+     return z
+ 
+ 
+@@ -285,69 +229,6 @@
+     return z, s
+ 
+ 
+-def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update, check):
+-    """Reduce the GND network, and extend the model until the port impedance no longer moves with it.
+-
+-    Its two metrics miss the resonances between GND planes, and a return pattern that they leave out
+-    can matter to a port. Exact voltages of the port currents at one frequency settle both there.
+-    """
+-    model = reference.reduce_network(network, local, hz, models, check, engine.pool)
+-    if not len(model.drive.T):
+-        return model
+-    # Half of the places by ratio and half by distance, however coarse or dense the sweep is.
+-    watch = np.unique(np.r_[np.geomspace(hz[0], hz[-1], 50), np.linspace(hz[0], hz[-1], 50)])
+-    tones, watched = rails(watch)
+-    shunts, coeff = reference.tables(network, [b for *_, items in local for b in items], watch, tones)
+-
+-    def response(part, sinks=None):
+-        return _interface(
+-            [(ports, names, z[part], items) for ports, names, z, items in watched],
+-            pairs,
+-            modes,
+-            n,
+-            watch[part],
+-            engine,
+-            lambda *_: check(),
+-            replace(model, shunts=shunts[part], coefficients=coeff[part]),
+-            sinks,
+-        )
+-
+-    before = response(slice(None))
+-    k = abs(watch - watch[[0, -1]].mean()).argmin()
+-    change = np.inf
+-    for step in range(reference.ADDED):
+-        # The added fields stay within a quarter of the free memory.
+-        if 64 * network.size * n > psutil.virtual_memory().available:
+-            break
+-        sinks = np.empty((1, len(model.drive), n), complex)
+-        response(slice(k, k + 1), sinks)
+-        known = model
+-        model = reference.extend(network, known, coeff[k], sinks[0], check, engine.pool)
+-        if model is known:
+-            break
+-        after = response(slice(None))
+-        scale = np.sqrt(abs(np.einsum("fii->fi", after)))
+-        bound = scale[:, :, None] * scale[:, None, :]
+-        moved = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
+-        moved = moved.max(axis=(1, 2))
+-        # At the newest place this is the exact error of the model before.
+-        change = moved.max()
+-        update(min(85, 76 + step), f"GND 축소 모델 보강 {step + 1}회 · 임피던스 변화 {100 * change:.2f}%")
+-        # shortcut: a model of more than 1536 unknowns grows no further, for the time and the memory
+-        # it takes (128 ports with 458 capacitors need 1,250); revisit when a real board gets there
+-        if change < reference.SETTLED or len(model.drive.T) > 1536:
+-            break
+-        before = after
+-        # The new fields explain what moved next to them. Go where they do not.
+-        moved[max(0, k - 2) : k + 3] = 0.0
+-        k = moved.argmax()
+-    if change >= reference.SETTLED:
+-        network.warnings.add(
+-            "GND 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 또는 가용 메모리 확보 권장"
+-        )
+-    return replace(model, trial=())
+-
+-
+ def _narrow(z):
+     """Sweep indices of self-impedance maxima with a neighbour more than 5 % below them.
+ 
+@@ -358,74 +239,41 @@
+     return 1 + np.flatnonzero((top & (np.minimum(mag[:-2], mag[2:]) < 0.95 * mag[1:-1])).any(axis=1))
+ 
+ 
+-# Expected mesh vertices of all rails below which no worker process is started.
+-# shortcut: below it workers saved one to two of five to ten seconds on four cores under Linux, measure
+-# what it takes to start one under Windows before lowering this
+-SMALL = 30000
+-
++def _worker(job, mesh, threads):
++    """Bytes that one rail group may take in a worker process, from what is known before meshing.
+ 
+-def _expected(job, max_hz):
+-    """Mesh vertices and drives of a rail group, from its shapes before they are meshed.
+-
+-    Over 27 runs of 24 synthetic boards it gave 0.67 to 1.6 times the true vertices, and 0.91 to 1.19
+-    times in all but three.
+-    """
+-    pins = sum(len(port.positive) for port in job.ports.values())
+-    vertices, drives = 0, len(job.ports)
+-    for net in job.nets.values():
+-        vertices += 2 * len(net.nodes)
+-        for sheet in net.sheets:
+-            parts = sh.get_parts(sheet.shape)
+-            grid = sh.area(parts) / (0.87 * spacing(job.layers[sheet.layer], max_hz) ** 2)
+-            # An opening is graded by about 90 vertices. perforate() opens this many of the small ones.
+-            holes = sh.get_num_interior_rings(parts).sum()
+-            holes += min(len(sheet.apertures), max(32, min(400, 8 * pins)))
+-            vertices += grid.clip(300, 35000).sum() + 90 * holes
+-            # A coupled sheet has five taps at most, and each is a drive as a port is.
+-            drives += 5 * bool(sheet.contacts)
+-    return vertices, drives
+-
+-
+-def _worker(vertices, drives, mesh, threads):
+-    """Bytes that one rail group may take in a worker process.
+-
+-    Most of it is the snapshots and their working copies, 36 columns for each drive, and at least as
+-    many as the snapshot check may add. Fitted from above to the high-water marks of the largest rail
+-    group of 24 synthetic boards, up to 70,000 vertices and 48 ports: 1.04 to 3 times what was taken.
++    Fitted to the high-water mark of the largest rail group of 16 synthetic boards (2 to 48 ports,
++    86 to 2,630 nodes) in a fresh worker on one thread: 127 MiB + 8.8 kB per node + 6.55 MiB per
++    port + 1.21 MiB per port squared, within -16 % and +18 % (9.6 % RMS). The quarter on top covers
++    the worst miss. A tap adds snapshot columns as a port does, at most five per coupled sheet.
+     """
+-    # shortcut: 'adaptive' is budgeted at 1.5 times the cells, more than any large board took, although
+-    # it may grow to the cap of 'fine' (four times), take the cap for both when a board refines that far
+-    vertices *= 1.0 if MODES[mesh] is None else 1.5 if mesh == "adaptive" else 4.0
+-    snapshots = 3.4 * 8 * vertices * max(500, 36 * drives)
+-    # Every further thread holds its own factors and stamp blocks.
+-    return 275 * 1024**2 + snapshots + (threads - 1) * (125 * 1024**2 + 4700 * vertices)
++    nodes = sum(len(net.nodes) for net in job.nets.values())
++    ports = len(job.ports) + 5 * sum(bool(s.contacts) for net in job.nets.values() for s in net.sheets)
++    # shortcut: 'adaptive' is budgeted at the 1.5 times it took on 16 boards, although it may grow to
++    # the cap of 'fine' (5.3 times, cells times four), take the cap for both when a board refines that far
++    refined = 1.0 if MODES[mesh] is None else 1.5 if mesh == "adaptive" else 5.3
++    # shortcut: planes much larger than 140 mm or meshed finer than at 6 GHz were not measured,
++    # add their area over the pitch squared to the fit when such a board runs short
++    mib = 1.25 * (127 + 0.0088 * nodes + 6.55 * ports + 1.21 * ports**2) * refined
++    # Every further thread held up to 86 MiB of factors and stamp blocks.
++    return (mib + 90 * (threads - 1)) * 1024**2
+ 
+ 
+-def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive", peaks=False):
++def solve(
++    layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive", peaks=False
++):
+     warnings = list(layout.warnings)
+     jobs, pairs = plan(layout, circuit)
+     available = psutil.virtual_memory().available
+     n = len(circuit.ports)
+     if 32 * len(hz) * n**2 > available * 0.40:
+         raise ValueError("결과 행렬에 필요한 메모리가 부족합니다. 해석점 수를 줄여 주세요.")
+-    expected = [_expected(job, hz[-1]) for job in jobs]
+-
+-    def taken(count, threads):
+-        """Memory of the largest rail groups, which may be in work at the same time."""
+-        return sum(sorted(_worker(*rail, mesh, threads) for rail in expected)[-count:])
+-
+-    # Processes come first, because they also share the steps that run on one thread.
+     count = min(cpus, len(jobs), 61)
+-    while count and taken(count, 1) > 0.55 * available:
++    # Fewer rail groups at a time leave each of them more threads, and those take memory too.
++    while count > 1 and count * max(_worker(job, mesh, cpus // count) for job in jobs) > 0.55 * available:
+         count -= 1
+-    if not count or sum(vertices for vertices, _ in expected) < SMALL:
+-        pool = None
+-    count = count if pool else 1
+-    # Cores left over by the rail groups in flight factorize their frequency samples, as many as the
+-    # memory allows. The rest of it is for the GND, which is meshed at the same time.
+-    threads = cpus // count
+-    while threads > 1 and taken(count, threads) > 0.7 * available:
+-        threads -= 1
++    if pool is None or sum(len(net.nodes) for job in jobs for net in job.nets.values()) < 1500:
++        count = 1
+     if jobs[0].reference:
+         warnings.append("GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값")
+         warnings.append(
+@@ -447,21 +295,11 @@
+     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
+         engine = Engine(stack, backend, cpus, warnings, poll)
+         models = {k: model.impedance(hz) for k, model in circuit.models.items()}
+-        # Rail models are built and checked on a fixed grid of the band, so that they hold between the
+-        # requested points too and do not depend on how many there are. Its steps contain every sample.
+-        band = np.union1d(np.geomspace(hz[0], hz[-1], 121), np.linspace(hz[0], hz[-1], 241))
+-        loads = {k: model.impedance(band) for k, model in circuit.models.items()}
+-
+-        def swept(system, hz, models):
+-            """A reduced rail holds at any frequency of the band."""
+-            system = replace(system, coefficients=coefficients(system.law, hz, models))
+-            return system.ports, system.taps, _response(engine, system, check), system.bridges
+-
+-        def rails(fresh):
+-            tones = {k: model.impedance(fresh) for k, model in circuit.models.items()}
+-            return tones, [swept(system, fresh, tones) for system in systems]
+-
+         update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
++        if count == 1:
++            pool = None
++        # Threads left over by the rail groups in flight factorize their frequency samples.
++        threads = max(1, cpus // count)
+         queue = iter(jobs)
+         pending = set()
+ 
+@@ -477,20 +315,19 @@
+         def submit():
+             task = next(queue, None)
+             if task:
+-                pending.add(pool.submit(prepare, task, band, loads, MODES[mesh], threads))
++                pending.add(pool.submit(prepare, task, hz, models, MODES[mesh], threads))
+ 
+-        if pool and jobs[0].reference:
+-            # On every core, although the rails hold them too: the GND may well take longer than they do.
+-            reference_task = pool.submit(
+-                ground.build, layout, circuit, jobs[0].reference, hz[-1], MODES[mesh], cpus
+-            )
+-        # A rail at a time stays in this process, which can tell how its mesh comes along.
+-        for _ in range(count if count > 1 else 0):
+-            submit()
++        if pool:
++            if jobs[0].reference:
++                reference_task = pool.submit(
++                    ground.build, layout, circuit, jobs[0].reference, hz[-1], MODES[mesh]
++                )
++            for _ in range(count):
++                submit()
+         try:
+             while len(local) < len(jobs):
+                 poll()
+-                if count > 1:
++                if pool:
+                     completed, _ = wait(pending, timeout=0.2, return_when=FIRST_COMPLETED)
+                     if not completed:
+                         continue
+@@ -501,12 +338,7 @@
+                 else:
+                     task = next(queue)
+                     system = prepare(
+-                        task,
+-                        band,
+-                        loads,
+-                        MODES[mesh],
+-                        threads,
+-                        poll,
++                        task, hz, models, MODES[mesh], threads, check,
+                         note(task.name, lambda: 30 + int(43 * len(local) / len(jobs))),
+                     )
+                 update(
+@@ -521,14 +353,15 @@
+                 refinements.append(system.refinement)
+                 warnings.extend(sorted(system.warnings))
+                 modes.extend(system.modes)
+-                local.append(swept(system, hz, models))
+-                if peaks or jobs[0].reference:
++                local.append(
++                    (system.ports, system.taps, _response(engine, system, check), system.bridges)
++                )
++                if peaks:
+                     systems.append(system)
+         finally:
+             for future in pending:
+                 future.cancel()
+         local.sort(key=lambda item: min(item[0]))
+-        systems.sort(key=lambda system: min(system.ports))
+         if jobs[0].reference:
+             update(73, "GND 메시 및 비아 연결")
+             if pool:
+@@ -538,22 +371,16 @@
+                 network = reference_task.result()
+             else:
+                 network = ground.build(
+-                    layout,
+-                    circuit,
+-                    jobs[0].reference,
+-                    hz[-1],
+-                    MODES[mesh],
+-                    cpus,
+-                    check,
+-                    note("GND", lambda: 74),
++                    layout, circuit, jobs[0].reference, hz[-1], MODES[mesh], check, note("GND", lambda: 74)
+                 )
+             boundaries += network.boundaries
+             subgrid += network.subgrid
+             update(75, f"GND 전압 분포 계산 · {network.cells:,}개 삼각형")
+-            ref_model = _settle(network, local, hz, models, rails, pairs, modes, n, engine, update, check)
++            ref_model = reference.reduce_network(network, local, hz, models, check, engine.pool)
+             warnings.extend(sorted(network.warnings))
+         z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update, ref_model)
+-        # A peak costs a few more solves of the reduced systems.
++        # The reduced systems hold at any frequency of the band, so a peak costs a few more solves.
++        systems.sort(key=lambda system: min(system.ports))
+         requested = len(hz)
+         for _ in range(8 if peaks else 0):
+             at = _narrow(z)
+@@ -562,7 +389,20 @@
+             if not len(fresh):
+                 break
+             update(99, f"공진 피크 보강 · 주파수 {len(hz) - requested + len(fresh):,}개 추가")
+-            tones, again = rails(fresh)
++            tones = {k: model.impedance(fresh) for k, model in circuit.models.items()}
++            again = [
++                (
++                    system.ports,
++                    system.taps,
++                    _response(
++                        engine,
++                        replace(system, coefficients=coefficients(system.law, fresh, tones)),
++                        check,
++                    ),
++                    system.bridges,
++                )
++                for system in systems
++            ]
+             ref = ref_model and reference.ReturnModel(
+                 ref_model.drive,
+                 *reference.tables(network, [b for *_, items in local for b in items], fresh, tones),
+@@ -593,9 +433,7 @@
+             + (f" · {summary('GND', [network.refinement])}" if network else ""),
+         )
+         if not all(row[3] for row in (*refinements, *([network.refinement] if network else ()))):
+-            warnings.append(
+-                f"적응형 메시 · 목표 변화 {target}에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요"
+-            )
++            warnings.append(f"적응형 메시 · 목표 변화 {target}에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요")
+     # The device is named only when it solved something. A failed start or check leaves the CPU.
+     device = engine.device if engine.gpu_count else "CPU"
+     details = (
+@@ -616,6 +454,8 @@
+             else ()
+         ),
+         f"CPU 추출 {count}개 프로세스 · 프로세스당 스레드 {threads}개 · 풀이 스레드 {cpus}개 · {device}",
+-        *((f"CUDA로 계산한 선형계 {engine.gpu_count:,}/{engine.count:,}개",) if engine.gpu_count else ()),
++        *(
++            (f"CUDA로 계산한 선형계 {engine.gpu_count:,}/{engine.count:,}개",) if engine.gpu_count else ()
++        ),
+     )
+     return hz, z, s, tuple(dict.fromkeys(warnings)), details
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/theme.py b/pi_analyzer/theme.py
+--- a/pi_analyzer/theme.py	2027-01-01 07:55:42.811638262 +0000
++++ b/pi_analyzer/theme.py	2027-01-01 05:23:42.000000000 +0000
+@@ -81,9 +81,9 @@
+         QScrollArea { border: none; background: transparent; }
+         QLineEdit, QComboBox {
+             background: #1d2025; border: 1px solid #6f7a88; border-radius: 4px;
+-            padding: 4px 6px; min-height: 19px; selection-background-color: #345d8c;
++            padding: 4px 6px; min-height: 19px;
+         }
+-        QComboBox QAbstractItemView { background: #292d33; }
++        QComboBox QAbstractItemView { background: #292d33; selection-background-color: #345d8c; }
+         QPushButton {
+             padding: 5px 10px; min-height: 18px; border-radius: 4px; font-weight: 600;
+             border: 1px solid #6f7a88; background: #383e47;
+@@ -109,11 +109,10 @@
+             background: #343941; color: #e2e8f1; padding: 5px; font-weight: 600;
+             border: none; border-right: 1px solid #49505b;
+         }
+-        QTableView:focus, QComboBox:focus,
++        QTableView:focus,
+         QDoubleSpinBox:focus, QSpinBox:focus, QPlainTextEdit:focus { border-color: #8fc1ff; }
+-        /* One pixel more than at rest, taken from the padding so that the text stays in place.
+-           On a QComboBox it would also cut the last row of the open list. */
+-        QLineEdit:focus { border: 2px solid #8fc1ff; padding: 3px 5px; }
++        /* One pixel more than at rest, taken from the padding so that the text stays in place. */
++        QLineEdit:focus, QComboBox:focus { border: 2px solid #8fc1ff; padding: 3px 5px; }
+         QPushButton:focus { border: 2px solid #8fc1ff; padding: 4px 9px; }
+         QPushButton#primary:focus { border-color: #ffffff; }
+         QCheckBox:focus { color: #8fc1ff; }

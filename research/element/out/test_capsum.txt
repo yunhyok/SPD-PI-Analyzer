@@ -1,0 +1,2 @@
+MASS 1.0: cap branches 343; to the reference node 4.000000e-11 F (sheet 4e-11 F); between mesh nodes 0.000e+00 F; sum of all 4.000000e-11 F
+MASS 0.55: cap branches 2170; to the reference node 4.000000e-11 F (sheet 4e-11 F); between mesh nodes -4.500e-12 F; sum of all 3.550000e-11 F

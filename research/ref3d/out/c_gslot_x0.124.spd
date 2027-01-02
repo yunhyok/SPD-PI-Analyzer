@@ -1,0 +1,43 @@
+.Package $Board
+.Shape S1
+Box1c0::V+ 0.876mm 0.876mm 14.248mm 8.248mm
+Circle1h0::V- 4.8mm 3mm 0.25mm
+Circle1h1::V- 11mm 7.3mm 0.25mm
+.EndShape
+.Shape S2
+Box2c0::G+ 0mm 0mm 16mm 10mm
+Box2h0::G- 7.5mm 2mm 0.3mm 6mm
+.EndShape
+Signal$Top Thickness = 1u Material = Cu
+Medium$D0 Thickness = 0.1mm Material = FR4
+Signal$P Thickness = 1u Material = Cu Shape = S1
+Medium$D1 Thickness = 0.1mm Material = FR4
+Signal$G Thickness = 1u Material = Cu Shape = S2
+.PadStackDef V0 100u 0u Material = Cu
+.EndPadStackDef
+Node1::V X = 4mm Y = 3mm Layer = Signal$Top
+Node2::V X = 4mm Y = 3mm Layer = Signal$P
+Via0_0::V UpperNode = Node1 LowerNode = Node2 PadStack = V0
+Node3::G X = 4.8mm Y = 3mm Layer = Signal$Top
+Node4::G X = 4.8mm Y = 3mm Layer = Signal$G
+Via1_0::G UpperNode = Node3 LowerNode = Node4 PadStack = V0
+Node5::V X = 11mm Y = 6.5mm Layer = Signal$Top
+Node6::V X = 11mm Y = 6.5mm Layer = Signal$P
+Via2_0::V UpperNode = Node5 LowerNode = Node6 PadStack = V0
+Node7::G X = 11mm Y = 7.3mm Layer = Signal$Top
+Node8::G X = 11mm Y = 7.3mm Layer = Signal$G
+Via3_0::G UpperNode = Node7 LowerNode = Node8 PadStack = V0
+.EndPackage
+.Material
+.MetalModel Cu
+20 1e+12
+.EndMetalModel
+.DielectricModel FR4
+1000 4 0.02
+.EndDielectricModel
+.EndMaterial
+.Port
+P1 PositiveTerminal $Board.Node1::V NegativeTerminal $Board.Node3::G
+P2 PositiveTerminal $Board.Node5::V NegativeTerminal $Board.Node7::G
+.EndPort
+.End

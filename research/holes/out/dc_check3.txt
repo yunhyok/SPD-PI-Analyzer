@@ -1,0 +1,5 @@
+1 kHz, 10 kHz                | GND 18 um uniform: 7.6949 mOhm | GND 18 um adaptive: 7.8591 mOhm | GND 180 um uniform: 5.7120 mOhm | GND 180 um adaptive: 5.7847 mOhm
+1 kHz .. 1 MHz               | GND 18 um uniform: 7.6949 mOhm | GND 18 um adaptive: 7.8591 mOhm | GND 180 um uniform: 5.7120 mOhm | GND 180 um adaptive: 5.7847 mOhm
+1 kHz .. 100 MHz             | GND 18 um uniform: 7.6949 mOhm | GND 18 um adaptive: 7.8591 mOhm | GND 180 um uniform: 5.7120 mOhm | GND 180 um adaptive: 5.7847 mOhm
+1 kHz .. 3 GHz (4 points)    | GND 18 um uniform: 6.4728 mOhm | GND 18 um adaptive: 6.5997 mOhm | GND 180 um uniform: 5.6233 mOhm | GND 180 um adaptive: 5.6563 mOhm
+list of E2 (to 3 GHz)        | GND 18 um uniform: 6.4728 mOhm | GND 18 um adaptive: 6.5997 mOhm | GND 180 um uniform: 5.6233 mOhm | GND 180 um adaptive: 5.6563 mOhm

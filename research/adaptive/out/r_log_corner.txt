@@ -1,0 +1,34 @@
+corner    ref2      cells {'V': 6117}    0.9s
+corner    ref4      cells {'V': 21331}    3.3s
+corner    ref8      cells {'V': 79995}   17.2s
+corner    cur       passes 11 cells 598->11056 changes% - 3.50 0.34 0.75 0.58 0.28 0.19 0.27 0.36 0.19 0.14 0.18    3.6s
+corner    p_top     passes 11 cells 598->10655 changes% - 3.77 0.61 0.65 0.51 0.36 0.16 0.23 0.46 0.28 0.08 0.27    2.9s
+corner    p_toplow  passes 11 cells 598->10692 changes% - 3.68 0.53 0.69 0.51 0.37 0.26 0.24 0.38 0.24 0.14 0.26    3.0s
+corner    p_three   passes 11 cells 598->10861 changes% - 3.67 0.46 0.72 0.50 0.44 0.16 0.27 0.45 0.22 0.07 0.27    3.1s
+corner    p_log12   passes 11 cells 598->11508 changes% - 3.43 0.39 0.77 0.45 0.30 0.23 0.29 0.34 0.49 0.58 0.16    4.2s
+corner    p_low     passes 11 cells 598->11145 changes% - 1.83 0.28 0.47 0.32 0.13 0.06 0.07 0.07 0.07 0.06 0.05    3.1s
+corner    p_peaks   passes 11 cells 598->11251 changes% - 3.51 0.36 0.86 0.50 0.55 0.42 0.25 0.37 0.76 0.48 0.17    3.8s
+corner    p_peaks12 passes 11 cells 598->11697 changes% - 3.37 0.54 0.89 0.48 0.66 0.27 0.55 0.35 0.20 0.19 0.16    4.0s
+corner    i_vol     passes 11 cells 598->9987 changes% - 3.60 0.41 0.76 0.41 0.17 0.35 0.25 0.40 0.20 0.06 0.23    3.3s
+corner    i_zz      passes 11 cells 598->10575 changes% - 3.50 0.45 0.74 0.53 0.24 0.53 0.21 0.36 0.16 0.13 0.20    3.2s
+corner    i_local   passes 11 cells 598->11096 changes% - 3.30 0.52 0.72 0.45 0.25 0.18 0.24 0.35 0.15 0.17 0.19    3.4s
+corner    i_bet     passes 11 cells 598->11383 changes% - 3.13 0.37 0.78 0.56 0.21 0.23 0.15 0.39 0.14 0.07 0.15    3.5s
+corner    i_local   passes 11 cells 598->11096 changes% - 3.30 0.52 0.72 0.45 0.25 0.18 0.24 0.35 0.15 0.17 0.19    0.0s
+corner    i_bet     passes 11 cells 598->11383 changes% - 3.13 0.37 0.78 0.56 0.21 0.23 0.15 0.39 0.14 0.07 0.15    0.0s
+corner    i_trans   passes  9 cells 598->10194 changes% - 3.07 0.16 0.61 0.47 0.43 0.20 0.09 0.21 0.13    2.9s
+corner    i_uni     passes  5 cells 598->19258 changes% - 3.15 0.41 0.71 0.44 0.22    3.1s
+corner    u_scale   cells [598, 810, 1146, 1620, 2276, 3144, 4490, 6302, 8802]    1.6s
+corner    i_vol     passes 11 cells 598->9987 changes% - 3.60 0.41 0.76 0.41 0.17 0.35 0.25 0.40 0.20 0.06 0.23    0.0s
+corner    i_zz      passes 11 cells 598->10575 changes% - 3.50 0.45 0.74 0.53 0.24 0.53 0.21 0.36 0.16 0.13 0.20    0.0s
+corner    m_s30     passes 11 cells 598->11056 changes% - 3.50 0.34 0.75 0.58 0.28 0.19 0.27 0.36 0.19 0.14 0.18    3.4s
+corner    m_s70     passes 10 cells 598->11565 changes% - 3.50 0.34 0.75 0.58 0.37 0.25 0.33 0.30 0.20 0.26    3.3s
+corner    m_s90     passes  7 cells 598->12955 changes% - 3.50 0.40 0.72 0.58 0.37 0.22 0.29    2.6s
+corner    m_l00     passes 17 cells 598->9790 changes% - 2.53 0.07 1.38 0.90 0.35 0.20 0.29 0.40 0.16 0.24 0.25 0.20    4.4s
+corner    m_l10     passes 15 cells 598->9805 changes% - 3.44 0.40 0.87 0.49 0.27 0.15 0.25 0.42 0.26 0.25 0.13 0.16    4.2s
+corner    m_l40     passes  7 cells 598->12579 changes% - 3.45 0.31 0.79 0.44 0.22 0.20 0.26    2.6s
+corner    m_s30l00  passes 59 cells 598->9658 changes% - 1.46 2.67 2.41 1.89 0.06 0.52 0.54 0.17 0.32 0.16 0.30 0.06   17.3s
+corner    m_s70l00  passes 11 cells 598->10792 changes% - 2.76 0.76 1.07 0.57 0.27 0.46 0.35 0.50 0.19 0.14 0.15    3.0s
+corner    m_s90l00  passes  7 cells 598->12625 changes% - 3.51 0.52 0.70 0.58 0.37 0.18 0.32    2.5s
+corner    m_s50l05  passes 17 cells 598->9893 changes% - 3.33 0.42 0.76 0.50 0.31 0.29 0.21 0.33 0.13 0.35 0.18 0.23    4.6s
+corner    g_071     passes  9 cells 1146->11764 (program start 598) changes% - 1.55 0.65 0.46 0.26 0.14 0.13 0.12 0.12 0.18    3.4s
+corner    g_050     passes  6 cells 2276->10330 (program start 598) changes% - 0.08 0.27 0.48 0.11 0.09 0.10    2.6s

@@ -1,0 +1,114 @@
+cavity pitch x1 mass 0.55 modal lumped square fixed modes 5 limit 30000: cells 28136 unknowns 14314 branches metal 84411 cap 98719 (negative 84408) part 0; 6.0 s wall, 4.0 s cpu, stamps 0.86 s; smallest stamp eigenvalue / largest -3.1e-20; reciprocity 0.0e+00; min eig Re Z 7.649e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 12개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 0%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 28,136개 · 결합 평면 쌍 0개 · 회로 자유도 14,314 → 87
+   detail: GND 삼각형 28,136개 · 자유도 14,314 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 0% · 전원면 세분화 0회 · 시작 삼각형 28,136개 · 마지막 변화 측정 없음 · GND 세분화 0회 · 시작 삼각형 28,136개 · 마지막 변화 측정 없음
+   detail: 사용 자원 · 6.0초 · 평균 0.7코어 · 주 프로세스 최대 메모리 256 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+cavity pitch x3 mass 0.55 modal lumped square fixed modes 5 limit 30000: cells 3240 unknowns 1706 branches metal 9723 cap 11423 (negative 9720) part 0; 1.5 s wall, 0.8 s cpu, stamps 0.17 s; smallest stamp eigenvalue / largest -4.3e-19; reciprocity 0.0e+00; min eig Re Z 7.648e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 14개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 0%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 3,240개 · 결합 평면 쌍 0개 · 회로 자유도 1,706 → 90
+   detail: GND 삼각형 3,240개 · 자유도 1,706 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 0% · 전원면 세분화 0회 · 시작 삼각형 3,240개 · 마지막 변화 측정 없음 · GND 세분화 0회 · 시작 삼각형 3,240개 · 마지막 변화 측정 없음
+   detail: 사용 자원 · 1.5초 · 평균 0.5코어 · 주 프로세스 최대 메모리 161 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+cavity pitch x1 mass 0.55 modal lumped square adaptive modes 5 limit 30000: cells 35296 unknowns 17894 branches metal 105891 cap 123779 (negative 105888) part 0; 8.6 s wall, 6.7 s cpu, stamps 0.86 s; smallest stamp eigenvalue / largest -3.1e-19; reciprocity 0.0e+00; min eig Re Z 7.653e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 12개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 35,296개 · 결합 평면 쌍 0개 · 회로 자유도 17,894 → 89
+   detail: GND 삼각형 34,146개 · 자유도 17,319 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 1회 · 시작 삼각형 28,136개 · 마지막 변화 0.31% · GND 세분화 1회 · 시작 삼각형 28,136개 · 마지막 변화 0.07%
+   detail: 사용 자원 · 8.6초 · 평균 0.8코어 · 주 프로세스 최대 메모리 319 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+cavlow pitch x1 mass 0.55 modal lumped square fixed modes 5 limit 30000: cells 28136 unknowns 14314 branches metal 84411 cap 98719 (negative 84408) part 0; 6.1 s wall, 4.6 s cpu, stamps 1.07 s; smallest stamp eigenvalue / largest -1.1e-19; reciprocity 0.0e+00; min eig Re Z 7.646e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 35개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 0%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 28,136개 · 결합 평면 쌍 0개 · 회로 자유도 14,314 → 93
+   detail: GND 삼각형 28,136개 · 자유도 14,314 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 0% · 전원면 세분화 0회 · 시작 삼각형 28,136개 · 마지막 변화 측정 없음 · GND 세분화 0회 · 시작 삼각형 28,136개 · 마지막 변화 측정 없음
+   detail: 사용 자원 · 6.1초 · 평균 0.8코어 · 주 프로세스 최대 메모리 257 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+cavlow pitch x3 mass 0.55 modal lumped square fixed modes 5 limit 30000: cells 3240 unknowns 1706 branches metal 9723 cap 11423 (negative 9720) part 0; 1.7 s wall, 0.9 s cpu, stamps 0.32 s; smallest stamp eigenvalue / largest -1.0e-18; reciprocity 0.0e+00; min eig Re Z 7.645e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 36개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 0%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 3,240개 · 결합 평면 쌍 0개 · 회로 자유도 1,706 → 92
+   detail: GND 삼각형 3,240개 · 자유도 1,706 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 0% · 전원면 세분화 0회 · 시작 삼각형 3,240개 · 마지막 변화 측정 없음 · GND 세분화 0회 · 시작 삼각형 3,240개 · 마지막 변화 측정 없음
+   detail: 사용 자원 · 1.7초 · 평균 0.5코어 · 주 프로세스 최대 메모리 175 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+ell pitch x1 mass 0.55 modal lumped square adaptive modes 5 limit 30000: cells 12839 unknowns 6584 branches metal 38606 cap 45105 (negative 38517) part 0; 3.0 s wall, 2.3 s cpu, stamps 0.04 s; smallest stamp eigenvalue / largest -3.1e-16; reciprocity 0.0e+00; min eig Re Z 7.144e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 7개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 3개
+   detail: 전원면 삼각형 12,839개 · 결합 평면 쌍 0개 · 회로 자유도 6,584 → 57
+   detail: GND 삼각형 8,732개 · 자유도 4,493 → 13
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 4회 · 시작 삼각형 5,005개 · 마지막 변화 1.19% · GND 세분화 1회 · 시작 삼각형 7,160개 · 마지막 변화 0.04%
+   detail: 사용 자원 · 3.0초 · 평균 0.8코어 · 주 프로세스 최대 메모리 196 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+ell pitch x3 mass 0.55 modal lumped square adaptive modes 5 limit 30000: cells 1567 unknowns 854 branches metal 4709 cap 5555 (negative 4701) part 0; 0.4 s wall, 0.4 s cpu, stamps 0.01 s; smallest stamp eigenvalue / largest -4.7e-16; reciprocity 0.0e+00; min eig Re Z 7.133e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 7개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 2%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 3개
+   detail: 전원면 삼각형 1,567개 · 결합 평면 쌍 0개 · 회로 자유도 854 → 59
+   detail: GND 삼각형 1,092개 · 자유도 598 → 13
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 4회 · 시작 삼각형 590개 · 마지막 변화 4.70% · GND 세분화 1회 · 시작 삼각형 856개 · 마지막 변화 0.02%
+   detail: 사용 자원 · 0.4초 · 평균 1.0코어 · 주 프로세스 최대 메모리 131 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+ell pitch x1 mass 0.55 modal lumped square fixed modes 5 limit 30000: cells 5005 unknowns 2643 branches metal 15081 cap 17662 (negative 15015) part 0; 0.6 s wall, 0.6 s cpu, stamps 0.02 s; smallest stamp eigenvalue / largest -2.8e-16; reciprocity 0.0e+00; min eig Re Z 7.141e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 7개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 0%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 3개
+   detail: 전원면 삼각형 5,005개 · 결합 평면 쌍 0개 · 회로 자유도 2,643 → 58
+   detail: GND 삼각형 7,160개 · 자유도 3,707 → 13
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 0% · 전원면 세분화 0회 · 시작 삼각형 5,005개 · 마지막 변화 측정 없음 · GND 세분화 0회 · 시작 삼각형 7,160개 · 마지막 변화 측정 없음
+   detail: 사용 자원 · 0.6초 · 평균 1.0코어 · 주 프로세스 최대 메모리 151 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+ellcaps pitch x1 mass 0.55 modal lumped square adaptive modes 5 limit 30000: cells 7938 unknowns 4123 branches metal 23946 cap 27945 (negative 23814) part 4; 1.9 s wall, 1.5 s cpu, stamps 0.07 s; smallest stamp eigenvalue / largest -5.0e-16; reciprocity 0.0e+00; min eig Re Z 7.080e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 8개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   detail: 활성 소자 4개 · 모델 1개 · 도체층 3개
+   detail: 전원면 삼각형 7,938개 · 결합 평면 쌍 0개 · 회로 자유도 4,123 → 82
+   detail: GND 삼각형 8,760개 · 자유도 4,511 → 21
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 2회 · 시작 삼각형 5,013개 · 마지막 변화 1.13% · GND 세분화 1회 · 시작 삼각형 7,164개 · 마지막 변화 0.04%
+   detail: 사용 자원 · 1.9초 · 평균 0.8코어 · 주 프로세스 최대 메모리 201 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU

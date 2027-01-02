@@ -1,0 +1,178 @@
+
+=== corner: 3 ports, reference pitch/8 cells (79995, 91895)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.006  0.180   1.09 |  0.004  0.049   0.66 |   0.17   0.66
+  shipped adaptive cells   1000+   843 ok     0.039  0.818   7.82 |  0.006  0.333   4.75 |   1.00   4.27   power 2 passes last 0.337%, GND 1 passes last 0.220%
+  shipped fine     cells   2962+  1107 ok     0.011  0.112   2.61 |  0.006  0.202   2.39 |   0.18   2.10   power 6 passes last 0.192%, GND 2 passes last 0.035%
+
+=== field03: 7 ports, reference pitch/8 cells (78133, 89952)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.143  0.505   5.98 |  0.097  0.662  35.44 |   0.53   5.55
+  shipped adaptive cells   1571+   839 LIMIT  0.750  2.424  31.31 |  0.565  3.261 109.05 |   2.44  24.75   power 4 passes last 1.603%, GND 1 passes last 0.096%
+  shipped fine     cells   2619+   839 ok     0.306  0.727   7.27 |  0.180  1.019 100.60 |   1.29   6.54   power 7 passes last 0.343%, GND 1 passes last 0.096%
+
+=== field2: 7 ports, reference pitch/8 cells (78051, 89538)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.104  0.302   3.55 |  0.081  0.445  43.95 |   0.47   3.28
+  shipped adaptive cells   1618+   840 LIMIT  0.460  1.823  26.43 |  0.481  2.881  73.50 |   2.11  20.86   power 4 passes last 1.554%, GND 1 passes last 0.180%
+  shipped fine     cells   2760+  1070 ok     0.245  0.619   6.60 |  0.149  0.838  23.02 |   0.62   5.87   power 7 passes last 0.334%, GND 2 passes last 0.298%
+
+=== gpair: 3 ports, reference pitch/8 cells (79534, 90990)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.013  0.044   0.42 |  0.005  0.041   0.88 |   0.04   0.32
+  shipped adaptive cells    964+  1088 ok     0.126  0.629   4.24 |  0.209  1.089  29.09 |   0.68   7.60   power 2 passes last 0.323%, GND 2 passes last 0.582%
+  shipped fine     cells   1274+  1859 ok     0.094  0.396   3.45 |  0.136  0.624  13.38 |   0.40   4.69   power 3 passes last 0.108%, GND 4 passes last 0.110%
+
+=== lowz: 3 ports, reference pitch/8 cells (83061, 91163)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.063  0.327   1.30 |  0.068  0.192   2.16 |   0.14   2.15
+  shipped adaptive cells   1716+   839 LIMIT  0.264  0.468   7.28 |  0.147  0.703   8.45 |   0.60   8.35   power 4 passes last 2.108%, GND 1 passes last 0.195%
+  shipped fine     cells   4857+  1065 LIMIT  0.036  0.425   4.73 |  0.022  0.267   3.45 |   0.05   4.52   power 8 passes last 0.539%, GND 2 passes last 0.401%
+
+=== lshape: 2 ports, reference pitch/8 cells (81472, 134257)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.000  0.022   0.17 |  0.000  0.009   0.24 |   0.01   0.25
+  shipped adaptive cells   1008+  1204 ok     0.000  0.529   5.68 |  0.000  0.146   7.42 |   0.31   7.54   power 2 passes last 0.461%, GND 1 passes last 0.004%
+  shipped fine     cells   1316+  1204 ok     0.000  0.407   3.38 |  0.000  0.072   4.10 |   0.22   4.16   power 3 passes last 0.474%, GND 1 passes last 0.004%
+
+=== neck2: 3 ports, reference pitch/8 cells (79396, 91484)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.062  0.256   2.63 |  0.037  0.220   4.40 |   0.30   3.63
+  shipped adaptive cells   1756+   842 LIMIT  0.101  0.869  11.22 |  0.049  1.000  14.71 |   0.90  12.42   power 4 passes last 1.532%, GND 1 passes last 0.110%
+  shipped fine     cells   5248+   842 ok     0.026  0.203   2.42 |  0.017  0.217   2.63 |   0.17   2.56   power 8 passes last 0.231%, GND 1 passes last 0.110%
+
+=== neck2free: 2 ports, reference pitch/8 cells (79345, 90538)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.062  0.358   2.51 |  0.151  0.471   3.91 |   0.41   3.73
+  shipped adaptive cells   1805+   826 LIMIT  0.084  0.853   8.38 |  0.733  1.457  13.75 |   1.12  13.20   power 4 passes last 1.482%, GND 1 passes last 0.107%
+  shipped fine     cells   5720+   826 ok     0.013  0.204   2.12 |  0.096  0.260   2.22 |   0.21   2.27   power 8 passes last 0.180%, GND 1 passes last 0.107%
+
+=== neckfree: 2 ports, reference pitch/8 cells (79334, 91194)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.049  0.291   2.45 |  0.179  0.498   3.91 |   0.43   4.04
+  shipped adaptive cells   1911+   837 LIMIT  0.122  1.259   9.01 |  0.681  1.871  14.19 |   1.82  13.89   power 4 passes last 1.744%, GND 1 passes last 0.037%
+  shipped fine     cells   6195+   837 ok     0.007  0.190   1.59 |  0.039  0.161   1.13 |   0.23   1.18   power 8 passes last 0.226%, GND 1 passes last 0.037%
+
+=== neckvia: 3 ports, reference pitch/8 cells (79377, 91886)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.028  0.177   2.47 |  0.032  0.241   4.67 |   0.22   4.04
+  shipped adaptive cells   1837+   835 LIMIT  0.145  1.170   9.20 |  0.244  0.949  17.41 |   1.17  14.12   power 4 passes last 1.695%, GND 1 passes last 0.047%
+  shipped fine     cells   4414+   835 ok     0.023  0.253   1.98 |  0.071  0.273   3.33 |   0.26   2.88   power 7 passes last 0.349%, GND 1 passes last 0.047%
+
+=== overlap: 4 ports, reference pitch/8 cells (79582, 91069)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.015  0.231   2.81 |  0.003  0.063   3.14 |   0.22   0.60
+  shipped adaptive cells    754+   840 ok     0.158  0.544   5.16 |  0.028  0.427  34.18 |   0.52   3.08   power 1 passes last 0.232%, GND 1 passes last 0.064%
+  shipped fine     cells   1720+   840 ok     0.098  0.405   4.65 |  0.018  0.262  20.26 |   0.40   1.69   power 4 passes last 0.120%, GND 1 passes last 0.064%
+
+=== row3: 4 ports, reference pitch/8 cells (79090, 91234)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.002  0.041   0.38 |  0.013  0.119   8.70 |   0.13   0.18
+  shipped adaptive cells   1250+   832 ok     0.142  0.533   4.86 |  0.108  1.210  77.74 |   1.34   2.90   power 3 passes last 0.252%, GND 1 passes last 0.119%
+  shipped fine     cells   2633+   832 ok     0.100  0.411   3.70 |  0.044  0.550  50.87 |   0.65   1.66   power 6 passes last 0.101%, GND 1 passes last 0.119%
+
+=== slotend: 3 ports, reference pitch/8 cells (79913, 91306)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.009  0.086   0.68 |  0.020  0.081   1.12 |   0.06   0.97
+  shipped adaptive cells   1560+   853 LIMIT  0.088  0.687  10.15 |  0.015  0.365  13.72 |   0.61  13.35   power 4 passes last 3.888%, GND 1 passes last 0.053%
+  shipped fine     cells   4420+   853 LIMIT  0.041  0.286   2.42 |  0.008  0.238   2.28 |   0.26   2.21   power 8 passes last 1.625%, GND 1 passes last 0.053%
+
+=== staple: 4 ports, reference pitch/8 cells (78788, 90836)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.195  0.724   6.40 |  0.052  1.014   8.79 |   0.66   8.75
+  shipped adaptive cells   1663+   828 LIMIT  1.256  4.190  36.72 |  0.114  5.233  70.10 |   3.65  40.09   power 4 passes last 5.188%, GND 1 passes last 0.088%
+  shipped fine     cells   4625+   828 LIMIT  0.281  1.158   7.50 |  0.077  1.116  34.16 |   1.05   8.74   power 8 passes last 0.836%, GND 1 passes last 0.088%
+
+=== straddle: 5 ports, reference pitch/8 cells (80481, 98123)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.007  1.851  12.21 |  0.003  0.040   1.49 |   1.82   2.34
+  shipped adaptive cells   1731+  1223 LIMIT  0.035  1.166   8.23 |  0.012  0.147   8.38 |   1.16   4.23   power 4 passes last 1.884%, GND 2 passes last 0.049%
+  shipped fine     cells   4841+  1223 ok     0.015  2.524  17.81 |  0.013  0.143   4.30 |   2.50   3.28   power 8 passes last 0.143%, GND 2 passes last 0.049%
+
+=== thin: 2 ports, reference pitch/8 cells (78980, 90570)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.045  0.316   3.19 |  0.167  0.574   6.02 |   0.48   5.90
+  shipped adaptive cells   1997+   826 LIMIT  0.212  1.501  15.49 |  0.958  2.986  33.26 |   2.24  32.61   power 4 passes last 8.331%, GND 1 passes last 0.105%
+  shipped fine     cells   5278+   826 ok     0.007  0.182   1.00 |  0.047  0.233   1.79 |   0.20   1.74   power 8 passes last 0.490%, GND 1 passes last 0.105%
+
+=== twolayer: 2 ports, reference pitch/8 cells (80906, 91506)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.007  0.039   0.50 |  0.001  0.018   0.19 |   0.04   0.19
+  shipped adaptive cells    776+   840 ok     0.088  0.225   4.82 |  0.006  0.078   5.90 |   0.18   5.73   power 1 passes last 0.253%, GND 1 passes last 0.025%
+  shipped fine     cells   1043+   840 ok     0.083  0.230   5.04 |  0.005  0.077   6.15 |   0.19   5.97   power 2 passes last 0.241%, GND 1 passes last 0.025%
+
+=== vias200: 8 ports, reference pitch/8 cells (179559, 177292)
+                                   self |Z| med    P90    max | transfer med    P90    max | Frob P90    max   [%]
+  reference resolution (pitch/4 against it)  0.004  0.048   0.57 |  0.002  0.032   2.08 |   0.05   0.12
+  shipped adaptive cells   2436+  1658 ok     0.129  0.347   3.53 |  0.110  0.500  15.52 |   0.34   2.78   power 2 passes last 0.418%, GND 1 passes last 0.118%
+  shipped fine     cells   3090+  1658 ok     0.124  0.368   3.40 |  0.094  0.427  13.80 |   0.33   2.66   power 3 passes last 0.184%, GND 1 passes last 0.118%
+
+=== shipped modes over all boards (errors in % against the finest reference; resolution = next coarser reference against it)
+board      mode     end    pw passes/last chg%  GND passes/last chg% | self P90    max | trans P90    max | Frob max | resolution self P90 max | cells    cpu s
+corner     adaptive ok      2    0.337         1    0.220      |   0.818    7.82 |   0.333    4.75 |    4.27 |   0.180    1.09 |   1843    0.2
+corner     fine     ok      6    0.192         2    0.035      |   0.112    2.61 |   0.202    2.39 |    2.10 |   0.180    1.09 |   4069    0.5
+field03    adaptive LIMIT   4    1.603         1    0.096      |   2.424   31.31 |   3.261  109.05 |   24.75 |   0.505    5.98 |   2410    0.6
+field03    fine     ok      7    0.343         1    0.096      |   0.727    7.27 |   1.019  100.60 |    6.54 |   0.505    5.98 |   3458    1.0
+field2     adaptive LIMIT   4    1.554         1    0.180      |   1.823   26.43 |   2.881   73.50 |   20.86 |   0.302    3.55 |   2458    0.6
+field2     fine     ok      7    0.334         2    0.298      |   0.619    6.60 |   0.838   23.02 |    5.87 |   0.302    3.55 |   3830    1.0
+gpair      adaptive ok      2    0.323         2    0.582      |   0.629    4.24 |   1.089   29.09 |    7.60 |   0.044    0.42 |   2052    0.2
+gpair      fine     ok      3    0.108         4    0.110      |   0.396    3.45 |   0.624   13.38 |    4.69 |   0.044    0.42 |   3133    0.3
+lowz       adaptive LIMIT   4    2.108         1    0.195      |   0.468    7.28 |   0.703    8.45 |    8.35 |   0.327    1.30 |   2555    0.4
+lowz       fine     LIMIT   8    0.539         2    0.401      |   0.425    4.73 |   0.267    3.45 |    4.52 |   0.327    1.30 |   5922    1.0
+lshape     adaptive ok      2    0.461         1    0.004      |   0.529    5.68 |   0.146    7.42 |    7.54 |   0.022    0.17 |   2212    0.2
+lshape     fine     ok      3    0.474         1    0.004      |   0.407    3.38 |   0.072    4.10 |    4.16 |   0.022    0.17 |   2520    0.2
+neck2      adaptive LIMIT   4    1.532         1    0.110      |   0.869   11.22 |   1.000   14.71 |   12.42 |   0.256    2.63 |   2598    0.4
+neck2      fine     ok      8    0.231         1    0.110      |   0.203    2.42 |   0.217    2.63 |    2.56 |   0.256    2.63 |   6090    1.1
+neck2free  adaptive LIMIT   4    1.482         1    0.107      |   0.853    8.38 |   1.457   13.75 |   13.20 |   0.358    2.51 |   2631    0.4
+neck2free  fine     ok      8    0.180         1    0.107      |   0.204    2.12 |   0.260    2.22 |    2.27 |   0.358    2.51 |   6546    1.1
+neckfree   adaptive LIMIT   4    1.744         1    0.037      |   1.259    9.01 |   1.871   14.19 |   13.89 |   0.291    2.45 |   2748    0.4
+neckfree   fine     ok      8    0.226         1    0.037      |   0.190    1.59 |   0.161    1.13 |    1.18 |   0.291    2.45 |   7032    1.2
+neckvia    adaptive LIMIT   4    1.695         1    0.047      |   1.170    9.20 |   0.949   17.41 |   14.12 |   0.177    2.47 |   2672    0.4
+neckvia    fine     ok      7    0.349         1    0.047      |   0.253    1.98 |   0.273    3.33 |    2.88 |   0.177    2.47 |   5249    1.0
+overlap    adaptive ok      1    0.232         1    0.064      |   0.544    5.16 |   0.427   34.18 |    3.08 |   0.231    2.81 |   1594    0.2
+overlap    fine     ok      4    0.120         1    0.064      |   0.405    4.65 |   0.262   20.26 |    1.69 |   0.231    2.81 |   2560    0.4
+row3       adaptive ok      3    0.252         1    0.119      |   0.533    4.86 |   1.210   77.74 |    2.90 |   0.041    0.38 |   2082    0.3
+row3       fine     ok      6    0.101         1    0.119      |   0.411    3.70 |   0.550   50.87 |    1.66 |   0.041    0.38 |   3465    0.5
+slotend    adaptive LIMIT   4    3.888         1    0.053      |   0.687   10.15 |   0.365   13.72 |   13.35 |   0.086    0.68 |   2413    0.3
+slotend    fine     LIMIT   8    1.625         1    0.053      |   0.286    2.42 |   0.238    2.28 |    2.21 |   0.086    0.68 |   5273    0.8
+staple     adaptive LIMIT   4    5.188         1    0.088      |   4.190   36.72 |   5.233   70.10 |   40.09 |   0.724    6.40 |   2491    0.4
+staple     fine     LIMIT   8    0.836         1    0.088      |   1.158    7.50 |   1.116   34.16 |    8.74 |   0.724    6.40 |   5453    0.9
+straddle   adaptive LIMIT   4    1.884         2    0.049      |   1.166    8.23 |   0.147    8.38 |    4.23 |   1.851   12.21 |   2954    0.5
+straddle   fine     ok      8    0.143         2    0.049      |   2.524   17.81 |   0.143    4.30 |    3.28 |   1.851   12.21 |   6064    1.0
+thin       adaptive LIMIT   4    8.331         1    0.105      |   1.501   15.49 |   2.986   33.26 |   32.61 |   0.316    3.19 |   2823    0.4
+thin       fine     ok      8    0.490         1    0.105      |   0.182    1.00 |   0.233    1.79 |    1.74 |   0.316    3.19 |   6104    0.9
+twolayer   adaptive ok      1    0.253         1    0.025      |   0.225    4.82 |   0.078    5.90 |    5.73 |   0.039    0.50 |   1616    0.2
+twolayer   fine     ok      2    0.241         1    0.025      |   0.230    5.04 |   0.077    6.15 |    5.97 |   0.039    0.50 |   1883    0.2
+vias200    adaptive ok      2    0.418         1    0.118      |   0.347    3.53 |   0.500   15.52 |    2.78 |   0.048    0.57 |   4094    0.9
+vias200    fine     ok      3    0.184         1    0.118      |   0.368    3.40 |   0.427   13.80 |    2.66 |   0.048    0.57 |   4748    1.0
+
+adaptive: 18 boards, 7 ended settled, 11 at a limit
+  settled  n= 7: self P90 median 0.533 max 0.818 | runs with self P90 > tolerance 2.0%: 0 | self max: median 4.86 max 7.82, runs with self max > tolerance: 7 | Frob max > tolerance: 7 | transfer P90 max 1.210
+  limit    n=11: self P90 median 1.170 max 4.190 | runs with self P90 > tolerance 2.0%: 2 | self max: median 10.15 max 36.72, runs with self max > tolerance: 11 | Frob max > tolerance: 11 | transfer P90 max 5.233
+
+fine: 18 boards, 15 ended settled, 3 at a limit
+  settled  n=15: self P90 median 0.368 max 2.524 | runs with self P90 > tolerance 0.5%: 3 | self max: median 3.40 max 17.81, runs with self max > tolerance: 15 | Frob max > tolerance: 15 | transfer P90 max 1.019
+  limit    n= 3: self P90 median 0.425 max 1.158 | runs with self P90 > tolerance 0.5%: 1 | self max: median 4.73 max 7.50, runs with self max > tolerance: 3 | Frob max > tolerance: 3 | transfer P90 max 1.116
+
+=== GND loop: result with p GND passes against the result with 8 GND passes (power loop fixed at 6 passes), in %
+board      GND cells p=0 -> p=8 | p=0: self P90   max  Frob max | p=1: self P90   max  Frob max | p=2: self P90  max | reported GND change at p=1, p=2 (%)
+corner        670 ->   6694 |   0.285   2.59   0.46   |   0.236   2.30   0.40   |   0.191   2.30 |  0.220  0.035
+field03       676 ->   4739 |   0.060   2.95   3.34   |   0.038   2.73   1.96   |   0.172   1.94 |  0.096  0.271
+field2        676 ->   4911 |   0.363   4.05   3.43   |   0.242   3.30   1.83   |   0.096   2.34 |  0.180  0.298
+gpair         672 ->   5597 |   1.186   7.69   5.00   |   0.623   4.14   3.76   |   0.295   1.74 |  1.477  0.582
+lowz          672 ->   6049 |   0.309   5.03   4.75   |   0.322   3.05   2.88   |   0.068   4.20 |  0.195  0.401
+lshape        972 ->   8507 |   0.074   0.82   0.10   |   0.101   1.31   0.16   |   0.083   1.23 |  0.004  0.079
+neck2         670 ->   6971 |   0.094   1.80   1.63   |   0.095   1.68   1.72   |   0.115   1.84 |  0.110  0.055
+neck2free     668 ->   6331 |   0.147   2.05   2.13   |   0.164   2.23   2.24   |   0.163   2.50 |  0.107  0.042
+neckfree      668 ->   6876 |   0.323   3.12   5.34   |   0.332   3.59   5.16   |   0.262   2.66 |  0.037  0.044
+neckvia       670 ->   7289 |   0.267   3.05   5.34   |   0.248   2.72   4.85   |   0.223   2.52 |  0.047  0.035
+overlap       670 ->   6912 |   0.263   2.54   2.61   |   0.224   1.91   2.01   |   0.154   1.14 |  0.064  0.077
+row3          670 ->   5844 |   0.265   2.74   3.72   |   0.283   2.89   2.98   |   0.294   3.71 |  0.119  0.200
+slotend       670 ->   7161 |   0.453   6.31   1.15   |   0.353   5.07   0.91   |   0.301   4.18 |  0.053  0.098
+staple        670 ->   6150 |   0.342   4.87   1.42   |   0.135   3.55   0.73   |   0.175   4.24 |  0.088  0.080
+straddle      732 ->   7390 |   0.266   3.67   1.08   |   0.190   3.06   0.68   |   0.152   2.72 |  0.580  0.049
+thin          668 ->   6331 |   0.112   1.20   0.57   |   0.098   1.57   0.46   |   0.094   1.14 |  0.105  0.041
+twolayer      666 ->   7060 |   0.150   1.04   0.22   |   0.117   0.41   0.21   |   0.107   0.43 |  0.025  0.058
+vias200      1340 ->  12435 |   0.137   1.73   2.29   |   0.153   1.87   2.77   |   0.142   1.85 |  0.118  0.090
+over 18 boards: start GND mesh against 8 passes: self P90 median 0.265 max 1.186; self max median 2.85 max 7.69
+                    one GND pass against 8 passes:   self P90 median 0.207 max 0.623; self max median 2.73 max 5.07

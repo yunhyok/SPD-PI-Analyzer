@@ -1,0 +1,18 @@
+corner: ports 3; reference R [mOhm] [13.032  8.458 10.092]  L [pH] [856.2 531.  647.2]
+  ref 0.25                 R %  +0.00  +0.00  +0.00   L %  +0.00  +0.00  +0.00   | dR uOhm   +0.0   +0.0   +0.0  dL pH  +0.00  +0.00  +0.00  | cells 19175+21210 passes 0+0 (tolerance not reached) 3.4 s
+  ref 0.5                  R %  -0.02  -0.01  -0.01   L %  -0.02  -0.01  -0.01   | dR uOhm   -2.7   -0.9   -1.2  dL pH  -0.20  -0.07  -0.08  | cells 14564+16852 passes 0+0 (tolerance not reached) 3.3 s
+  a uniform (v0.3.0 rule)  R %  -2.34  -1.06  -3.84   L %  -2.64  -1.35  -4.29   | dR uOhm -305.6  -89.6 -387.4  dL pH -22.63  -7.17 -27.73  | cells 598+598 passes - 0.2 s
+  a first mesh             R %  -1.04  +0.11  +0.08   L %  -1.09  +0.13  +0.09   | dR uOhm -135.7   +9.0   +7.6  dL pH  -9.30  +0.68  +0.61  | cells 598+598 passes 0+0 (tolerance not reached) 0.2 s
+  a adaptive               R %  +0.37  +0.10  +0.13   L %  +0.39  +0.13  +0.16   | dR uOhm  +48.4   +8.8  +13.5  dL pH  +3.37  +0.68  +1.02  | cells 1004+759 passes 2+1 0.4 s
+  a fine                   R %  +0.96  +0.14  +0.11   L %  +1.01  +0.17  +0.13   | dR uOhm +125.5  +11.8  +10.8  dL pH  +8.64  +0.92  +0.82  | cells 2308+997 passes 5+2 0.9 s
+  b1 n=8 first mesh        R %  -8.23  -9.50  -9.19   L %  -9.38 -11.63 -10.83   | dR uOhm -1072.1 -803.6 -927.1  dL pH -80.28 -61.74 -70.12  | cells 676+676 passes 0+0 (tolerance not reached) 0.2 s
+  b1 n=8 adaptive          R %  -0.52  -0.76  -0.63   L %  -0.62  -0.95  -0.77   | dR uOhm  -68.4  -64.0  -63.6  dL pH  -5.34  -5.03  -4.99  | cells 2062+2029 passes 4+4 (tolerance not reached) 0.8 s
+  b1 n=8 fine              R %  -0.06  -0.10  -0.09   L %  -0.09  -0.15  -0.12   | dR uOhm   -8.0   -8.7   -8.8  dL pH  -0.76  -0.77  -0.77  | cells 4202+3352 passes 7+6 1.1 s
+  b2 n=8 first mesh        R %  -3.51  +0.09  +0.03   L %  -3.68  +0.11  +0.05   | dR uOhm -457.4   +7.9   +3.5  dL pH -31.50  +0.59  +0.34  | cells 676+676 passes 0+0 (tolerance not reached) 0.3 s
+  b2 n=8 adaptive          R %  -0.23  +0.10  +0.03   L %  -0.24  +0.12  +0.05   | dR uOhm  -29.5   +8.4   +3.2  dL pH  -2.03  +0.65  +0.31  | cells 1944+1105 passes 4+2 0.9 s
+  b2 n=8 fine              R %  -0.21  +0.09  +0.04   L %  -0.22  +0.12  +0.06   | dR uOhm  -27.3   +8.0   +3.9  dL pH  -1.87  +0.62  +0.36  | cells 2537+1105 passes 5+2 0.9 s
+  b2 n=8+ring adaptive     R %  -0.13  +0.14  +0.13   L %  -0.13  +0.18  +0.16   | dR uOhm  -16.9  +11.9  +13.2  dL pH  -1.10  +0.93  +1.04  | cells 1556+930 passes 3+1 0.5 s
+
+real	0m13.858s
+user	0m7.364s
+sys	0m0.265s

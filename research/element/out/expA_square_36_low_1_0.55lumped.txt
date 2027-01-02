@@ -1,0 +1,14 @@
+== square lattice, pitch 0.4164 mm = lambda(10 GHz)/36.0, 14311 nodes, 28136 triangles, loss low (tand 0.002, d 0.2 mm); contact squares [0. 0. 0.]
+   right-angled cells: 96.5% of the triangles, diagonal '/' in 49.8% of them
+   40 cavity modes below 10 GHz; relative error of the discrete resonance frequencies [%]
+   mass          max|err|   mean err   err of the top mode   worst mode (m,n)   axis modes max   other modes max
+   0.55 lumped    0.0342    +0.0008    -0.0256              (5,4)  9.76 GHz      0.0256      0.0342
+   0.55 lumped log 0.1-10 GHz (201)       |Z| error %  self: median 0.020 P90 0.221 max 11.52   transfer: median 0.003 P90 0.594 max 11.13
+   0.55 lumped linear 1-10 GHz (301)      |Z| error %  self: median 0.083 P90 1.203 max 11.10   transfer: median 0.258 P90 3.314 max 24.17
+   0.55 lumped linear 5-10 GHz (subset)   |Z| error %  self: median 0.255 P90 2.205 max 11.10   transfer: median 0.893 P90 4.378 max 24.17
+   0.55 lumped reciprocity 1.1e-14, smallest eigenvalue of Re Z 4.683e-03 ohm
+   83 s
+
+real	1m23.608s
+user	0m56.009s
+sys	0m5.087s

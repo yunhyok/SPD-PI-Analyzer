@@ -1,0 +1,16 @@
+corner    estimate   3.56 %  change/growth of pass 1  12.83 %  ratio   0.28  -> keep
+row3      estimate   1.76 %  change/growth of pass 1  11.87 %  ratio   0.15  -> keep
+lshape    estimate   1.23 %  change/growth of pass 1   2.75 %  ratio   0.45  -> keep
+slotend   estimate   1.99 %  change/growth of pass 1 121.79 %  ratio   0.02  -> keep
+neck2     estimate   0.12 %  change/growth of pass 1  56.08 %  ratio   0.00  -> keep
+field2    estimate   0.27 %  change/growth of pass 1  10.39 %  ratio   0.03  -> keep
+staple    estimate   0.71 %  change/growth of pass 1 210.92 %  ratio   0.00  -> keep
+twolayer  estimate   3.27 %  change/growth of pass 1   0.82 %  ratio   4.01  -> GLOBAL STEP
+gpair     estimate   2.98 %  change/growth of pass 1   3.20 %  ratio   0.93  -> keep
+lowz      estimate   1.59 %  change/growth of pass 1  45.22 %  ratio   0.04  -> keep
+cavity    estimate   1.94 %  change/growth of pass 1   0.79 %  ratio   2.46  -> GLOBAL STEP
+cavlow    estimate   6.97 %  change/growth of pass 1   0.94 %  ratio   7.40  -> GLOBAL STEP
+slots4    estimate   3.39 %  change/growth of pass 1  11.49 %  ratio   0.29  -> keep
+vias200   estimate   1.68 %  change/growth of pass 1   2.32 %  ratio   0.73  -> keep
+cav3      estimate   2.12 %  change/growth of pass 1   1.91 %  ratio   1.11  -> GLOBAL STEP
+big8      estimate   1.05 %  change/growth of pass 1   1.64 %  ratio   0.64  -> keep

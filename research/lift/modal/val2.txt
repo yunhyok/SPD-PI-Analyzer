@@ -1,0 +1,12 @@
+i_check      max |dZij| / sqrt(ZiiZjj) 3.6e-05
+GPGG_g2      max |dZij| / sqrt(ZiiZjj) 1.1e-04
+GPGG_g3      max |dZij| / sqrt(ZiiZjj) 2.1e-04
+GGPG_g3      max |dZij| / sqrt(ZiiZjj) 1.1e-04
+PGGG_g1      max |dZij| / sqrt(ZiiZjj) 1.2e-05
+PGGG_g3      max |dZij| / sqrt(ZiiZjj) 2.4e-04
+PGP_same     max |dZij| / sqrt(ZiiZjj) 1.1e-04
+GPGPG_same   max |dZij| / sqrt(ZiiZjj) 8.6e-05
+PQG          max |dZij| / sqrt(ZiiZjj) 3.9e-05
+PQG_P        max |dZij| / sqrt(ZiiZjj) 3.9e-05
+GPQG_thin    max |dZij| / sqrt(ZiiZjj) 3.8e-04
+GPGQG        max |dZij| / sqrt(ZiiZjj) 1.1e-04

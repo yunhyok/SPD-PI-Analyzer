@@ -1,0 +1,11 @@
+gap 0.125 mm, FastHenry 40 cells an edge; B0 = (7.5, 10.0), B1 = (15.0, 10.0) mm; value at B1 minus value at B0
+slot False: dL FastHenry    79.42 pH, 2.5D    80.94 pH, ratio 0.9813 | dR FastHenry 0.5524 mohm, 2.5D 0.5599 mohm, ratio 0.9866   (1 s)
+slot True : dL FastHenry   177.15 pH, 2.5D   176.56 pH, ratio 1.0034 | dR FastHenry 0.9371 mohm, 2.5D 1.2214 mohm, ratio 0.7673   (1 s)
+
+gap 0.5 mm, FastHenry 40 cells an edge; B0 = (7.5, 10.0), B1 = (15.0, 10.0) mm; value at B1 minus value at B0
+slot False: dL FastHenry   337.11 pH, 2.5D   348.74 pH, ratio 0.9666 | dR FastHenry 0.5524 mohm, 2.5D 0.5599 mohm, ratio 0.9866   (8 s)
+slot True : dL FastHenry   652.51 pH, 2.5D   760.77 pH, ratio 0.8577 | dR FastHenry 0.9371 mohm, 2.5D 1.2214 mohm, ratio 0.7672   (9 s)
+
+gap 0.125 mm, FastHenry 80 cells an edge; B0 = (7.5, 10.0), B1 = (15.0, 10.0) mm; value at B1 minus value at B0
+slot False: dL FastHenry    79.72 pH, 2.5D    80.94 pH, ratio 0.9850 | dR FastHenry 0.5544 mohm, 2.5D 0.5599 mohm, ratio 0.9901   (164 s)
+slot True : dL FastHenry   169.62 pH, 2.5D   176.56 pH, ratio 0.9607 | dR FastHenry 0.9124 mohm, 2.5D 1.2214 mohm, ratio 0.7470   (158 s)

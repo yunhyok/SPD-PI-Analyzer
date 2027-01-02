@@ -1,0 +1,30 @@
+lowz      ref2      cells {'V': 6163}    0.9s
+lowz      ref4      cells {'V': 21913}    3.1s
+lowz      ref8      cells {'V': 83061}   16.7s
+lowz      cur       passes 11 cells 626->10228 changes% - 12.28 5.44 1.13 2.11 0.54 0.84 0.69 0.54 0.27 0.18 0.24    3.8s
+lowz      p_top     passes 11 cells 626->11934 changes% - 5.78 3.00 0.67 0.94 0.65 0.89 0.48 0.51 0.23 0.37 0.31    4.2s
+lowz      p_toplow  passes 11 cells 626->11134 changes% - 5.69 3.07 0.80 0.84 0.56 0.78 0.44 0.57 0.26 0.40 0.23    4.0s
+lowz      p_three   passes 11 cells 626->10578 changes% - 5.65 3.13 0.73 0.93 0.44 0.68 0.64 0.48 0.20 0.37 0.25    3.8s
+lowz      p_log12   passes 12 cells 626->12113 changes% - 8.26 3.96 1.20 1.58 0.90 0.81 0.48 0.51 0.36 0.21 0.21 0.14    5.5s
+lowz      p_low     passes 12 cells 626->11056 changes% - 1.76 0.77 0.14 0.26 0.07 0.10 0.03 0.03 0.01 0.00 0.00 0.00    4.2s
+lowz      p_peaks   passes 12 cells 626->12389 changes% - 44.22 13.49 1.67 4.05 1.58 1.53 0.66 0.53 0.31 0.20 0.16 0.11    5.0s
+lowz      p_peaks12 passes 12 cells 626->12446 changes% - 44.23 13.48 1.51 4.16 1.64 1.57 0.63 0.56 0.29 0.19 0.27 0.11    5.0s
+lowz      i_local   passes 11 cells 626->11144 changes% - 12.29 5.51 0.88 1.85 0.75 0.84 0.82 0.48 0.27 0.21 0.16    3.7s
+lowz      i_bet     passes 12 cells 626->9885 changes% - 12.21 5.51 0.89 2.14 0.57 0.82 0.26 0.48 0.50 0.21 0.27 0.14    3.9s
+lowz      i_trans   passes 11 cells 626->12656 changes% - 12.31 5.46 0.84 1.89 0.74 1.16 0.53 0.39 0.38 0.23 0.19    4.1s
+lowz      i_uni     passes  4 cells 626->11476 changes% - 12.38 5.64 0.99 2.13    1.7s
+lowz      u_scale   cells [626, 847, 1231, 1716, 2347, 3239, 4542, 6375, 8796]    1.5s
+lowz      i_vol     passes 12 cells 626->11828 changes% - 12.28 5.45 0.92 2.13 0.51 0.82 0.91 0.41 0.23 0.24 0.18 0.30    4.7s
+lowz      i_zz      passes 11 cells 626->10095 changes% - 12.23 5.50 0.89 2.14 0.60 0.79 0.66 0.51 0.20 0.18 0.16    4.0s
+lowz      m_s30     passes 11 cells 626->10228 changes% - 12.28 5.44 1.13 2.11 0.54 0.84 0.69 0.54 0.27 0.18 0.24    3.8s
+lowz      m_s70     passes  9 cells 626->10847 changes% - 12.28 5.44 1.13 2.13 0.65 1.19 0.56 0.32 0.38    3.2s
+lowz      m_s90     passes  7 cells 626->13052 changes% - 12.28 5.44 1.16 2.23 1.43 0.80 0.42    3.0s
+lowz      m_l00     passes 17 cells 626->10223 changes% - 11.44 4.26 0.57 0.46 1.25 2.07 0.62 1.25 0.84 0.39 0.53 0.54    5.1s
+lowz      m_l10     passes 14 cells 626->10931 changes% - 12.11 4.77 0.69 2.24 1.12 0.87 0.33 0.67 0.63 0.45 0.16 0.18    4.7s
+lowz      m_l40     passes  7 cells 626->12346 changes% - 12.30 5.61 1.06 2.10 0.61 0.80 0.43    2.9s
+lowz      m_s30l00  passes 60 cells 626->6349 changes% - 11.70 4.35 0.36 0.28 0.70 0.28 0.96 1.91 0.51 0.94 0.85 0.71   22.9s
+lowz      m_s70l00  passes 11 cells 626->12454 changes% - 11.29 4.38 0.84 2.34 1.43 1.32 0.71 1.03 0.27 0.27 0.43    3.7s
+lowz      m_s90l00  passes  7 cells 626->11849 changes% - 12.04 5.55 1.11 2.28 1.27 0.87 0.40    2.5s
+lowz      m_s50l05  passes 16 cells 626->11261 changes% - 11.35 4.18 0.64 1.06 2.20 1.05 1.10 0.38 0.61 0.62 0.54 0.17    5.0s
+lowz      g_071     passes  9 cells 1231->12081 (program start 626) changes% - 7.90 2.33 1.30 1.10 0.56 0.41 0.35 0.29 0.13    4.0s
+lowz      g_050     passes  6 cells 2347->10490 (program start 626) changes% - 5.37 0.83 2.05 0.53 0.72 0.23    2.7s

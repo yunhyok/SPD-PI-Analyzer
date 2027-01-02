@@ -1,0 +1,39 @@
+== tr_2_4_b1
+full     L pH at 300 MHz: reference  1257.6 strip  1247.8 (-0.78 %) trace   861.8 | more than full:    0.0    0.0    0.0 | 30 MHz    0.0    0.0    0.0 | L 100 kHz 1878.0 3034.9 504.7 | R 100 kHz 14.788 14.467 9.655 beside 0 
+slot     L pH at 300 MHz: reference  1938.3 strip  1890.0 (-2.49 %) trace  1421.4 | more than full:  680.6  642.2  559.6 | 30 MHz  703.1  662.4  579.2 | L 100 kHz 2483.9 4605.2 1843.9 | R 100 kHz 16.857 15.974 11.019 beside 10 
+slot2    L pH at 300 MHz: reference  2036.4 strip  1978.0 (-2.86 %) trace  1428.5 | more than full:  778.7  730.2  566.7 | 30 MHz  798.2  747.1  583.2 | L 100 kHz 2543.2 4754.2 1772.5 | R 100 kHz 16.847 15.880 10.788 beside 10 
+wide     L pH at 300 MHz: reference  3196.6 strip  3103.2 (-2.92 %) trace  1921.2 | more than full: 1939.0 1855.4 1059.4 | 30 MHz 1949.5 1863.2 1067.2 | L 100 kHz 3476.5 7253.8 2542.8 | R 100 kHz 19.620 17.784 11.619 beside 10 
+edge     L pH at 300 MHz: reference  2889.5 strip  2824.2 (-2.26 %) trace  1633.2 | more than full: 1631.9 1576.4  771.4 | 30 MHz 1624.9 1568.4  772.9 | L 100 kHz 3201.3 5834.2 1183.9 | R 100 kHz 18.167 16.911 10.805 beside 5 
+end      L pH at 300 MHz: reference  1899.2 strip  1868.2 (-1.63 %) trace  1238.8 | more than full:  641.6  620.4  377.1 | 30 MHz  648.6  626.6  386.8 | L 100 kHz 2455.8 4016.0 883.8 | R 100 kHz 16.041 15.451 10.286 beside 5 
+two      L pH at 300 MHz: reference  2659.2 strip  2588.7 (-2.65 %) trace  1720.9 | more than full: 1401.6 1340.9  859.1 | 30 MHz 1417.9 1354.9  873.4 | L 100 kHz 3036.1 5695.0 1845.7 | R 100 kHz 19.501 18.243 12.615 beside 10 
+shifted  L pH at 300 MHz: reference  1643.2 strip  1616.3 (-1.64 %) trace  1365.5 | more than full:  385.6  368.5  503.7 | 30 MHz  397.9  379.5  510.7 | L 100 kHz 2311.9 4188.0 1448.2 | R 100 kHz 16.202 15.476 10.435 beside 12
+
+== tr_2_4_b1000
+full     L pH at 300 MHz: reference  1257.6 strip  1257.2 (-0.04 %) trace   858.7 | more than full:    0.0    0.0    0.0 | 30 MHz    0.0    0.0    0.0 | L 100 kHz 1878.0 1878.5 833.0 | R 100 kHz 14.788 14.783 9.566 beside 0 
+slot     L pH at 300 MHz: reference  1938.3 strip  1919.3 (-0.98 %) trace  1433.2 | more than full:  680.6  662.1  574.5 | 30 MHz  703.1  683.8  595.2 | L 100 kHz 2483.9 2470.3 1366.2 | R 100 kHz 16.857 16.802 11.334 beside 10 
+slot2    L pH at 300 MHz: reference  2036.4 strip  2011.9 (-1.20 %) trace  1439.5 | more than full:  778.7  754.7  580.8 | 30 MHz  798.2  773.1  598.4 | L 100 kHz 2543.2 2525.0 1367.1 | R 100 kHz 16.847 16.782 11.073 beside 10 
+wide     L pH at 300 MHz: reference  3196.6 strip  3177.5 (-0.60 %) trace  1929.8 | more than full: 1939.0 1920.3 1071.1 | 30 MHz 1949.5 1930.1 1080.0 | L 100 kHz 3476.5 3465.3 1893.4 | R 100 kHz 19.620 19.565 11.959 beside 10 
+edge     L pH at 300 MHz: reference  2889.5 strip  2880.3 (-0.32 %) trace  1625.0 | more than full: 1631.9 1623.1  766.3 | 30 MHz 1624.9 1615.9  768.3 | L 100 kHz 3201.3 3197.3 1617.2 | R 100 kHz 18.167 18.144 10.640 beside 5 
+end      L pH at 300 MHz: reference  1899.2 strip  1890.1 (-0.48 %) trace  1234.2 | more than full:  641.6  632.9  375.4 | 30 MHz  648.6  639.6  385.7 | L 100 kHz 2455.8 2450.2 1234.7 | R 100 kHz 16.041 16.019 10.178 beside 5 
+two      L pH at 300 MHz: reference  2659.2 strip  2641.0 (-0.69 %) trace  1728.8 | more than full: 1401.6 1383.8  870.1 | 30 MHz 1417.9 1399.3  885.4 | L 100 kHz 3036.1 3024.7 1657.8 | R 100 kHz 19.501 19.460 12.802 beside 10 
+shifted  L pH at 300 MHz: reference  1643.2 strip  1634.5 (-0.53 %) trace  1371.0 | more than full:  385.6  377.3  512.3 | 30 MHz  397.9  389.1  520.0 | L 100 kHz 2311.9 2300.4 1308.5 | R 100 kHz 16.202 16.149 10.580 beside 12
+
+== tr_2_10_b1
+full     L pH at 300 MHz: reference   601.2 strip   597.8 (-0.58 %) trace   410.6 | more than full:    0.0    0.0    0.0 | 30 MHz    0.0    0.0    0.0 | L 100 kHz 821.6 1200.4 -0.9 | R 100 kHz 7.560 7.453 4.483 beside 0 
+slot     L pH at 300 MHz: reference  1050.6 strip  1026.9 (-2.26 %) trace   869.3 | more than full:  449.4  429.1  458.7 | 30 MHz  464.4  442.9  474.8 | L 100 kHz 1245.9 2318.4 1141.6 | R 100 kHz 9.197 8.724 5.750 beside 18 
+slot2    L pH at 300 MHz: reference  1060.7 strip  1033.6 (-2.56 %) trace   867.4 | more than full:  459.5  435.8  456.8 | 30 MHz  472.2  447.2  471.3 | L 100 kHz 1238.7 2299.1 1076.9 | R 100 kHz 9.028 8.540 5.532 beside 16 
+wide     L pH at 300 MHz: reference  1561.3 strip  1521.0 (-2.58 %) trace  1186.3 | more than full:  960.1  923.2  775.7 | 30 MHz  969.3  931.1  786.8 | L 100 kHz 1681.4 3503.3 1662.5 | R 100 kHz 10.644 9.779 6.332 beside 18 
+edge     L pH at 300 MHz: reference  1465.2 strip  1440.9 (-1.66 %) trace   962.0 | more than full:  863.9  843.1  551.4 | 30 MHz  860.9  839.7  557.7 | L 100 kHz 1574.2 2518.5 427.1 | R 100 kHz 9.608 9.149 5.586 beside 9 
+end      L pH at 300 MHz: reference  1059.6 strip  1047.2 (-1.17 %) trace   706.5 | more than full:  458.4  449.5  295.9 | 30 MHz  461.6  452.3  305.2 | L 100 kHz 1259.0 1827.3 253.7 | R 100 kHz 8.486 8.258 5.068 beside 9 
+two      L pH at 300 MHz: reference  1357.5 strip  1328.3 (-2.15 %) trace  1069.7 | more than full:  756.3  730.6  659.1 | 30 MHz  768.8  742.0  674.0 | L 100 kHz 1491.4 2606.2 1054.0 | R 100 kHz 11.123 10.586 7.344 beside 18 
+shifted  L pH at 300 MHz: reference   730.8 strip   722.2 (-1.18 %) trace   784.2 | more than full:  129.6  124.4  373.6 | 30 MHz  134.4  129.0  381.3 | L 100 kHz 986.5 1643.4 754.6 | R 100 kHz 8.279 8.039 5.190 beside 16
+
+== tr_2_10_b1000
+full     L pH at 300 MHz: reference   601.2 strip   600.9 (-0.06 %) trace   407.5 | more than full:    0.0    0.0    0.0 | 30 MHz    0.0    0.0    0.0 | L 100 kHz 821.6 821.3 327.5 | R 100 kHz 7.560 7.556 4.393 beside 0 
+slot     L pH at 300 MHz: reference  1050.6 strip  1041.6 (-0.85 %) trace   878.0 | more than full:  449.4  440.8  470.5 | 30 MHz  464.4  455.5  487.4 | L 100 kHz 1245.9 1239.2 774.9 | R 100 kHz 9.197 9.167 5.998 beside 18 
+slot2    L pH at 300 MHz: reference  1060.7 strip  1049.7 (-1.04 %) trace   875.7 | more than full:  459.5  448.9  468.2 | 30 MHz  472.2  461.1  483.4 | L 100 kHz 1238.7 1229.9 767.4 | R 100 kHz 9.028 8.993 5.759 beside 16 
+wide     L pH at 300 MHz: reference  1561.3 strip  1552.0 (-0.60 %) trace  1191.7 | more than full:  960.1  951.2  784.2 | 30 MHz  969.3  960.0  796.2 | L 100 kHz 1681.4 1675.2 1133.7 | R 100 kHz 10.644 10.612 6.601 beside 18 
+edge     L pH at 300 MHz: reference  1465.2 strip  1461.2 (-0.27 %) trace   952.2 | more than full:  863.9  860.4  544.6 | 30 MHz  860.9  857.3  551.4 | L 100 kHz 1574.2 1572.1 915.3 | R 100 kHz 9.608 9.598 5.387 beside 9 
+end      L pH at 300 MHz: reference  1059.6 strip  1056.0 (-0.35 %) trace   700.2 | more than full:  458.4  455.1  292.6 | 30 MHz  461.6  458.2  302.3 | L 100 kHz 1259.0 1256.5 659.8 | R 100 kHz 8.486 8.476 4.925 beside 9 
+two      L pH at 300 MHz: reference  1357.5 strip  1350.1 (-0.54 %) trace  1074.5 | more than full:  756.3  749.3  666.9 | 30 MHz  768.8  761.5  682.6 | L 100 kHz 1491.4 1486.8 977.0 | R 100 kHz 11.123 11.108 7.464 beside 18 
+shifted  L pH at 300 MHz: reference   730.8 strip   727.4 (-0.46 %) trace   787.8 | more than full:  129.6  126.6  380.3 | 30 MHz  134.4  131.3  388.6 | L 100 kHz 986.5 982.1 688.0 | R 100 kHz 8.279 8.256 5.293 beside 16

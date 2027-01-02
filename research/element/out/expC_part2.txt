@@ -1,0 +1,44 @@
+Part 2: |Z| error in percent against the analytic series, FR4 loss; self = three ports, transfer = three pairs
+  P1 lumped + wells, lambda/20          4513 unknowns log 0.1-10 GHz  self median  0.064 P90  1.830 max   7.80 | transfer median  0.017 P90  4.037 max   39.56   (8 s)
+  P1 lumped + wells, lambda/20          4513 unknowns lin 1-10 GHz    self median  0.945 P90  3.848 max   8.00 | transfer median  1.629 P90 11.244 max   56.07   (8 s)
+  P1 lumped + wells, lambda/20          4513 unknowns lin 5-10 GHz    self median  2.278 P90  4.701 max   8.00 | transfer median  4.970 P90 15.110 max   56.07   (8 s)
+  P1 50/50 + wells, lambda/20           4513 unknowns log 0.1-10 GHz  self median  0.026 P90  0.290 max   6.40 | transfer median  0.010 P90  0.915 max   22.40   (14 s)
+  P1 50/50 + wells, lambda/20           4513 unknowns lin 1-10 GHz    self median  0.126 P90  0.820 max   6.27 | transfer median  0.397 P90  3.530 max   23.22   (14 s)
+  P1 50/50 + wells, lambda/20           4513 unknowns lin 5-10 GHz    self median  0.240 P90  1.708 max   6.27 | transfer median  1.020 P90  6.998 max   23.22   (14 s)
+  P2 + rule, pitch 2 lambda/20          4577 unknowns log 0.1-10 GHz  self median  0.002 P90  0.096 max   0.72 | transfer median  0.001 P90  0.059 max    1.17   (18 s)
+  P2 + rule, pitch 2 lambda/20          4577 unknowns lin 1-10 GHz    self median  0.066 P90  0.232 max   0.72 | transfer median  0.033 P90  0.422 max    3.61   (18 s)
+  P2 + rule, pitch 2 lambda/20          4577 unknowns lin 5-10 GHz    self median  0.128 P90  0.317 max   0.72 | transfer median  0.113 P90  0.753 max    3.61   (18 s)
+     P2 rule squares [-0.0339 -0.0344 -0.0339]; P1 rule squares [0.0419 0.0424 0.0421]
+  P2 without rule, pitch 2 lambda/20    4577 unknowns log 0.1-10 GHz  self median  4.126 P90  9.228 max  44.17 | transfer median  0.001 P90  0.059 max    1.17   (0 s)
+  P2 without rule, pitch 2 lambda/20    4577 unknowns lin 1-10 GHz    self median  4.966 P90  7.110 max  14.11 | transfer median  0.033 P90  0.422 max    3.61   (0 s)
+  P2 without rule, pitch 2 lambda/20    4577 unknowns lin 5-10 GHz    self median  5.237 P90  7.387 max   8.19 | transfer median  0.113 P90  0.753 max    3.61   (0 s)
+  P1 lumped + wells, lambda/12          1703 unknowns log 0.1-10 GHz  self median  0.116 P90  4.541 max  21.85 | transfer median  0.031 P90  9.070 max   62.13   (2 s)
+  P1 lumped + wells, lambda/12          1703 unknowns lin 1-10 GHz    self median  2.495 P90 10.219 max  21.87 | transfer median  4.670 P90 30.415 max  173.00   (2 s)
+  P1 lumped + wells, lambda/12          1703 unknowns lin 5-10 GHz    self median  5.489 P90 12.641 max  21.87 | transfer median 13.946 P90 38.752 max  173.00   (2 s)
+  P1 50/50 + wells, lambda/12           1703 unknowns log 0.1-10 GHz  self median  0.042 P90  0.702 max  15.31 | transfer median  0.021 P90  2.064 max   69.95   (3 s)
+  P1 50/50 + wells, lambda/12           1703 unknowns lin 1-10 GHz    self median  0.262 P90  1.915 max  15.57 | transfer median  0.784 P90  9.116 max   75.94   (3 s)
+  P1 50/50 + wells, lambda/12           1703 unknowns lin 5-10 GHz    self median  0.699 P90  3.791 max  15.57 | transfer median  2.181 P90 19.295 max   75.94   (3 s)
+  P2 + rule, pitch 2 lambda/12          1797 unknowns log 0.1-10 GHz  self median  0.005 P90  0.248 max   3.53 | transfer median  0.001 P90  0.357 max    9.61   (3 s)
+  P2 + rule, pitch 2 lambda/12          1797 unknowns lin 1-10 GHz    self median  0.138 P90  0.899 max   4.09 | transfer median  0.107 P90  1.950 max   14.23   (3 s)
+  P2 + rule, pitch 2 lambda/12          1797 unknowns lin 5-10 GHz    self median  0.246 P90  1.291 max   4.09 | transfer median  0.691 P90  3.065 max   14.23   (3 s)
+     P2 rule squares [0.0488 0.0482 0.0461]; P1 rule squares [0.1264 0.1257 0.1084]
+  P2 without rule, pitch 2 lambda/12    1797 unknowns log 0.1-10 GHz  self median  5.805 P90 13.224 max  65.06 | transfer median  0.001 P90  0.357 max    9.61   (0 s)
+  P2 without rule, pitch 2 lambda/12    1797 unknowns lin 1-10 GHz    self median  6.594 P90  9.368 max  18.12 | transfer median  0.107 P90  1.950 max   14.23   (0 s)
+  P2 without rule, pitch 2 lambda/12    1797 unknowns lin 5-10 GHz    self median  6.380 P90  9.566 max  10.75 | transfer median  0.691 P90  3.065 max   14.23   (0 s)
+  P1 lumped + wells, lambda/8            785 unknowns log 0.1-10 GHz  self median  0.108 P90 12.181 max  37.28 | transfer median  0.071 P90 18.501 max  244.19   (1 s)
+  P1 lumped + wells, lambda/8            785 unknowns lin 1-10 GHz    self median  4.813 P90 22.069 max  39.59 | transfer median 10.202 P90 66.789 max  244.19   (1 s)
+  P1 lumped + wells, lambda/8            785 unknowns lin 5-10 GHz    self median 12.119 P90 27.472 max  39.59 | transfer median 31.990 P90 113.313 max  244.19   (1 s)
+  P1 50/50 + wells, lambda/8             785 unknowns log 0.1-10 GHz  self median  0.042 P90  1.253 max  21.06 | transfer median  0.051 P90  4.422 max  256.00   (1 s)
+  P1 50/50 + wells, lambda/8             785 unknowns lin 1-10 GHz    self median  0.593 P90  4.563 max  30.76 | transfer median  2.012 P90 27.299 max  364.23   (1 s)
+  P1 50/50 + wells, lambda/8             785 unknowns lin 5-10 GHz    self median  1.457 P90  8.477 max  30.76 | transfer median  5.602 P90 42.983 max  364.23   (1 s)
+  P2 + rule, pitch 2 lambda/8            813 unknowns log 0.1-10 GHz  self median  0.414 P90  6.686 max  18.60 | transfer median  0.001 P90  1.468 max   52.59   (1 s)
+  P2 + rule, pitch 2 lambda/8            813 unknowns lin 1-10 GHz    self median  0.591 P90  6.647 max  13.31 | transfer median  0.558 P90  9.760 max   57.66   (1 s)
+  P2 + rule, pitch 2 lambda/8            813 unknowns lin 5-10 GHz    self median  1.690 P90  7.177 max  13.31 | transfer median  2.727 P90 14.527 max   57.66   (1 s)
+     P2 rule squares [0.1363 0.1001 0.0705]; P1 rule squares [0.1722 0.1885 0.167 ]
+  P2 without rule, pitch 2 lambda/8      813 unknowns log 0.1-10 GHz  self median 12.514 P90 34.372 max 188.78 | transfer median  0.001 P90  1.468 max   52.59   (0 s)
+  P2 without rule, pitch 2 lambda/8      813 unknowns lin 1-10 GHz    self median 14.577 P90 27.659 max  46.50 | transfer median  0.558 P90  9.760 max   57.66   (0 s)
+  P2 without rule, pitch 2 lambda/8      813 unknowns lin 5-10 GHz    self median 15.643 P90 25.693 max  31.19 | transfer median  2.727 P90 14.527 max   57.66   (0 s)
+
+real	1m25.540s
+user	1m18.135s
+sys	0m6.786s

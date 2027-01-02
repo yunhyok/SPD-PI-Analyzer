@@ -1,0 +1,8 @@
+== plate 250 x 180 mm, er 4.0, loss fr4, top 10 GHz: lambda 14.99 mm, asked pitch lambda/36 = 0.416 mm, mesh 30695 nodes, 60684 triangles, pitch 1.218 mm = lambda/12.3, plate 16.7 x 12.0 wavelengths (mesh 1 s)
+   mass         band                         |Z| error %: self median / P90 / max ; transfer median / P90 / max
+   pattern 0.4  0.5-1.0 f_top (61 lin)         0.676 /   2.046 /    2.73 ;   4.256 /  27.694 /   253.74   (18 s)
+   pattern 0.4  0.75-1.0 f_top                 0.888 /   2.342 /    2.73 ;   8.685 /  32.964 /   253.74
+   pattern 0.4  0.01-0.5 f_top (21 log)        0.027 /   0.209 /    0.49 ;   0.012 /   1.014 /     7.01
+   pattern 0.433 0.5-1.0 f_top (61 lin)         0.727 /   2.023 /    2.87 ;   4.126 /  25.902 /   299.10   (15 s)
+   pattern 0.433 0.75-1.0 f_top                 0.927 /   2.390 /    2.87 ;   7.015 /  30.941 /   299.10
+   pattern 0.433 0.01-0.5 f_top (21 log)        0.029 /   0.142 /    0.46 ;   0.015 /   1.096 /     7.47

@@ -1,0 +1,99 @@
+cavlow pitch x1 mass 1 modal lumped square adaptive modes 5 limit 30000: cells 36494 unknowns 18496 branches metal 109485 cap 18493 (negative 0) part 0; 8.0 s wall, 6.2 s cpu, stamps 0.77 s; smallest stamp eigenvalue / largest -1.1e-18; reciprocity 0.0e+00; min eig Re Z 7.649e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 36개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 36,494개 · 결합 평면 쌍 0개 · 회로 자유도 18,496 → 79
+   detail: GND 삼각형 34,146개 · 자유도 17,319 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 1회 · 시작 삼각형 28,136개 · 마지막 변화 0.51% · GND 세분화 1회 · 시작 삼각형 28,136개 · 마지막 변화 0.07%
+   detail: 사용 자원 · 8.0초 · 평균 0.8코어 · 주 프로세스 최대 메모리 286 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+
+real	0m8.674s
+user	0m6.461s
+sys	0m0.284s
+cavlow pitch x1 mass 0.625 modal lumped square adaptive modes 5 limit 30000: cells 52254 unknowns 26386 branches metal 156765 cap 183145 (negative 156762) part 0; 16.7 s wall, 12.5 s cpu, stamps 2.26 s; smallest stamp eigenvalue / largest -1.5e-18; reciprocity 0.0e+00; min eig Re Z 7.655e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 35개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 52,254개 · 결합 평면 쌍 0개 · 회로 자유도 26,386 → 93
+   detail: GND 삼각형 34,146개 · 자유도 17,319 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 2회 · 시작 삼각형 28,136개 · 마지막 변화 1.02% · GND 세분화 1회 · 시작 삼각형 28,136개 · 마지막 변화 0.07%
+   detail: 사용 자원 · 16.7초 · 평균 0.8코어 · 주 프로세스 최대 메모리 384 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+
+real	0m17.330s
+user	0m12.373s
+sys	0m0.693s
+cavlow pitch x1 mass 0.5 modal lumped square adaptive modes 5 limit 30000: cells 52491 unknowns 26506 branches metal 157476 cap 183976 (negative 157473) part 0; 17.8 s wall, 11.3 s cpu, stamps 1.48 s; smallest stamp eigenvalue / largest -1.0e-18; reciprocity 0.0e+00; min eig Re Z 7.655e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 35개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 52,491개 · 결합 평면 쌍 0개 · 회로 자유도 26,506 → 88
+   detail: GND 삼각형 34,146개 · 자유도 17,319 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 2회 · 시작 삼각형 28,136개 · 마지막 변화 1.69% · GND 세분화 1회 · 시작 삼각형 28,136개 · 마지막 변화 0.07%
+   detail: 사용 자원 · 17.8초 · 평균 0.6코어 · 주 프로세스 최대 메모리 398 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+
+real	0m18.864s
+user	0m11.495s
+sys	0m0.393s
+cavlow pitch x3 mass 1 modal lumped square adaptive modes 5 limit 30000: cells 12042 unknowns 6154 branches metal 36129 cap 6151 (negative 0) part 0; 4.2 s wall, 2.3 s cpu, stamps 0.36 s; smallest stamp eigenvalue / largest -5.6e-19; reciprocity 0.0e+00; min eig Re Z 7.646e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 35개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 2%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 12,042개 · 결합 평면 쌍 0개 · 회로 자유도 6,154 → 79
+   detail: GND 삼각형 3,956개 · 자유도 2,064 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 4회 · 시작 삼각형 3,240개 · 마지막 변화 21.33% · GND 세분화 1회 · 시작 삼각형 3,240개 · 마지막 변화 0.03%
+   detail: 사용 자원 · 4.2초 · 평균 0.5코어 · 주 프로세스 최대 메모리 191 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+
+real	0m4.845s
+user	0m2.584s
+sys	0m0.136s
+cavlow pitch x3 mass 0.625 modal lumped square adaptive modes 5 limit 30000: cells 12208 unknowns 6233 branches metal 36627 cap 42854 (negative 36624) part 0; 4.2 s wall, 2.4 s cpu, stamps 0.40 s; smallest stamp eigenvalue / largest -1.9e-19; reciprocity 0.0e+00; min eig Re Z 7.646e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 34개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 2%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 12,208개 · 결합 평면 쌍 0개 · 회로 자유도 6,233 → 90
+   detail: GND 삼각형 3,956개 · 자유도 2,064 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 4회 · 시작 삼각형 3,240개 · 마지막 변화 5.79% · GND 세분화 1회 · 시작 삼각형 3,240개 · 마지막 변화 0.03%
+   detail: 사용 자원 · 4.2초 · 평균 0.6코어 · 주 프로세스 최대 메모리 236 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+
+real	0m4.766s
+user	0m2.657s
+sys	0m0.153s
+cavlow pitch x3 mass 0.5 modal lumped square adaptive modes 5 limit 30000: cells 12537 unknowns 6399 branches metal 37614 cap 44007 (negative 37611) part 0; 4.1 s wall, 2.6 s cpu, stamps 0.34 s; smallest stamp eigenvalue / largest -8.3e-19; reciprocity 0.0e+00; min eig Re Z 7.646e-03 ohm
+   warning: 주파수 설정 없음 · 1 kHz ~ 2 GHz 기본값 사용
+   warning: GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값
+   warning: 2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용
+   warning: 공진 피크 35개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음 · 해석점 수 확대 권장
+   warning: 적응형 메시 · 목표 변화 2%에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요
+   detail: 활성 소자 0개 · 모델 0개 · 도체층 2개
+   detail: 전원면 삼각형 12,537개 · 결합 평면 쌍 0개 · 회로 자유도 6,399 → 90
+   detail: GND 삼각형 3,956개 · 자유도 2,064 → 7
+   detail: 미세 홀 경계 0개 · 국부 전류 집중 근사 0개
+   detail: 적응형 메시 · 목표 변화 2% · 전원면 세분화 4회 · 시작 삼각형 3,240개 · 마지막 변화 3.77% · GND 세분화 1회 · 시작 삼각형 3,240개 · 마지막 변화 0.03%
+   detail: 사용 자원 · 4.1초 · 평균 0.6코어 · 주 프로세스 최대 메모리 240 MiB (프로그램 시작 이후 최고치)
+   detail: CPU 추출 1개 프로세스 · 프로세스당 스레드 1개 · 풀이 스레드 1개 · CPU
+
+real	0m5.207s
+user	0m2.947s
+sys	0m0.184s

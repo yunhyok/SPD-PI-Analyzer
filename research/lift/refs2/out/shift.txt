@@ -1,0 +1,14 @@
+nearg     1000 MHz | matrix  0.097 % = shift +0.032 % of the frequency, rest 0.016 % | transfer  0.007 % = shift +0.058 % of the frequency, rest 0.003 % | loop  1.067 % = shift +0.032 % of the frequency, rest 0.013 %
+nearg2    3000 MHz | matrix  1.494 % = shift +0.049 % of the frequency, rest 0.263 % | transfer  0.876 % = shift +0.053 % of the frequency, rest 0.083 % | loop  3.725 % = shift +0.049 % of the frequency, rest 0.246 %
+rail2     3000 MHz | matrix  0.294 % = shift +0.021 % of the frequency, rest 0.271 % | transfer  1.454 % = shift +0.038 % of the frequency, rest 1.302 % | loop  0.236 % = shift +0.009 % of the frequency, rest 0.209 %
+stack     2000 MHz | matrix  1.161 % = shift +0.018 % of the frequency, rest 0.396 % | transfer  0.327 % = shift +0.019 % of the frequency, rest 0.056 % | loop  1.387 % = shift +0.024 % of the frequency, rest 0.339 %
+deep      3000 MHz | matrix  0.555 % = shift +0.024 % of the frequency, rest 0.429 % | transfer  1.163 % = shift +0.023 % of the frequency, rest 0.984 % | loop  0.702 % = shift +0.021 % of the frequency, rest 0.584 %
+slotg     1500 MHz | matrix  1.136 % = shift -0.025 % of the frequency, rest 0.061 % | transfer  1.049 % = shift -0.025 % of the frequency, rest 0.032 % | loop  0.035 % = shift +0.004 % of the frequency, rest 0.023 %
+split      600 MHz | matrix  1.182 % = shift +0.035 % of the frequency, rest 0.152 % | transfer  0.241 % = shift +0.203 % of the frequency, rest 0.001 %
+split     3000 MHz | matrix  1.046 % = shift +0.049 % of the frequency, rest 0.152 % | transfer  0.760 % = shift +0.053 % of the frequency, rest 0.031 %
+over      3000 MHz | matrix  0.426 % = shift +0.008 % of the frequency, rest 0.348 % | transfer  1.606 % = shift +0.013 % of the frequency, rest 1.342 % | loop  0.194 % = shift +0.003 % of the frequency, rest 0.188 %
+isle2     1500 MHz | matrix  1.181 % = shift +0.013 % of the frequency, rest 0.278 % | transfer  0.168 % = shift +0.009 % of the frequency, rest 0.007 % | loop  0.631 % = shift +0.017 % of the frequency, rest 0.062 %
+mixed      600 MHz | matrix  0.144 % = shift +0.041 % of the frequency, rest 0.026 % | transfer  0.007 % = shift +0.009 % of the frequency, rest 0.000 % | loop  2.208 % = shift +0.035 % of the frequency, rest 0.023 %
+thick     3000 MHz | matrix  0.432 % = shift +0.011 % of the frequency, rest 0.399 % | transfer  1.284 % = shift +0.005 % of the frequency, rest 1.270 % | loop  0.395 % = shift +0.007 % of the frequency, rest 0.382 %
+wide      3000 MHz | matrix  0.722 % = shift +0.048 % of the frequency, rest 0.149 % | transfer  0.533 % = shift +0.057 % of the frequency, rest 0.066 % | loop  3.889 % = shift +0.049 % of the frequency, rest 0.057 %
+caps      3000 MHz | matrix  1.189 % = shift +0.047 % of the frequency, rest 0.596 % | transfer  1.967 % = shift +0.051 % of the frequency, rest 0.823 % | loop  1.002 % = shift +0.059 % of the frequency, rest 0.449 %

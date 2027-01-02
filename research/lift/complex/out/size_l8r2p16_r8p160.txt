@@ -1,0 +1,27 @@
+    6.7 VDD1 cells 70145 rounds (1, 0.002059679473095709, 54016, True)
+   13.3 VDD2 cells 69186 rounds (1, 0.005278940898714354, 53464, True)
+   16.0 GND cells 37098 size 30594
+   16.7 edges (770036, 112321) laws of edges 160 of images 18 raised 23652
+   16.9 built 0.5242271423339844 GB
+   17.7 unknowns 112321 entries 2216207 raised edges 96 islands 1
+   27.1        0.0010 MHz assembled 0.3 s, LU 28.1 M 8.2 s, solved 0.6 s, residual 4e-09
+   35.6       10.0000 MHz assembled 0.3 s, LU 28.1 M 7.3 s, solved 0.7 s, residual 1e-12
+   45.6     1000.0000 MHz assembled 0.3 s, LU 28.2 M 8.8 s, solved 0.6 s, residual 9e-13
+   45.6 peak 1.8344459533691406 GB
+   10.8 VDD1 cells 82701 rounds (2, 0.004578290646357556, 49084, True)
+   21.2 VDD7 cells 82944 rounds (2, 0.006131808705750883, 49296, True)
+   26.8 VDD3 cells 65023 rounds (1, 0.0034664375306793014, 50588, True)
+   38.2 VDD6 cells 85139 rounds (2, 0.01753872883791808, 50232, True)
+   48.6 VDD4 cells 86039 rounds (2, 0.006360643807462147, 50648, True)
+   54.3 VDD5 cells 64384 rounds (1, 0.005519098214800963, 50160, True)
+   60.2 VDD8 cells 64055 rounds (1, 0.00488977459764805, 49948, True)
+   65.5 VDD2 cells 63580 rounds (1, 0.004548119272147571, 49812, True)
+   69.8 GND cells 24920 size 21434
+   73.2 edges (3258456, 350010) laws of edges 360 of images 8 raised 5648
+   73.7 built 1.372802734375 GB
+   76.0 unknowns 350010 entries 4786016 raised edges 192 islands 1
+   96.5        0.0010 MHz assembled 0.6 s, LU 26.2 M 3.5 s, solved 13.9 s, residual 1e-08
+  118.3       10.0000 MHz assembled 0.7 s, LU 26.3 M 3.6 s, solved 13.7 s, residual 2e-12
+  139.0     1000.0000 MHz assembled 0.7 s, LU 26.2 M 3.3 s, solved 13.2 s, residual 5e-12
+  140.1 peak 5.7224273681640625 GB
+B

@@ -1,0 +1,14 @@
+cavlow    ref2      cells {'P': 34253}    6.8s
+cavlow    cur       passes  7 cells 3482->29594 changes% - 0.30 0.93 1.15 1.33 1.05 0.34 0.41    8.0s
+cavlow    ref4      cells {'P': 134346}   31.7s
+cavlow    u_scale   cells [3482, 4834, 6728, 9606, 13460, 19046]    2.3s
+cavlow    i_uni     passes  3 cells 3482->29086 changes% - 2.15 2.00 0.70    3.9s
+cavlow    g_071     passes  5 cells 6728->24999 (program start 3482) changes% - 0.12 0.15 0.30 0.68 0.65    5.5s
+cavlow    i_local   passes  6 cells 3482->24176 changes% - 0.29 0.71 1.52 1.12 0.96 0.16    5.3s
+cavlow    i_bet     passes  7 cells 3482->27671 changes% - 0.27 0.56 1.19 1.28 1.18 0.22 0.41    6.0s
+cavlow    p_top     passes  7 cells 3482->27656 changes% - 0.09 0.15 0.26 0.17 0.14 0.06 0.41    5.4s
+cavlow    p_peaks   passes  8 cells 3482->26925 changes% - 0.58 0.13 0.53 0.83 0.20 0.26 0.31 0.12    7.4s
+cavlow    m_l40     passes  5 cells 3482->26445 changes% - 0.22 1.21 1.86 1.20 0.39    5.0s
+cavlow    m_s90     passes  4 cells 3482->39875 changes% - 0.89 1.96 1.65 0.68    6.1s
+cavlow    m_l00     passes  7 cells 3482->29594 changes% - 0.30 0.93 1.15 1.33 1.05 0.34 0.41    6.8s
+cavlow    p_three   passes  7 cells 3482->25355 changes% - 0.09 0.10 0.16 0.15 0.15 0.08 0.45    5.9s

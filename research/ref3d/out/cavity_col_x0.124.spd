@@ -1,0 +1,28 @@
+.Package $Board
+.Shape S0
+Box0c0::V+ 0.876mm 0.876mm 14.248mm 8.248mm
+.EndShape
+.Shape S1
+Box1c0::G+ 0mm 0mm 16mm 10mm
+.EndShape
+Signal$P Thickness = 1u Material = Cu Shape = S0
+Medium$D0 Thickness = 0.1mm Material = FR4
+Signal$G Thickness = 1u Material = Cu Shape = S1
+Node1::V X = 4mm Y = 3mm Layer = Signal$P
+Node2::G X = 4mm Y = 3mm Layer = Signal$G
+Node3::V X = 11mm Y = 6.5mm Layer = Signal$P
+Node4::G X = 11mm Y = 6.5mm Layer = Signal$G
+.EndPackage
+.Material
+.MetalModel Cu
+20 1e+12
+.EndMetalModel
+.DielectricModel FR4
+1000 4 0.02
+.EndDielectricModel
+.EndMaterial
+.Port
+P1 PositiveTerminal $Board.Node1::V NegativeTerminal $Board.Node2::G
+P2 PositiveTerminal $Board.Node3::V NegativeTerminal $Board.Node4::G
+.EndPort
+.End

@@ -1,0 +1,6 @@
+  demo/uniform         max |dZ| / max |Z| = 2.14e-14   identical bits: False
+  demo/adaptive        max |dZ| / max |Z| = 7.33e-14   identical bits: False
+  cavity/uniform       max |dZ| / max |Z| = 2.09e-12   identical bits: False
+  cavity/adaptive      max |dZ| / max |Z| = 5.15e-13   identical bits: False
+  ell_caps/uniform     max |dZ| / max |Z| = 1.27e-14   identical bits: False
+  ell_caps/adaptive    max |dZ| / max |Z| = 1.62e-14   identical bits: False

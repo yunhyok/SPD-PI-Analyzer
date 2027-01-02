@@ -1,0 +1,34 @@
+    0.2 loaded
+    1.6 unknowns 197140 entries 2576659 raised edges 18439 islands 22
+    2.3 rank 44 of (98, 118) error 4.9e-10 decay ['1e+00', '3e-01', '4e-02', '2e-03', '1e-04', '4e-06', '6e-08', '3e-09', '3e-11', '4e-13']
+   13.1 matrices for the interpolation 44
+   25.5     2000.0000 MHz assembled 0.3 s, LU 32.5 M 7.1 s, solved 0.4 s, residual 9e-11
+   40.9        0.0010 MHz assembled 0.4 s, LU 32.4 M 6.8 s, solved 0.4 s, residual 3e-09
+   57.5        0.9070 MHz assembled 0.3 s, LU 32.4 M 6.9 s, solved 0.4 s, residual 3e-10
+   67.5  3 solutions, order 48, newest 0.9070 MHz, change 100.000 %, true error at 19 places: worst 164.3019 % at 1020.409 MHz, median 9.72715 %
+   74.9        9.6909 MHz assembled 0.4 s, LU 31.7 M 6.5 s, solved 0.4 s, residual 2e-10
+   85.2  4 solutions, order 64, newest 9.6909 MHz, change 109.035 %, true error at 20 places: worst 332.5205 % at 1020.409 MHz, median 1.95704 %
+   92.7     1061.2250 MHz assembled 0.3 s, LU 32.4 M 6.5 s, solved 0.4 s, residual 2e-10
+  103.9  5 solutions, order 80, newest 1061.2250 MHz, change 766.607 %, true error at 21 places: worst 20.6837 % at 816.327 MHz, median 0.29688 %
+  111.3      822.7211 MHz assembled 0.3 s, LU 32.4 M 6.5 s, solved 0.4 s, residual 4e-10
+  123.3  6 solutions, order 96, newest 822.7211 MHz, change 79.113 %, true error at 22 places: worst 5.1790 % at 31.676 MHz, median 0.00523 %
+  131.1       81.6336 MHz assembled 0.3 s, LU 33.1 M 6.9 s, solved 0.4 s, residual 6e-10
+  144.0  7 solutions, order 112, newest 81.6336 MHz, change 23.525 %, true error at 23 places: worst 5.2640 % at 31.676 MHz, median 0.00456 %
+  151.2       17.5207 MHz assembled 0.3 s, LU 32.4 M 6.3 s, solved 0.4 s, residual 2e-10
+  165.3  8 solutions, order 128, newest 17.5207 MHz, change 30.038 %, true error at 24 places: worst 3.4671 % at 5.360 MHz, median 0.00426 %
+  172.8        3.9865 MHz assembled 0.3 s, LU 32.4 M 6.5 s, solved 0.3 s, residual 3e-10
+  188.3  9 solutions, order 144, newest 3.9865 MHz, change 20.371 %, true error at 25 places: worst 0.7121 % at 103.539 MHz, median 0.00387 %
+  195.9        1.6399 MHz assembled 0.3 s, LU 32.4 M 6.6 s, solved 0.4 s, residual 3e-10
+  215.8 10 solutions, order 160, newest 1.6399 MHz, change 5.631 %, true error at 26 places: worst 0.7532 % at 103.539 MHz, median 0.00312 %
+  225.3       13.0304 MHz assembled 0.4 s, LU 32.4 M 8.3 s, solved 0.5 s, residual 2e-10
+  243.7 11 solutions, order 176, newest 13.0304 MHz, change 3.487 %, true error at 27 places: worst 0.6732 % at 5.360 MHz, median 0.00236 %
+  251.3       57.2691 MHz assembled 0.3 s, LU 32.4 M 6.7 s, solved 0.4 s, residual 5e-10
+  270.6 12 solutions, order 192, newest 57.2691 MHz, change 3.955 %, true error at 28 places: worst 0.6517 % at 5.360 MHz, median 0.00159 %
+  278.4        7.2073 MHz assembled 0.3 s, LU 32.4 M 6.8 s, solved 0.4 s, residual 2e-10
+  298.3 13 solutions, order 208, newest 7.2073 MHz, change 1.294 %, true error at 29 places: worst 0.3088 % at 103.539 MHz, median 0.00079 %
+  305.7        2.9648 MHz assembled 0.3 s, LU 32.4 M 6.4 s, solved 0.4 s, residual 4e-10
+  326.7 14 solutions, order 224, newest 2.9648 MHz, change 1.589 %, true error at 30 places: worst 0.3080 % at 103.539 MHz, median 0.00059 %
+  334.8        0.3731 MHz assembled 0.3 s, LU 32.4 M 7.1 s, solved 0.4 s, residual 4e-10
+  359.1 15 solutions, order 240, newest 0.3731 MHz, change 0.277 %, true error at 31 places: worst 0.3079 % at 103.539 MHz, median 0.00039 %
+  366.7        2.2050 MHz assembled 0.3 s, LU 32.4 M 6.7 s, solved 0.4 s, residual 3e-10
+  391.0 16 solutions, order 256, newest 2.2050 MHz, change 0.173 %, true error at 32 places: worst 0.3079 % at 103.539 MHz, median 0.00039 %

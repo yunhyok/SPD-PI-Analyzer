@@ -1,0 +1,23 @@
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/mesh.py b/pi_analyzer/mesh.py
+--- a/pi_analyzer/mesh.py	2027-01-01 07:55:42.787595080 +0000
++++ b/pi_analyzer/mesh.py	2027-01-01 13:32:43.743863154 +0000
+@@ -117,6 +117,9 @@
+     return points, faces, area, pins
+ 
+ 
++FIT = True
++
++
+ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
+     """Series squares and self-term edges of every contact, matched to the radial field of its land.
+ 
+@@ -163,7 +166,8 @@
+     # A land and its image are two discs that push the current of each other away, as if they were
+     # farther apart. This fit is within 0.004 squares of them, from half a land on the edge outwards.
+     reach = np.linalg.norm(mirror - points[pins], axis=1)
+-    reach = np.sqrt(reach**2 + lands * (lands + np.minimum(reach, lands)))
++    if FIT:  # research switch: off when the polarisation of a land is put into the stiffness instead
++        reach = np.sqrt(reach**2 + lands * (lands + np.minimum(reach, lands)))
+     cluster = np.flatnonzero(owner >= 0)
+     level = sparse.csr_matrix((np.ones(len(cluster), bool), (cluster, owner[cluster])), shape=(n, count))
+     wide = np.array([len(row) > 1 for row in tied], bool)

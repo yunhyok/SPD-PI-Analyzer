@@ -1,0 +1,30 @@
+twolayer  ref2      cells {'V': 6683}    0.8s
+twolayer  ref4      cells {'V': 21734}    2.9s
+twolayer  ref8      cells {'V': 80906}   15.3s
+twolayer  cur       passes 10 cells 592->12364 changes% - 0.25 0.24 0.46 0.47 0.31 0.34 0.23 0.10 0.19 0.05    3.4s
+twolayer  p_top     passes 10 cells 592->12732 changes% - 0.19 0.35 0.26 0.50 0.19 0.34 0.48 0.20 0.13 0.15    2.8s
+twolayer  p_toplow  passes  9 cells 592->9569 changes% - 0.20 0.30 0.45 0.48 0.08 0.28 0.49 0.21 0.12    2.2s
+twolayer  p_three   passes  9 cells 592->9515 changes% - 0.21 0.27 0.42 0.36 0.23 0.40 0.37 0.19 0.12    2.2s
+twolayer  p_log12   passes 10 cells 592->12103 changes% - 0.36 0.09 0.47 0.26 0.52 0.24 0.23 0.17 0.21 0.36    3.7s
+twolayer  p_low     passes 10 cells 592->11242 changes% - 0.05 0.02 0.02 0.02 0.02 0.08 0.02 0.03 0.03 0.04    2.5s
+twolayer  p_peaks   passes  9 cells 592->9496 changes% - 0.53 0.18 1.06 0.94 1.07 0.76 0.26 0.21 0.29    2.5s
+twolayer  p_peaks12 passes  9 cells 592->9496 changes% - 0.53 0.18 1.06 0.94 1.07 0.76 0.26 0.21 0.29    2.4s
+twolayer  i_local   passes  9 cells 592->9849 changes% - 0.22 0.07 0.36 0.44 0.31 0.38 0.12 0.17 0.12    2.7s
+twolayer  i_bet     passes  9 cells 592->9670 changes% - 0.16 0.07 0.36 0.52 0.37 0.28 0.16 0.07 0.17    2.5s
+twolayer  i_trans   passes  9 cells 592->9592 changes% - 0.32 0.06 0.11 0.68 0.35 0.13 0.07 0.23 0.17    2.5s
+twolayer  i_uni     passes  5 cells 592->18652 changes% - 1.01 0.39 0.30 0.29 0.25    2.7s
+twolayer  u_scale   cells [592, 808, 1144, 1618, 2274, 3138, 4486, 6306, 8800]    1.3s
+twolayer  i_vol     passes  9 cells 592->9657 changes% - 0.19 0.25 0.41 0.64 0.10 0.56 0.13 0.23 0.19    2.3s
+twolayer  i_zz      passes  9 cells 592->10422 changes% - 0.22 0.31 0.48 0.55 0.23 0.48 0.18 0.23 0.12    2.4s
+twolayer  m_s30     passes 10 cells 592->10060 changes% - 0.25 0.23 0.49 0.35 0.23 0.24 0.30 0.18 0.13 0.09    2.4s
+twolayer  m_s70     passes  7 cells 592->12126 changes% - 0.33 0.14 0.69 0.42 0.47 0.21 0.09    2.1s
+twolayer  m_s90     passes  5 cells 592->10574 changes% - 0.41 0.25 0.60 0.42 0.38    1.5s
+twolayer  m_l00     passes 10 cells 592->12190 changes% - 0.24 0.16 0.30 0.53 0.26 0.42 0.10 0.09 0.06 0.08    2.9s
+twolayer  m_l10     passes 10 cells 592->12190 changes% - 0.24 0.16 0.30 0.53 0.26 0.42 0.10 0.09 0.06 0.08    3.1s
+twolayer  m_l40     passes  7 cells 592->13749 changes% - 0.35 0.13 0.59 0.39 0.33 0.24 0.11    2.5s
+twolayer  m_s30l00  passes 16 cells 592->10900 changes% - 0.11 0.11 0.09 0.13 0.55 0.17 0.22 0.20 0.11 0.17 0.20 0.08    4.6s
+twolayer  m_s70l00  passes  7 cells 592->12126 changes% - 0.33 0.14 0.69 0.42 0.47 0.21 0.09    2.4s
+twolayer  m_s90l00  passes  5 cells 592->10574 changes% - 0.41 0.25 0.60 0.42 0.38    1.5s
+twolayer  m_s50l05  passes 10 cells 592->12190 changes% - 0.24 0.16 0.30 0.53 0.26 0.42 0.10 0.09 0.06 0.08    3.0s
+twolayer  g_071     passes  8 cells 1144->12812 (program start 592) changes% - 0.14 0.08 0.07 0.28 0.25 0.08 0.08 0.14    3.2s
+twolayer  g_050     passes  6 cells 2274->11698 (program start 592) changes% - 0.06 0.10 0.06 0.17 0.06 0.10    3.0s

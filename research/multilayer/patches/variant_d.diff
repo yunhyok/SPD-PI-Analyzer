@@ -1,0 +1,28 @@
+diff -ruN -x __pycache__ -x '*.pyc' a/pi_analyzer/geometry.py b/pi_analyzer/geometry.py
+--- a/pi_analyzer/geometry.py	2027-01-01 05:31:04.139079196 +0000
++++ b/pi_analyzer/geometry.py	2027-01-01 13:50:20.573063997 +0000
+@@ -33,7 +33,14 @@
+             sheet.capacitance = sheet.loss = sheet.gap = 0.0
+             groups[sheet.layer].append((name, sheet))
+     ordered = sorted(groups, key=lambda k: layers[k].z)
+-    for top, bottom in itertools.pairwise(ordered):
++    from shapely.ops import unary_union
++
++    # Candidate D: a sheet also faces the copper it sees through the empty part of the layers between.
++    for top, bottom, hidden in (
++        (top, bottom, unary_union([s.shape for k in ordered[i + 1 : j] for _, s in groups[k]]))
++        for i, top in enumerate(ordered)
++        for j, bottom in enumerate(ordered[i + 1 :], i + 1)
++    ):
+         a, b = layers[top], layers[bottom]
+         distance = b.z - a.z - (a.t + b.t) / 2
+         if distance < 1e-10:
+@@ -45,7 +52,7 @@
+             for v, second in groups[bottom]:
+                 if (u == v and u != reference) or not first.shape.intersects(second.shape):
+                     continue
+-                region = first.shape.intersection(second.shape)
++                region = first.shape.intersection(second.shape).difference(hidden)
+                 area = region.area * first.fill * second.fill
+                 if area <= 0:
+                     continue

@@ -1,0 +1,27 @@
+h 0.1 mm, er 4.0, ground and dielectric 1.0 mm beyond the plate edge, cover layer 0.0 mm
+    w 8.0 unknowns 2293 extension 0.09036 mm
+    w 8.0 unknowns 2617 extension 0.09036 mm
+    w 8.0 unknowns 3319 extension 0.09036 mm
+    w 8.0 unknowns 5338 extension 0.08776 mm
+    w 8.0 unknowns 9169 extension 0.08713 mm
+    w 8.0 unknowns 16351 extension 0.08568 mm
+    w 8.0 unknowns 21199 extension 0.08496 mm
+    w 8.0 unknowns 32992 extension 0.08461 mm
+    w 8.0 unknowns 44191 extension 0.08443 mm
+    w 8.0 unknowns 64192 extension 0.08434 mm
+    w 8.0 unknowns 86884 extension 0.08429 mm
+    w 8.0 unknowns 125155 extension 0.08427 mm
+plate width 8.0 mm: edge extension in mm by refinement round (unknowns): 0.08461 (32992), 0.08443 (44191), 0.08434 (64192), 0.08429 (86884), 0.08427 (125155)
+    w 14.0 unknowns 2500 extension 0.09264 mm
+    w 14.0 unknowns 2905 extension 0.09264 mm
+    w 14.0 unknowns 3436 extension 0.09264 mm
+    w 14.0 unknowns 5263 extension 0.09264 mm
+    w 14.0 unknowns 8086 extension 0.09186 mm
+    w 14.0 unknowns 15154 extension 0.08934 mm
+    w 14.0 unknowns 29395 extension 0.08810 mm
+    w 14.0 unknowns 44590 extension 0.08749 mm
+    w 14.0 unknowns 67501 extension 0.08719 mm
+    w 14.0 unknowns 91423 extension 0.08704 mm
+    w 14.0 unknowns 134593 extension 0.08696 mm
+plate width 14.0 mm: edge extension in mm by refinement round (unknowns): 0.08810 (29395), 0.08749 (44590), 0.08719 (67501), 0.08704 (91423), 0.08696 (134593)
+14 x 8 mm plate: parallel-plate 39.667 pF, with the edge extensions 0.843 h (long edges) and 0.870 h (short edges): 40.995 pF (+3.35 %), corners neglected

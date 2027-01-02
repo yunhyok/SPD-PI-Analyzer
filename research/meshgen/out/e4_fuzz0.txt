@@ -1,0 +1,8 @@
+
+FUZZ 60 boards, 60 copper pieces (seed 0)
+  current        failures   0   worst min angle   0.26  worst max angle  178.97  vertices total    47397 largest    1770  time of the successful calls 1.1 s
+  current+q20    failures   0   worst min angle   0.49  worst max angle  178.97  vertices total   155488 largest    7242  time of the successful calls 19.0 s
+  hex            failures   0   worst min angle   0.26  worst max angle  178.97  vertices total    47344 largest    1771  time of the successful calls 1.1 s
+  triangle q30   failures   0   worst min angle   5.46  worst max angle  152.24  vertices total    79797 largest    3187  time of the successful calls 0.8 s
+  cdt(MPL) q25   failures   0   worst min angle   6.68  worst max angle  152.24  vertices total    66366 largest    2413  time of the successful calls 0.9 s
+  gmsh 6         failures   0   worst min angle   0.14  worst max angle  178.39  vertices total    39387 largest    1358  time of the successful calls 5.1 s

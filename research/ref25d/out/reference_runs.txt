@@ -1,0 +1,124 @@
+f ref_0_46: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 21761, 'triangles': 43000, 'unknowns': 21155, 'columns': [[0, 1]], 'deflated': 1}, 14.8 s
+f ref_46_92: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 21761, 'triangles': 43000, 'unknowns': 21155, 'columns': [[0, 1]], 'deflated': 1}, 19.2 s
+f ref_92_138: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 21761, 'triangles': 43000, 'unknowns': 21155, 'columns': [[0, 1]], 'deflated': 1}, 23.8 s
+f ref_138_181: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 21761, 'triangles': 43000, 'unknowns': 21155, 'columns': [[0, 1]], 'deflated': 1}, 19.9 s
+merged ref_f: 4 blocks, 78 s, {'nodes': '21761', 'triangles': '43000', 'unknowns': '21155', 'columns': '[[0, 1]]', 'deflated': '1'}
+a ref_0_46: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20944, 'triangles': 41366, 'unknowns': 20872, 'columns': [[0, 1]], 'deflated': 1}, 16.3 s
+a ref_46_92: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20944, 'triangles': 41366, 'unknowns': 20872, 'columns': [[0, 1]], 'deflated': 1}, 16.4 s
+a ref_92_138: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20944, 'triangles': 41366, 'unknowns': 20872, 'columns': [[0, 1]], 'deflated': 1}, 14.7 s
+a ref_138_181: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20944, 'triangles': 41366, 'unknowns': 20872, 'columns': [[0, 1]], 'deflated': 1}, 14.8 s
+merged ref_a: 4 blocks, 62 s, {'nodes': '20944', 'triangles': '41366', 'unknowns': '20872', 'columns': '[[0, 1]]', 'deflated': '1'}
+b ref_0_46: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20991, 'triangles': 41460, 'unknowns': 7908, 'columns': [[0, 1]], 'deflated': 1}, 3.6 s
+b ref_46_92: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20991, 'triangles': 41460, 'unknowns': 7908, 'columns': [[0, 1]], 'deflated': 1}, 4.9 s
+b ref_92_138: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20991, 'triangles': 41460, 'unknowns': 7908, 'columns': [[0, 1]], 'deflated': 1}, 4.3 s
+b ref_138_181: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20991, 'triangles': 41460, 'unknowns': 7908, 'columns': [[0, 1]], 'deflated': 1}, 3.6 s
+merged ref_b: 4 blocks, 16 s, {'nodes': '20991', 'triangles': '41460', 'unknowns': '7908', 'columns': '[[0, 1]]', 'deflated': '1'}
+c ref_0_46: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20986, 'triangles': 41450, 'unknowns': 11592, 'columns': [[0, 1]], 'deflated': 1}, 6.5 s
+c ref_46_92: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20986, 'triangles': 41450, 'unknowns': 11592, 'columns': [[0, 1]], 'deflated': 1}, 8.5 s
+c ref_92_138: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20986, 'triangles': 41450, 'unknowns': 11592, 'columns': [[0, 1]], 'deflated': 1}, 8.6 s
+c ref_138_181: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 20986, 'triangles': 41450, 'unknowns': 11592, 'columns': [[0, 1]], 'deflated': 1}, 6.1 s
+merged ref_c: 4 blocks, 30 s, {'nodes': '20986', 'triangles': '41450', 'unknowns': '11592', 'columns': '[[0, 1]]', 'deflated': '1'}
+f refc_0_46: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 8423, 'triangles': 16584, 'unknowns': 8179, 'columns': [[0, 1]], 'deflated': 1}, 4.9 s
+f refc_46_92: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 8423, 'triangles': 16584, 'unknowns': 8179, 'columns': [[0, 1]], 'deflated': 1}, 4.1 s
+f refc_92_138: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 8423, 'triangles': 16584, 'unknowns': 8179, 'columns': [[0, 1]], 'deflated': 1}, 4.8 s
+f refc_138_181: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 8423, 'triangles': 16584, 'unknowns': 8179, 'columns': [[0, 1]], 'deflated': 1}, 4.2 s
+merged refc_f: 4 blocks, 18 s, {'nodes': '8423', 'triangles': '16584', 'unknowns': '8179', 'columns': '[[0, 1]]', 'deflated': '1'}
+a refc_0_46: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7490, 'triangles': 14718, 'unknowns': 7394, 'columns': [[0, 1]], 'deflated': 1}, 4.3 s
+a refc_46_92: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7490, 'triangles': 14718, 'unknowns': 7394, 'columns': [[0, 1]], 'deflated': 1}, 4.6 s
+a refc_92_138: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7490, 'triangles': 14718, 'unknowns': 7394, 'columns': [[0, 1]], 'deflated': 1}, 4.1 s
+a refc_138_181: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7490, 'triangles': 14718, 'unknowns': 7394, 'columns': [[0, 1]], 'deflated': 1}, 2.9 s
+merged refc_a: 4 blocks, 16 s, {'nodes': '7490', 'triangles': '14718', 'unknowns': '7394', 'columns': '[[0, 1]]', 'deflated': '1'}
+b refc_0_46: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7459, 'triangles': 14656, 'unknowns': 4075, 'columns': [[0, 1]], 'deflated': 1}, 1.9 s
+b refc_46_92: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7459, 'triangles': 14656, 'unknowns': 4075, 'columns': [[0, 1]], 'deflated': 1}, 2.2 s
+b refc_92_138: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7459, 'triangles': 14656, 'unknowns': 4075, 'columns': [[0, 1]], 'deflated': 1}, 1.9 s
+b refc_138_181: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7459, 'triangles': 14656, 'unknowns': 4075, 'columns': [[0, 1]], 'deflated': 1}, 2.0 s
+merged refc_b: 4 blocks, 8 s, {'nodes': '7459', 'triangles': '14656', 'unknowns': '4075', 'columns': '[[0, 1]]', 'deflated': '1'}
+c refc_0_46: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7511, 'triangles': 14760, 'unknowns': 5034, 'columns': [[0, 1]], 'deflated': 1}, 2.6 s
+c refc_46_92: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7511, 'triangles': 14760, 'unknowns': 5034, 'columns': [[0, 1]], 'deflated': 1}, 2.1 s
+c refc_92_138: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7511, 'triangles': 14760, 'unknowns': 5034, 'columns': [[0, 1]], 'deflated': 1}, 2.3 s
+c refc_138_181: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 7511, 'triangles': 14760, 'unknowns': 5034, 'columns': [[0, 1]], 'deflated': 1}, 2.5 s
+merged refc_c: 4 blocks, 10 s, {'nodes': '7511', 'triangles': '14760', 'unknowns': '5034', 'columns': '[[0, 1]]', 'deflated': '1'}
+Traceback (most recent call last):
+  File "research/ref25d/scripts/run_reference.py", line 11, in <module>
+    z = cases.board(name).solve(cases.F[first:last], float(h) * 1e-3, int(ntheta), mass, surface, info=info)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "research/ref25d/mlplane.py", line 167, in solve
+    pts, tri = mesh or triangulate(shapes, sorted({c[:3] for c in self.contacts}), h, ntheta)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "research/ref25d/mlplane.py", line 107, in triangulate
+    assert room > clear, f"contact at ({x}, {y}) is {room:.2e} m from an outline, needs {clear:.2e}: lower h"
+           ^^^^^^^^^^^^
+AssertionError: contact at (0.045, 0.045) is 5.00e-03 m from an outline, needs 5.65e-03: lower h
+FAILED refc d 0
+Traceback (most recent call last):
+  File "research/ref25d/scripts/run_reference.py", line 11, in <module>
+    z = cases.board(name).solve(cases.F[first:last], float(h) * 1e-3, int(ntheta), mass, surface, info=info)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "research/ref25d/mlplane.py", line 167, in solve
+    pts, tri = mesh or triangulate(shapes, sorted({c[:3] for c in self.contacts}), h, ntheta)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "research/ref25d/mlplane.py", line 107, in triangulate
+    assert room > clear, f"contact at ({x}, {y}) is {room:.2e} m from an outline, needs {clear:.2e}: lower h"
+           ^^^^^^^^^^^^
+AssertionError: contact at (0.045, 0.045) is 5.00e-03 m from an outline, needs 5.65e-03: lower h
+FAILED refc d 46
+Traceback (most recent call last):
+  File "research/ref25d/scripts/run_reference.py", line 11, in <module>
+    z = cases.board(name).solve(cases.F[first:last], float(h) * 1e-3, int(ntheta), mass, surface, info=info)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "research/ref25d/mlplane.py", line 167, in solve
+    pts, tri = mesh or triangulate(shapes, sorted({c[:3] for c in self.contacts}), h, ntheta)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "research/ref25d/mlplane.py", line 107, in triangulate
+    assert room > clear, f"contact at ({x}, {y}) is {room:.2e} m from an outline, needs {clear:.2e}: lower h"
+           ^^^^^^^^^^^^
+AssertionError: contact at (0.045, 0.045) is 5.00e-03 m from an outline, needs 5.65e-03: lower h
+FAILED refc d 92
+Traceback (most recent call last):
+  File "research/ref25d/scripts/run_reference.py", line 11, in <module>
+    z = cases.board(name).solve(cases.F[first:last], float(h) * 1e-3, int(ntheta), mass, surface, info=info)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "research/ref25d/mlplane.py", line 167, in solve
+    pts, tri = mesh or triangulate(shapes, sorted({c[:3] for c in self.contacts}), h, ntheta)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "research/ref25d/mlplane.py", line 107, in triangulate
+    assert room > clear, f"contact at ({x}, {y}) is {room:.2e} m from an outline, needs {clear:.2e}: lower h"
+           ^^^^^^^^^^^^
+AssertionError: contact at (0.045, 0.045) is 5.00e-03 m from an outline, needs 5.65e-03: lower h
+FAILED refc d 138
+Traceback (most recent call last):
+  File "research/ref25d/scripts/merge.py", line 9, in <module>
+    f = np.concatenate([d["f"] for d in data])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: need at least one array to concatenate
+e refc_0_46: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 10217, 'triangles': 20172, 'unknowns': 20146, 'columns': [[0, 1, 2]], 'deflated': 2}, 22.1 s
+e refc_46_92: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 10217, 'triangles': 20172, 'unknowns': 20146, 'columns': [[0, 1, 2]], 'deflated': 2}, 26.1 s
+e refc_92_138: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 10217, 'triangles': 20172, 'unknowns': 20146, 'columns': [[0, 1, 2]], 'deflated': 2}, 31.8 s
+e refc_138_181: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 10217, 'triangles': 20172, 'unknowns': 20146, 'columns': [[0, 1, 2]], 'deflated': 2}, 29.1 s
+merged refc_e: 4 blocks, 109 s, {'nodes': '10217', 'triangles': '20172', 'unknowns': '20146', 'columns': '[[0, 1, 2]]', 'deflated': '2'}
+g refc_0_46: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 10220, 'triangles': 20178, 'unknowns': 20184, 'columns': [[0, 1, 2]], 'deflated': 2}, 28.3 s
+g refc_46_92: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 10220, 'triangles': 20178, 'unknowns': 20184, 'columns': [[0, 1, 2]], 'deflated': 2}, 30.1 s
+g refc_92_138: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 10220, 'triangles': 20178, 'unknowns': 20184, 'columns': [[0, 1, 2]], 'deflated': 2}, 34.0 s
+g refc_138_181: h 1.0 mm, ring 32, mixed, coupled: {'nodes': 10220, 'triangles': 20178, 'unknowns': 20184, 'columns': [[0, 1, 2]], 'deflated': 2}, 28.3 s
+merged refc_g: 4 blocks, 121 s, {'nodes': '10220', 'triangles': '20178', 'unknowns': '20184', 'columns': '[[0, 1, 2]]', 'deflated': '2'}
+f reff_0_46: h 0.35 mm, ring 48, mixed, coupled: {'nodes': 44757, 'triangles': 88768, 'unknowns': 43584, 'columns': [[0, 1]], 'deflated': 1}, 75.9 s
+f reff_46_92: h 0.35 mm, ring 48, mixed, coupled: {'nodes': 44757, 'triangles': 88768, 'unknowns': 43584, 'columns': [[0, 1]], 'deflated': 1}, 56.8 s
+f reff_92_138: h 0.35 mm, ring 48, mixed, coupled: {'nodes': 44757, 'triangles': 88768, 'unknowns': 43584, 'columns': [[0, 1]], 'deflated': 1}, 50.8 s
+f reff_138_181: h 0.35 mm, ring 48, mixed, coupled: {'nodes': 44757, 'triangles': 88768, 'unknowns': 43584, 'columns': [[0, 1]], 'deflated': 1}, 54.7 s
+merged reff_f: 4 blocks, 238 s, {'nodes': '44757', 'triangles': '88768', 'unknowns': '43584', 'columns': '[[0, 1]]', 'deflated': '1'}
+d ref_0_46: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 26308, 'triangles': 52094, 'unknowns': 52232, 'columns': [[0, 1, 2]], 'deflated': 2}, 142.0 s
+d ref_46_92: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 26308, 'triangles': 52094, 'unknowns': 52232, 'columns': [[0, 1, 2]], 'deflated': 2}, 96.3 s
+d ref_92_138: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 26308, 'triangles': 52094, 'unknowns': 52232, 'columns': [[0, 1, 2]], 'deflated': 2}, 87.7 s
+d ref_138_181: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 26308, 'triangles': 52094, 'unknowns': 52232, 'columns': [[0, 1, 2]], 'deflated': 2}, 81.4 s
+merged ref_d: 4 blocks, 407 s, {'nodes': '26308', 'triangles': '52094', 'unknowns': '52232', 'columns': '[[0, 1, 2]]', 'deflated': '2'}
+e ref_0_46: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 23238, 'triangles': 45954, 'unknowns': 46260, 'columns': [[0, 1, 2]], 'deflated': 2}, 62.9 s
+e ref_46_92: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 23238, 'triangles': 45954, 'unknowns': 46260, 'columns': [[0, 1, 2]], 'deflated': 2}, 82.2 s
+e ref_92_138: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 23238, 'triangles': 45954, 'unknowns': 46260, 'columns': [[0, 1, 2]], 'deflated': 2}, 83.8 s
+e ref_138_181: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 23238, 'triangles': 45954, 'unknowns': 46260, 'columns': [[0, 1, 2]], 'deflated': 2}, 76.3 s
+merged ref_e: 4 blocks, 305 s, {'nodes': '23238', 'triangles': '45954', 'unknowns': '46260', 'columns': '[[0, 1, 2]]', 'deflated': '2'}
+g ref_0_46: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 23240, 'triangles': 45958, 'unknowns': 46288, 'columns': [[0, 1, 2]], 'deflated': 2}, 96.3 s
+g ref_46_92: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 23240, 'triangles': 45958, 'unknowns': 46288, 'columns': [[0, 1, 2]], 'deflated': 2}, 93.1 s
+g ref_92_138: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 23240, 'triangles': 45958, 'unknowns': 46288, 'columns': [[0, 1, 2]], 'deflated': 2}, 76.1 s
+g ref_138_181: h 0.5 mm, ring 32, mixed, coupled: {'nodes': 23240, 'triangles': 45958, 'unknowns': 46288, 'columns': [[0, 1, 2]], 'deflated': 2}, 67.7 s
+merged ref_g: 4 blocks, 333 s, {'nodes': '23240', 'triangles': '45958', 'unknowns': '46288', 'columns': '[[0, 1, 2]]', 'deflated': '2'}
+ALL-DONE
