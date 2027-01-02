@@ -28,3 +28,7 @@
   298.3 13 solutions, order 208, newest 7.2073 MHz, change 1.294 %, true error at 29 places: worst 0.3088 % at 103.539 MHz, median 0.00079 %
   305.7        2.9648 MHz assembled 0.3 s, LU 32.4 M 6.4 s, solved 0.4 s, residual 4e-10
   326.7 14 solutions, order 224, newest 2.9648 MHz, change 1.589 %, true error at 30 places: worst 0.3080 % at 103.539 MHz, median 0.00059 %
+  334.8        0.3731 MHz assembled 0.3 s, LU 32.4 M 7.1 s, solved 0.4 s, residual 4e-10
+  359.1 15 solutions, order 240, newest 0.3731 MHz, change 0.277 %, true error at 31 places: worst 0.3079 % at 103.539 MHz, median 0.00039 %
+  366.7        2.2050 MHz assembled 0.3 s, LU 32.4 M 6.7 s, solved 0.4 s, residual 3e-10
+  391.0 16 solutions, order 256, newest 2.2050 MHz, change 0.173 %, true error at 32 places: worst 0.3079 % at 103.539 MHz, median 0.00039 %
