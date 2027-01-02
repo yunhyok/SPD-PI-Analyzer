@@ -1,0 +1,32 @@
+b       PQG        top 1 GHz against 3 GHz: own max   93.509  transfer max   14.335  closed port max   52.850 (at 3.98e+08 Hz), median 0.1-1 GHz   8.982
+                   top 10 GHz against 3 GHz: own max   26.221  transfer max   10.127  closed port max   15.557 (at 3.98e+08 Hz), median 0.1-1 GHz   2.561
+b       PQG_P      top 1 GHz against 3 GHz: own max    1.424  transfer max    0.268  closed port max    2.174 (at 1.00e+09 Hz), median 0.1-1 GHz   0.109
+                   top 10 GHz against 3 GHz: own max    1.076  transfer max    0.019  closed port max    0.767 (at 1.00e+09 Hz), median 0.1-1 GHz   0.029
+b       GPQG_thin  top 1 GHz against 3 GHz: own max    3.463  transfer max    0.434  closed port max    1.684 (at 5.01e+08 Hz), median 0.1-1 GHz   0.104
+                   top 10 GHz against 3 GHz: own max    1.450  transfer max    0.133  closed port max    1.146 (at 5.01e+08 Hz), median 0.1-1 GHz   0.013
+b       GPGQG      top 1 GHz against 3 GHz: own max    3.464  transfer max    0.280  closed port max    1.327 (at 7.94e+08 Hz), median 0.1-1 GHz   0.116
+                   top 10 GHz against 3 GHz: own max    1.410  transfer max    0.084  closed port max    0.376 (at 7.94e+08 Hz), median 0.1-1 GHz   0.012
+b       i          top 1 GHz against 3 GHz: own max    1.489  transfer max    0.281  closed port max    2.267 (at 1.00e+09 Hz), median 0.1-1 GHz   0.110
+                   top 10 GHz against 3 GHz: own max    1.137  transfer max    0.036  closed port max    0.847 (at 1.00e+09 Hz), median 0.1-1 GHz   0.028
+b       iv         top 1 GHz against 3 GHz: own max   12.109  transfer max    4.541  closed port max   32.381 (at 3.98e+08 Hz), median 0.1-1 GHz   2.551
+                   top 10 GHz against 3 GHz: own max    2.292  transfer max    1.267  closed port max    5.666 (at 3.98e+08 Hz), median 0.1-1 GHz   0.312
+b       vi         top 1 GHz against 3 GHz: own max    1.113  transfer max    0.020  closed port max    0.910 (at 1.00e+09 Hz), median 0.1-1 GHz   0.083
+                   top 10 GHz against 3 GHz: own max    0.440  transfer max    0.075  closed port max    0.711 (at 1.00e+09 Hz), median 0.1-1 GHz   0.047
+b       ii12       top 1 GHz against 3 GHz: own max    1.538  transfer max    0.166  closed port max    0.627 (at 7.94e+08 Hz), median 0.1-1 GHz   0.105
+                   top 10 GHz against 3 GHz: own max    0.628  transfer max    0.065  closed port max    0.370 (at 5.01e+08 Hz), median 0.1-1 GHz   0.016
+v0.4.0  PQG        top 1 GHz against 3 GHz: own max   10.412  transfer max    1.501  closed port max   12.465 (at 1.00e+09 Hz), median 0.1-1 GHz   0.899
+                   top 10 GHz against 3 GHz: own max    6.454  transfer max    2.978  closed port max    6.530 (at 6.31e+08 Hz), median 0.1-1 GHz   1.797
+v0.4.0  PQG_P      top 1 GHz against 3 GHz: own max   15.907  transfer max    3.939  closed port max   16.272 (at 7.94e+08 Hz), median 0.1-1 GHz   4.108
+                   top 10 GHz against 3 GHz: own max    0.468  transfer max    0.022  closed port max    0.569 (at 7.94e+08 Hz), median 0.1-1 GHz   0.087
+v0.4.0  GPQG_thin  top 1 GHz against 3 GHz: own max   79.192  transfer max   18.667  closed port max   76.723 (at 5.01e+08 Hz), median 0.1-1 GHz   4.025
+                   top 10 GHz against 3 GHz: own max    2.991  transfer max    0.083  closed port max    1.040 (at 5.01e+08 Hz), median 0.1-1 GHz   0.072
+v0.4.0  GPGQG      top 1 GHz against 3 GHz: own max   35.241  transfer max    7.561  closed port max   26.766 (at 5.01e+08 Hz), median 0.1-1 GHz   4.078
+                   top 10 GHz against 3 GHz: own max    1.182  transfer max    0.015  closed port max    0.628 (at 5.01e+08 Hz), median 0.1-1 GHz   0.081
+v0.4.0  i          top 1 GHz against 3 GHz: own max   15.006  transfer max    3.674  closed port max   17.157 (at 7.94e+08 Hz), median 0.1-1 GHz   4.132
+                   top 10 GHz against 3 GHz: own max    0.419  transfer max    0.015  closed port max    0.629 (at 7.94e+08 Hz), median 0.1-1 GHz   0.090
+v0.4.0  iv         top 1 GHz against 3 GHz: own max    9.959  transfer max    1.039  closed port max   15.940 (at 3.98e+08 Hz), median 0.1-1 GHz   3.211
+                   top 10 GHz against 3 GHz: own max    0.838  transfer max    0.670  closed port max    2.694 (at 3.98e+08 Hz), median 0.1-1 GHz   0.166
+v0.4.0  vi         top 1 GHz against 3 GHz: own max   19.831  transfer max    4.136  closed port max   16.935 (at 7.94e+08 Hz), median 0.1-1 GHz   4.286
+                   top 10 GHz against 3 GHz: own max    0.574  transfer max    0.067  closed port max    0.607 (at 6.31e+08 Hz), median 0.1-1 GHz   0.061
+v0.4.0  ii12       top 1 GHz against 3 GHz: own max   33.115  transfer max    7.481  closed port max   25.269 (at 5.01e+08 Hz), median 0.1-1 GHz   4.078
+                   top 10 GHz against 3 GHz: own max    1.182  transfer max    0.033  closed port max    0.606 (at 5.01e+08 Hz), median 0.1-1 GHz   0.085

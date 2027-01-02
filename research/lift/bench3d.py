@@ -2,9 +2,10 @@
 
     python research/lift/bench3d.py TREE [MESH]
 
-References: ref3d/fem_NAME_TAG.npz (the finest mesh of research/ref3d for each board).  The self inductance of a
-port fed by vias contains the strap of the 3-D port; it is aligned before |Z| is compared, the boards with a port
-between the planes (cavity_col) are compared as they are.
+References: ref3d/fem_NAME_TAG.npz (the mesh research/ref3d takes as its reference for each board; d_antipads c1 has
+sound circles but is coarser than base elsewhere).  The self inductance of a port fed by vias contains the strap of
+the 3-D port; it is aligned before |Z| is compared, the boards with a port between the planes (cavity_col) are
+compared as they are.
 """
 
 import os
