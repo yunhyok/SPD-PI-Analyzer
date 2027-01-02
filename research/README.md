@@ -20,6 +20,7 @@
 | `ref3d/` | 3D 기준 해석 | `README.md`, `progress.md` |
 | `lift/` | 결합식을 고칠 후보 `lift` (진행 중). 저장소 안의 상대 경로로 동작 | `out/all33_lift_e.txt`, `out/own_boards.txt`, 기록은 `docs/method-research/lift.md` |
 | `lift/complex/` | 복잡한 도면에서 `lift`를 한 연립식으로 푸는 시제품과 구멍·틈 도면 13개 (진행 중) | `out/refs3.txt`, `out/r1_reduced_basis.txt`, 기록은 `docs/method-research/one-system.md` |
+| `lift/system/` | 모든 면을 한 연립식으로 푸는 시제품 m(`lift/patches/lift_m.diff`)의 시험. 저장소의 맨 위에서 실행 | `out/modal.txt`, `out/refs3_adaptive.txt`, `out/strips.txt`, `out/seam3_no_net_current.txt`, 기록은 `docs/method-research/one-system.md` |
 | `shared/` | 여러 갈래가 쓰는 합성 도면 생성기 `vb.py`, 비아와 포트가 많은 도면을 만드는 `gen_spd.py`와 `gen_board.py` | |
 | `main/` | 갈래 밖에서 주 작업이 직접 한 확인 (연구 기록 08.1~08.3절, 10.4절, 10.7절) | `first_minimum.txt`, `run_ab2.txt`, `codex_commands.md` |
 

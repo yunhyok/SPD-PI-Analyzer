@@ -1,0 +1,5 @@
+0 101 0.9999999999999997 largest 0.283 within one width 0.626 mean place [0.007 3.   ]
+1 303 0.9999999999999999 largest 0.1056 within one width 0.555 mean place [4.031 5.921]
+2 202 1.0000000000000002 largest 0.1538 within one width 0.499 mean place [9.75  0.256]
+3 128 1.0 largest 0.1162 within one width 0.478 mean place [3.671 3.   ]
+reach 3: [ 9 20 14 19]

@@ -1,0 +1,19 @@
+== s3b_corner
+base x1 corner   1/5: reference R 8.090 mOhm L 822.2 781.7 pH | pass 0 4825 R -5.58 % L -3.15 % 758.6 (-2.96 %) pass 4 14866 R -4.56 % L -0.92 % 774.8 (-0.88 %)
+base x30 corner   1/5: reference R 8.090 mOhm L 822.2 781.7 pH | pass 0 4825 R -1.35 % L -2.18 % 765.8 (-2.04 %) pass 4 15179 R -0.01 % L +0.11 % 782.5 (+0.10 %)
+base x1000 corner   1/5: reference R 8.090 mOhm L 822.2 781.7 pH | pass 0 4825 R -1.30 % L -2.15 % 766.1 (-2.00 %) pass 4 14961 R +0.05 % L +0.14 % 782.8 (+0.13 %)
+
+== s3b_full
+base x1 full     1/5: reference R 5.249 mOhm L 440.4 412.8 pH | pass 0 4912 R -1.36 % L -0.57 % 410.7 (-0.52 %) pass 4 14678 R -1.25 % L -0.54 % 410.8 (-0.48 %)
+base x30 full     1/5: reference R 5.249 mOhm L 440.4 412.8 pH | pass 0 4912 R -0.05 % L -0.05 % 412.7 (-0.04 %) pass 4 16070 R +0.01 % L -0.02 % 412.8 (-0.02 %)
+base x1000 full     1/5: reference R 5.249 mOhm L 440.4 412.8 pH | pass 0 4912 R -0.03 % L -0.03 % 412.7 (-0.03 %) pass 4 15185 R +0.04 % L +0.00 % 412.8 (+0.00 %)
+
+== s3b_long
+base x1 long     1/5: reference R 8.463 mOhm L 836.5 793.9 pH | pass 0 4714 R -5.31 % L -2.10 % 778.0 (-1.99 %) pass 4 17955 R -4.77 % L -0.94 % 786.7 (-0.90 %)
+base x30 long     1/5: reference R 8.463 mOhm L 836.5 793.9 pH | pass 0 4714 R -0.75 % L -1.12 % 785.5 (-1.05 %) pass 4 19217 R -0.07 % L +0.04 % 794.2 (+0.04 %)
+base x1000 long     1/5: reference R 8.463 mOhm L 836.5 793.9 pH | pass 0 4714 R -0.70 % L -1.09 % 785.8 (-1.02 %) pass 4 18850 R -0.01 % L +0.08 % 794.4 (+0.07 %)
+
+== s3b_longfar
+base x1 longfar  1/5: reference R 9.132 mOhm L 895.5 853.1 pH | pass 0 4718 R -5.58 % L -2.45 % 833.0 (-2.35 %) pass 4 18064 R -4.92 % L -1.04 % 844.5 (-1.00 %)
+base x30 longfar  1/5: reference R 9.132 mOhm L 895.5 853.1 pH | pass 0 4718 R -0.91 % L -1.45 % 841.2 (-1.39 %) pass 4 14454 R -0.06 % L -0.04 % 852.7 (-0.04 %)
+base x1000 longfar  1/5: reference R 9.132 mOhm L 895.5 853.1 pH | pass 0 4718 R -0.85 % L -1.41 % 841.5 (-1.35 %) pass 4 17788 R -0.02 % L +0.01 % 853.1 (+0.00 %)
