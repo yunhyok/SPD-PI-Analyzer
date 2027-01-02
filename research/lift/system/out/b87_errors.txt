@@ -1,0 +1,15 @@
+== s1/out/b87_v040
+  2.5D grid        n 33  median: open  0.00  0.10 11.44 25.10 closed 23.68 16.57 26.12 33.13 matrix  0.00  0.09  7.03 29.56   worst: open 45.87 45.76 65.94 368.80 closed 96.37 271.81 319.52 448.00 matrix 45.87 45.81 60.22 322.62
+  holes and slots  n 13  median: open  0.85  0.97  7.58 22.42 closed 21.81 19.76 26.52 33.46 matrix  0.85  0.91  4.97 25.38   worst: open  1.77  1.85 27.06 53.69 closed 28.88 34.27 45.23 206.61 matrix  1.77  1.79 23.41 444.16
+  full sheets      n 35  median: open  0.00  0.08  9.26 23.84 closed 22.84 20.10 28.89 35.23 matrix  0.00  0.06  6.76 26.38   worst: open  9.00  8.92 50.15 601.61 closed 114.69 224.59 259.11 569.49 matrix  9.00  8.96 49.52 411.94
+  pins apart       n  6  median: open  0.00  0.06 10.17 31.23 closed 22.99 20.22 34.09 42.00 matrix  0.00  0.05  5.94 29.83   worst: open  0.00  1.16 67.61 60.74 closed 49.94 57.56 76.57 62.20 matrix  0.00  0.81 64.33 60.05
+== s1/out/b87_u
+  2.5D grid        n 33  median: open  0.00  0.00  0.03  0.41 closed  0.07  0.08  0.11  0.57 matrix  0.00  0.00  0.04  0.47   worst: open  0.02  0.08  0.45  1.03 closed  0.56  0.93  0.68  1.52 matrix  0.02  0.09  0.36  1.40
+  holes and slots  n 13  median: open  0.00  0.00  0.13  0.77 closed  0.27  0.53  0.61  0.97 matrix  0.00  0.00  0.10  1.74   worst: open  1.37  1.37  1.23  9.61 closed  2.93  3.43  4.51 16.28 matrix  1.37  1.37  1.35 10.60
+  full sheets      n 35  median: open  0.00  0.00  0.05  0.47 closed  0.08  0.15  0.12  0.60 matrix  0.00  0.00  0.04  0.63   worst: open  9.00  9.02  9.28  7.24 closed  0.58  2.81  6.80  7.47 matrix  9.00  9.01  9.09  7.78
+  pins apart       n  6  median: open  0.00  0.00  0.14  0.60 closed  0.39  0.26  0.24  0.62 matrix  0.00  0.00  0.12  0.74   worst: open  0.00  0.03  1.38  1.69 closed  1.52  1.89  2.84  2.50 matrix  0.00  0.03  1.89  1.80
+== s1/out/b87_n
+  2.5D grid        n 33  median: open  0.00  0.00  0.05  0.34 closed  0.08  0.11  0.16  0.53 matrix  0.00  0.00  0.05  0.43   worst: open  0.02  0.08  0.52  0.66 closed  0.59  0.97  0.83  1.08 matrix  0.02  0.14  0.40  0.97
+  holes and slots  n 13  median: open  0.00  0.00  0.05  0.24 closed  0.14  0.18  0.12  0.56 matrix  0.00  0.00  0.05  0.29   worst: open  1.37  1.37  1.24  9.52 closed  2.90  3.38  4.46 16.16 matrix  1.37  1.37  1.35 10.73
+  full sheets      n 35  median: open  0.00  0.00  0.12  0.38 closed  0.08  0.22  0.20  0.56 matrix  0.00  0.00  0.07  0.52   worst: open  9.00  9.02  9.27  7.25 closed  0.47  2.83  6.84  7.47 matrix  9.00  9.01  9.09  7.80
+  pins apart       n  6  median: open  0.00  0.00  0.26  0.37 closed  0.44  0.31  0.49  0.43 matrix  0.00  0.00  0.13  0.41   worst: open  0.00  0.02  0.47  0.52 closed  0.75  0.79  0.67  0.61 matrix  0.00  0.01  0.43  0.52

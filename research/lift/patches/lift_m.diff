@@ -1,17 +1,17 @@
 diff --git a/pi_analyzer/adapt.py b/pi_analyzer/adapt.py
-index a9d4593..088ec81 100644
+index a9d4593..4373d85 100644
 --- a/pi_analyzer/adapt.py
 +++ b/pi_analyzer/adapt.py
-@@ -6,85 +6,92 @@ import numpy as np
- from scipy import sparse
+@@ -7,84 +7,92 @@ from scipy import sparse
  
  # Impedance change between passes that ends refinement, and the most passes, per mesh choice.
+ MODES = {"uniform": None, "adaptive": (0.02, 4), "fine": (0.005, 8)}
 +# Parts of the highest frequency at which the fields are looked at.
 +PROBES = (1.0, 0.7, 0.4, 0.2, 0.1, 0.01)
- MODES = {"uniform": None, "adaptive": (0.02, 4), "fine": (0.005, 8)}
++# Edges shorter than twice this stay.
  FLOOR = 20e-6
 +# Part by which the cells grow in a pass, and how the squared error of a face falls with its area.
-+GROWTH = float(__import__('os').environ.get('GROWTH', '0.25'))
++GROWTH = 0.5
 +FALL = 1.5
  
  
@@ -153,7 +153,7 @@ index a9d4593..088ec81 100644
  
  
  def settled(cells, changes, tolerance):
-@@ -99,18 +106,31 @@ def settled(cells, changes, tolerance):
+@@ -99,18 +107,31 @@ def settled(cells, changes, tolerance):
      return change < tolerance * (1.0 if prior is not None and prior < tolerance else growth)
  
  
@@ -199,23 +199,24 @@ index a9d4593..088ec81 100644
 +                common.append(new[shared])
 +    return [np.vstack(v).round(12) for v in found], np.vstack(common).round(12)
 diff --git a/pi_analyzer/api.py b/pi_analyzer/api.py
-index 43feae6..dee3e78 100644
+index 43feae6..068fdbd 100644
 --- a/pi_analyzer/api.py
 +++ b/pi_analyzer/api.py
-@@ -18,8 +18,11 @@ from . import __version__
+@@ -18,9 +18,13 @@ from . import __version__
  from .adapt import MODES
  from .circuits import read_circuits
  from .layout import read_layout
 -from .reduce import watch
--from .solver import solve
-+from .solve_s import solve
-+
+ from .solver import solve
+ 
 +
 +def watch(halt):
 +    pass
- 
++
++
  # Where Windows refuses new files, Python 3.12 tries two billion names before it fails. Later ones try 20.
  tempfile.TMP_MAX = 20
+ 
 diff --git a/pi_analyzer/fields.py b/pi_analyzer/fields.py
 index 2d922b3..f91c029 100644
 --- a/pi_analyzer/fields.py
@@ -454,10 +455,10 @@ index 2d922b3..f91c029 100644
 +        best = np.arange(len(xy)), np.argmax(bary.min(axis=2), axis=1)
 +        return candidates[best], bary[best]
 diff --git a/pi_analyzer/geometry.py b/pi_analyzer/geometry.py
-index a1b4965..8705325 100644
+index a1b4965..fa6dae7 100644
 --- a/pi_analyzer/geometry.py
 +++ b/pi_analyzer/geometry.py
-@@ -1,327 +1,169 @@
+@@ -1,327 +1,175 @@
 -"""Quasi-static network extraction in SI units, with one work item per connected rail group."""
 +"""Quasi-static network of the traces, vias and terminals in SI units."""
  
@@ -735,7 +736,9 @@ index a1b4965..8705325 100644
 -        self.parent[max(i, j)] = min(i, j)
 +    def joined(self):
 +        """The pairs of nodes with a wire or a contact between them."""
-+        return [(i, j) for rows in (*self.traces.values(), *self.barrels.values()) for i, j, *_ in rows] + self.links
++        return [
++            (i, j) for rows in (*self.traces.values(), *self.barrels.values()) for i, j, *_ in rows
++        ] + self.links
  
      def copper(self, i, j, r, inductance, skin):
          if r <= 0:
@@ -768,7 +771,9 @@ index a1b4965..8705325 100644
 +            skin = MU * metal.sigma * (metal.t / 2) ** 2
 +            if self.reference and self.nodes[i][3] != self.reference:
 +                # A filament at height h has a Lorentzian return profile of effective width 2*pi*h.
-+                surface = width / (width + 2 * metal.t) + width / (width + (width + metal.t) * expm1(part))
++                surface = width / (width + 2 * metal.t) + width / (
++                    width + (width + metal.t) * expm1(part)
++                )
 +                skin = MU * metal.sigma * (metal.t * max(0.5, surface)) ** 2
 +                # Quasi-TEM pi section: L' C' = mu epsilon. Keep loading at both physical ends.
 +                cap = 0.5 * MU * EPS * metal.er * distance**2 / ell
@@ -784,7 +789,9 @@ index a1b4965..8705325 100644
 +    from it. The sheets and the GND network have it.
 +    """
 +    top, bottom = sorted((layer, other), key=lambda k: layers[k].z)
-+    upper, lower = (any(s.layer == k and intersects_xy(s.solid, x, y) for s in sheets) for k in (top, bottom))
++    upper, lower = (
++        any(s.layer == k and intersects_xy(s.solid, x, y) for s in sheets) for k in (top, bottom)
++    )
 +    if upper and lower:
 +        return 0.0
 +    top, bottom = layers[top].z, layers[bottom].z
@@ -877,19 +884,22 @@ index a1b4965..8705325 100644
              if dims:
                  angle = radians(float(a.get("absoluterotation", "0")))
                  lands[layer].append((x, y, nodes[key][3], *dims, cos(angle), sin(angle)))
-@@ -334,9 +176,8 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+@@ -333,10 +181,10 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+             for index in tree.query_ball_point((x, y), hypot(w, h) + 1e-12):
                  xx, yy, j = locations[index]
                  dx, dy = xx - x, yy - y
-                 if not h or (abs(cs * dx + sn * dy) <= w + 1e-12 and abs(cs * dy - sn * dx) <= h + 1e-12):
+-                if not h or (abs(cs * dx + sn * dy) <= w + 1e-12 and abs(cs * dy - sn * dx) <= h + 1e-12):
 -                    g.tie(i, j)
 -    gaps = {key: return_gap(layer, job.layers, job.returns) for key, layer in job.layers.items()}
 -    stray = defaultdict(lambda: defaultdict(float))
-+                    if i != j:
-+                        g.links.append((i, j))
++                if i != j and (
++                    not h or (abs(cs * dx + sn * dy) <= w + 1e-12 and abs(cs * dy - sn * dx) <= h + 1e-12)
++                ):
++                    g.links.append((i, j))
      groups = defaultdict(list)
      bundles = defaultdict(list)
      plane_layers = {s.layer for s in net.sheets}
-@@ -349,13 +190,13 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+@@ -349,13 +197,13 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
          xx, yy, other, j = nodes[a[last].partition("::")[0]]
          if i == j:
              continue
@@ -906,7 +916,7 @@ index a1b4965..8705325 100644
              if "backdrilledfrom" in a:
                  raise ValueError("백드릴 비아는 지원하지 않습니다.")
              if not pad:
-@@ -364,48 +205,52 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+@@ -364,48 +212,52 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
              if not 0 <= inner < outer:
                  raise ValueError(f"비아 반경 확인 필요 · {a.get('padstack')}")
              for end, node in ((layer, i), (other, j)):
@@ -977,7 +987,7 @@ index a1b4965..8705325 100644
          else:
              if layer != other:
                  raise ValueError("서로 다른 층의 Trace · " + line.split()[0])
-@@ -421,104 +266,39 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
+@@ -421,104 +273,41 @@ def _net(data, job, name, net, g, nodes, max_hz, calls=None):
              if width != end_width:
                  width = (end_width - width) / log(end_width / width)
              distance = hypot(x - xx, y - yy)
@@ -1018,7 +1028,9 @@ index a1b4965..8705325 100644
 -        else {}
 -    )
 +            matrix, loss = loop_matrix(g, xy, layer, other, outer, with_skin=True)
-+            g.bundles.append(([item[2] for item in rows], skin, matrix * (share * MU * h / (2 * pi * r)), loss))
++            g.bundles.append(
++                ([item[2] for item in rows], skin, matrix * (share * MU * h / (2 * pi * r)), loss)
++            )
      for loss, charges in stray.items():
 -        ids, layers, xs, ys = zip(*charges)
 -        key = ("cap", loss)
@@ -1345,10 +1357,10 @@ index efd8e86..a02ccfb 100644
  
  @dataclass
 diff --git a/pi_analyzer/mesh.py b/pi_analyzer/mesh.py
-index 350d785..14ceab2 100644
+index 350d785..31d24cc 100644
 --- a/pi_analyzer/mesh.py
 +++ b/pi_analyzer/mesh.py
-@@ -1,37 +1,63 @@
+@@ -1,37 +1,65 @@
 -"""Conforming triangular power sheets and their distributed AC admittances."""
 +"""Conforming triangular meshes of the sheets, and the field around their contacts."""
  
@@ -1357,7 +1369,7 @@ index 350d785..14ceab2 100644
 -from dataclasses import replace
  from itertools import pairwise
 -from math import log, pi, sqrt
-+from math import ceil, floor, log2, pi, sqrt
++from math import ceil, floor, pi, sqrt
  
  import numpy as np
  import shapely as sh
@@ -1408,7 +1420,9 @@ index 350d785..14ceab2 100644
      xy, ring = sh.get_coordinates(boundary, return_index=True)
      start = np.flatnonzero(np.diff(ring) == 0)
 -    x, y = np.meshgrid(np.arange(xmin + h / 2, xmax, h), np.arange(ymin + h / 2, ymax, h))
-+    x, y = (np.arange(ceil(low / h), floor(high / h) + 1) * h for low, high in ((xmin, xmax), (ymin, ymax)))
++    x, y = (
++        np.arange(ceil(low / h), floor(high / h) + 1) * h for low, high in ((xmin, xmax), (ymin, ymax))
++    )
 +    x, y = np.meshgrid(x, y)
      keep = sh.contains_xy(polygon, x, y)
      interior = np.column_stack((x[keep], y[keep]))
@@ -1422,7 +1436,7 @@ index 350d785..14ceab2 100644
  
      def outside(free):
          if clear is None or not len(free) or not len(contacts):
-@@ -43,22 +69,33 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
+@@ -43,22 +71,35 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
          inside[near.col[near.data < clear[near.row]]] = True
          return free[~inside]
  
@@ -1433,7 +1447,9 @@ index 350d785..14ceab2 100644
 +        follow = follow + len(given)
 +        given = np.vstack((given, at))
 +    if seeds is not None:
-+        given = np.vstack((given, outside(seeds[sh.contains_xy(polygon, *seeds.T) | beside(seeds, 1e-9)])))
++        given = np.vstack(
++            (given, outside(seeds[sh.contains_xy(polygon, *seeds.T) | beside(seeds, 1e-9)]))
++        )
      if len(interior):
          near = cKDTree(given).query(interior)[0]
          interior = outside(interior[near > h * 0.22])
@@ -1463,7 +1479,7 @@ index 350d785..14ceab2 100644
      for step in range(40):
          triangles = Delaunay(points).simplices
          ne = len(points)
-@@ -66,16 +103,20 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
+@@ -66,16 +107,20 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
          keys = np.minimum(triangles, b).astype(np.int64) * ne + np.maximum(triangles, b)
          query = np.min(edges, axis=1) * ne + np.max(edges, axis=1)
          missing = ~np.isin(query, keys)
@@ -1487,7 +1503,7 @@ index 350d785..14ceab2 100644
          for i, candidates in enumerate(tree.query_ball_point(mid, lengths * 0.5)):
              lo, hi = a[i], b[i]
              p0 = points[lo]
-@@ -93,7 +134,8 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
+@@ -93,7 +138,8 @@ def triangulate(polygon, pitch, contacts, seeds=None, clear=None):
              else:
                  split.extend(((lo, ne + len(new)), (ne + len(new), hi)))
                  new.append(mid[i])
@@ -1497,7 +1513,7 @@ index 350d785..14ceab2 100644
          if new:
              points = np.vstack((points, new))
      else:
-@@ -140,7 +182,7 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
+@@ -140,7 +186,7 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
      squares, surplus, total = np.zeros(count), np.zeros(count), np.ones(count)
      if not count:
          none = np.empty(0, int)
@@ -1506,7 +1522,7 @@ index 350d785..14ceab2 100644
      owner = np.full(n, -1)
      for index, row in enumerate(tied):
          owner[row] = index
-@@ -262,180 +304,56 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
+@@ -262,180 +308,59 @@ def wells(points, a, b, weights, pins, lands, tied, fill=1.0, rings=3):
      weight = np.bincount(group, conductance[leaving], minlength=len(pair))
      well, outside = pair // n, pair % n
      first = np.searchsorted(well, np.arange(count + 1))
@@ -1523,7 +1539,9 @@ index 350d785..14ceab2 100644
  
 -def patches(xy, count):
 -    """Spatial partitions for the voltage and current exchange with the return network."""
--
++def leave(points, faces, xy, width, reach=3):
++    """Shares of the vertices on the edge of the copper in currents that cross it at some places.
+ 
 -    def split(ids, n):
 -        if n <= 1:
 -            yield ids
@@ -1534,16 +1552,17 @@ index 350d785..14ceab2 100644
 -        cut = len(ids) * (n // 2) // n
 -        yield from split(ordered[:cut], n // 2)
 -        yield from split(ordered[cut:], n - n // 2)
-+def leave(points, faces, xy, width, reach=3):
-+    """Shares of the vertices on the edge of the copper in currents that cross it at some places.
- 
+-
 -    return split(np.arange(len(xy)), min(count, len(xy)))
 +    The current in a sheet below a wire has the profile 1 / (1 + (distance / height)^2), and so has what
 +    leaves the sheet at its edge. It is followed along the edge up to some widths. Returns the place, the
 +    vertex and the weight of every share.
 +    """
 +    n = len(points)
-+    a, b = np.roll(faces, -1, axis=1).ravel().astype(np.int64), np.roll(faces, 1, axis=1).ravel().astype(np.int64)
++    a, b = (
++        np.roll(faces, -1, axis=1).ravel().astype(np.int64),
++        np.roll(faces, 1, axis=1).ravel().astype(np.int64),
++    )
 +    rim = ~np.isin(a * n + b, b * n + a)
 +    a, b = a[rim], b[rim]
 +    span = points[b] - points[a]
@@ -2390,198 +2409,675 @@ index 818a689..571c6b4 100644
      )
  
  
-diff --git b/pi_analyzer/solve_s.py b/pi_analyzer/solve_s.py
-new file mode 100644
-index 0000000..30dbd66
---- /dev/null
-+++ b/pi_analyzer/solve_s.py
-@@ -0,0 +1,31 @@
-+"""prototype: the solution at every frequency, without refinement and without a reduced basis"""
-+import numpy as np
-+from concurrent.futures import ThreadPoolExecutor
-+from threadpoolctl import threadpool_limits
-+from .adapt import MODES
-+from .system import System
-+
-+
-+def common(layout, circuit):
-+    labels = {k: v[0] for k, v in layout.terminals.items()}
-+    pos = {labels[k] for p in circuit.ports for k in p.positive}
-+    neg = {labels[k] for p in circuit.ports for k in p.negative}
-+    ref = next(iter(neg)) if len(neg) == 1 and not neg & pos else None
-+    if ref is not None and not layout.nets[ref].sheets:
-+        ref = None
-+    if ref is None and any(n.sheets for n in layout.nets.values()):
-+        raise ValueError("평면 해석은 동일한 기준 NET의 음극 단자와 기준면이 필요합니다.")
-+    return ref
-+
-+
-+def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive", peaks=False):
-+    with threadpool_limits(limits=1, user_api="blas"), ThreadPoolExecutor(cpus) as threads:
-+        system = System(layout, circuit, common(layout, circuit), hz[-1], check)
-+        if MODES[mesh]:
-+            system.refine(hz, circuit.models, *MODES[mesh], threads)
-+        z = np.array(list(threads.map(lambda f: system.solve(f, circuit.models)[0], hz)))
-+    z = 0.5 * (z + z.transpose(0, 2, 1))
-+    eye = np.eye(z.shape[1]) * z0
-+    s = np.linalg.solve(z + eye, z - eye)
-+    details = (f"미지수 {system.count:,}개 · 점 {system.names:,}개 · 삼각형 {system.cells:,}개 {getattr(system, 'refinement', '')}", "CPU 추출")
-+    return hz, z, s, tuple(sorted(system.warnings)), details
 diff --git a/pi_analyzer/solver.py b/pi_analyzer/solver.py
-index aceac90..0424893 100644
+index aceac90..4c371be 100644
 --- a/pi_analyzer/solver.py
 +++ b/pi_analyzer/solver.py
-@@ -21,7 +21,7 @@ from .cuda import MAX_N, Cuda, CudaError
- from .fields import coupling
- from .geometry import plan
- from .mesh import spacing
+@@ -1,30 +1,21 @@
+-"""Parallel rail extraction, frequency projection and multiport AC solves."""
++"""Solution of the system of all nets: mesh adaptation, a few exact frequencies and the whole sweep from them."""
+ 
+ from __future__ import annotations
+ 
+ from collections import defaultdict
+-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
++from concurrent.futures import ThreadPoolExecutor
+ from contextlib import ExitStack
+-from dataclasses import replace
++from threading import Semaphore
+ from time import perf_counter
+ 
+ import numpy as np
+ import psutil
+-import shapely as sh
+-from scipy import sparse
+-from scipy.sparse.linalg import splu
+ from threadpoolctl import threadpool_limits
+ 
+-from . import ground, reference
+ from .adapt import MODES
+ from .cuda import MAX_N, Cuda, CudaError
+-from .fields import coupling
+-from .geometry import plan
+-from .mesh import spacing
 -from .reduce import coefficients, prepare
-+from .reduce import coefficients, prepare, sizes
+-
+-# Taps up to which the coupling between planes is solved as a dense system. It does not follow the device.
+-DENSE = 256
++from .sweep import sweep
++from .system import System
  
- # Taps up to which the coupling between planes is solved as a dense system. It does not follow the device.
- DENSE = 256
-@@ -48,6 +48,8 @@ def _share(n):
  
- def _matrices(coefficients, stamps):
-     """Complex system matrices from the real stamps, without a complex copy of the stamps."""
-+    if np.iscomplexobj(stamps):
-+        return np.einsum("fi,ijk->fjk", coefficients, stamps)
-     flat = stamps.reshape(len(stamps), -1)
-     a = np.empty((len(coefficients), flat.shape[1]), complex)
-     a.real = coefficients.real @ flat
-@@ -166,7 +168,7 @@ def _couple(tt, tp, row, col, values, engine):
-     if nt <= DENSE:
-         shape = (len(tp), nt, nt)
-         y = np.zeros(shape, complex)
+ def _cpu(a, b):
+@@ -38,24 +29,13 @@ def _cpu(a, b):
+ 
+ 
+ def _share(n):
+-    """Systems of order n that one thread assembles and factorizes at a time, 64 MiB at most.
+-
+-    It depends on n alone. The same systems then share a product whatever the thread count,
+-    so that the rounding of a result does not depend on it.
+-    """
+-    return max(1, min((64 * 1024**2) // (16 * n * n), 1024, max(8, 2**26 // n**3)))
+-
+-
+-def _matrices(coefficients, stamps):
+-    """Complex system matrices from the real stamps, without a complex copy of the stamps."""
+-    flat = stamps.reshape(len(stamps), -1)
+-    a = np.empty((len(coefficients), flat.shape[1]), complex)
+-    a.real = coefficients.real @ flat
+-    a.imag = coefficients.imag @ flat
+-    return a.reshape(len(a), *stamps.shape[1:])
++    """Systems of order n that one thread factorizes at a time, 64 MiB at most."""
++    return max(1, min((64 * 1024**2) // (16 * n * n), 1024, 2**26 // n**3))
+ 
+ 
+ class Engine:
++    """Dense systems of many frequencies, on the threads and on a CUDA device at the same time."""
++
+     def __init__(self, stack, backend, workers, warnings, check=None):
+         self.gpu = None
+         self.device = "CPU"
+@@ -76,12 +56,12 @@ class Engine:
+                     raise ValueError(f"CUDA를 시작할 수 없습니다 · {exc}") from exc
+                 self.warnings.append(f"자동 선택 · CPU 사용 · {exc}")
+ 
+-    def solve(self, a, b, reduced=None, left=None):
+-        """X of AX=B per frequency, or `left` X. With `reduced`, A is its stamps weighted by `a`."""
++    def solve(self, a, b):
++        """X of AX=B per frequency."""
+         n, k = b.shape[-2:]
+         count, size = len(a), n.bit_length()
+         self.count += count
+-        x = np.empty((count, n if left is None else len(left), k), complex)
++        x = np.empty((count, n, k), complex)
+         began = perf_counter()
+ 
+         def host(first, stop):
+@@ -95,11 +75,7 @@ class Engine:
+                     if self.check:
+                         self.check()
+                     s = slice(i, min(i + share, stop))
+-                    if reduced is None:
+-                        y = _cpu(a[s], b[s])
+-                    else:
+-                        y = _cpu(_matrices(a[s], reduced), np.broadcast_to(b, (s.stop - i, n, k)))
+-                    x[s] = y if left is None else left @ y
++                    x[s] = _cpu(a[s], b[s])
+                 return perf_counter() - began
+ 
+             workers = min(len(starts), _batch(n, self.threads) // share)
+@@ -110,11 +86,7 @@ class Engine:
+         spent = 0.0
+         if cut:
+             try:
+-                if reduced is None:
+-                    y = self.gpu.solve(a[:cut], b[:cut])
+-                else:
+-                    y = self.gpu.solve_reduced(a[:cut], reduced, b, self.check)
+-                x[:cut] = y if left is None else left @ y
++                x[:cut] = self.gpu.solve(a[:cut], np.ascontiguousarray(b[:cut]))
+                 self.gpu_count += cut
+                 spent = perf_counter() - began
+             except CudaError as exc:
+@@ -141,213 +113,6 @@ def _blocks(count, step):
+         yield slice(i, min(i + step, count))
+ 
+ 
+-def _response(engine, system, check):
+-    drive = system.drive
+-    n, k = drive.shape
+-    z = np.empty((len(system.coefficients), k, k), complex)
+-    if engine.gpu and max(n, k) <= MAX_N:
+-        # The device assembles the matrices itself. Only its solutions take host memory. A block with
+-        # one solution that fails its check is computed again on the CPU, so it has at most 1,024.
+-        step = max(1, min(1024, int(psutil.virtual_memory().available * 0.25) // (16 * n * k)))
+-    else:
+-        step = _batch(n, engine.threads)
+-    for block in _blocks(len(z), step):
+-        check()
+-        z[block] = engine.solve(system.coefficients[block], drive, system.stamps, drive.T)
+-    return z
+-
+-
+-def _couple(tt, tp, row, col, values, engine):
+-    """Inter-plane electric and magnetic coupling currents, and their part of the system."""
+-    rows, cols, blocks = tt
+-    nt = tp.shape[1]
+-    if not nt:
+-        return tp, 0.0
+-    if nt <= DENSE:
+-        shape = (len(tp), nt, nt)
+-        y = np.zeros(shape, complex)
 -        y[:, row, col] = y[:, col, row] = values
-+        np.add.at(y, (slice(None), row, col), values)
-         ztt = np.zeros(shape, complex)
-         ztt[:, rows, cols] = blocks
-         x = engine.solve(np.eye(nt) - y @ ztt, y @ tp)
-@@ -175,7 +177,6 @@ def _couple(tt, tp, row, col, values, engine):
- 
-     def close(k):
-         y = sparse.csr_matrix((values[k], (row, col)), shape=(nt, nt))
+-        ztt = np.zeros(shape, complex)
+-        ztt[:, rows, cols] = blocks
+-        x = engine.solve(np.eye(nt) - y @ ztt, y @ tp)
+-        return x, tp.transpose(0, 2, 1) @ x
+-    eye = sparse.eye(nt, format="csc")
+-
+-    def close(k):
+-        y = sparse.csr_matrix((values[k], (row, col)), shape=(nt, nt))
 -        y = y + y.T
-         ztt = sparse.csc_matrix((blocks[k], (rows, cols)), shape=(nt, nt))
-         try:
-             x = splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
-@@ -221,8 +222,9 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
-         """Currents of the frequencies from `first` on, as many as `out` and `tp` hold."""
-         part = slice(first, first + len(out))
-         if ng:
-+            drive = np.stack([ground.currents(k) for k in range(part.start, part.stop)])
-             # N is the physical current sink at the port's negative terminal.
+-        ztt = sparse.csc_matrix((blocks[k], (rows, cols)), shape=(nt, nt))
+-        try:
+-            x = splu((eye - y @ ztt).tocsc()).solve(y @ tp[k])
+-        except RuntimeError as exc:
+-            raise ValueError("층간 결합 행렬 확인 필요") from exc
+-        return x, tp[k].T @ x
+-
+-    engine.count += len(tp)
+-    x, part = zip(*engine.pool.map(close, range(len(tp))))
+-    return np.stack(x), np.stack(part)
+-
+-
+-def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=None):
+-    """Close power-plane modes, then eliminate the shared GND voltage unknowns.
+-
+-    `sinks` takes the currents that every port drives into the contacts of the GND network.
+-    """
+-    taps = {t: i for i, t in enumerate(t for _, names, _, _ in local for t in names)}
+-    nt = len(taps)
+-    ng = ground.drive.shape[1] if ground is not None else 0
+-    row, col, values = coupling(modes, pairs, taps, hz)
+-    rr, cc, tt, systems = [], [], [], []
+-    first = 0
+-    for ports, names, response, shunts in local:
+-        p = np.asarray(ports)
+-        t = np.array([taps[x] for x in names], int)
+-        end = len(p) + len(t)
+-        if len(t):
+-            rr.extend(np.repeat(t, len(t)))
+-            cc.extend(np.tile(t, len(t)))
+-            tt.append(response[:, len(p) : end, len(p) : end].reshape(len(hz), -1))
+-        systems.append((p, t, response, slice(first, first + len(shunts))))
+-        first += len(shunts)
+-    tt = np.hstack(tt) if tt else np.empty((len(hz), 0))
+-    rr, cc = np.array(rr, int), np.array(cc, int)
+-    z = np.empty((len(hz), nports, nports), complex)
+-    size = nports + ng
+-    step = max(
+-        1, min(128, (128 * 1024**2) // (16 * (size * size + nt * (size + (nt if nt <= DENSE else 0)))))
+-    )
+-
+-    def fill(first, out, tp):
+-        """Currents of the frequencies from `first` on, as many as `out` and `tp` hold."""
+-        part = slice(first, first + len(out))
+-        if ng:
+-            # N is the physical current sink at the port's negative terminal.
 -            out[:, nports:, :nports] = -ground.drive[:nports].T
-+            out[:, nports:, :nports] = -drive[:, :nports].transpose(0, 2, 1)
-             out[:, nports:, nports:] = -_matrices(ground.coefficients[part], ground.stamps)
-         for p, t, response, span in systems:
-             r = response[part]
-@@ -232,7 +234,7 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
-             tp[:, t[:, None], p] = r[:, n:m, :n]
-             if not ng or span.start == span.stop:
-                 continue
+-            out[:, nports:, nports:] = -_matrices(ground.coefficients[part], ground.stamps)
+-        for p, t, response, span in systems:
+-            r = response[part]
+-            n = len(p)
+-            m = n + len(t)
+-            out[:, p[:, None], p] = r[:, :n, :n]
+-            tp[:, t[:, None], p] = r[:, n:m, :n]
+-            if not ng or span.start == span.stop:
+-                continue
 -            h = ground.drive[nports + span.start : nports + span.stop]
-+            h = drive[:, nports + span.start : nports + span.stop]
-             y = ground.shunts[part, span]
-             by = y[:, :, None] * h
-             mapped = r[:, :, m:] @ by
-@@ -256,8 +258,11 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
-             current = out[:, nports:, :nports]
-             v = engine.solve(-out[:, nports:, nports:], current)
-             z[block] += current.transpose(0, 2, 1) @ v
-+        else:
-+            v = np.empty((stop - start, 0, nports))
-         if sinks is None:
-             continue
-+        drive = np.stack([ground.currents(k) for k in range(start, stop)])
-         sinks[block, :nports] = -np.eye(nports)
-         tap = x[:, :, :nports] + x[:, :, nports:] @ v
-         for p, t, response, span in systems:
-@@ -265,7 +270,7 @@ def _interface(local, pairs, modes, nports, hz, engine, update, ground, sinks=No
-             n = len(p)
-             m = n + len(t)
-             y = ground.shunts[block, span, None]
+-            y = ground.shunts[part, span]
+-            by = y[:, :, None] * h
+-            mapped = r[:, :, m:] @ by
+-            out[:, nports:, p] += mapped[:, :n].transpose(0, 2, 1)
+-            tp[:, t, nports:] = mapped[:, n:m]
+-            out[:, nports:, nports:] += by.transpose(0, 2, 1) @ (mapped[:, m:] - h)
+-
+-    for start in range(0, len(hz), step):
+-        stop = min(len(hz), start + step)
+-        update(86 + int(9 * start / len(hz)), f"전원면·GND 연립 풀이 · {stop}/{len(hz)}")
+-        block = slice(start, stop)
+-        out = np.zeros((stop - start, size, size), complex)
+-        tp = np.zeros((stop - start, nt, size), complex)
+-        shares = list(_blocks(stop - start, _share(size)))
+-        firsts = [start + s.start for s in shares]
+-        list(engine.pool.map(fill, firsts, [out[s] for s in shares], [tp[s] for s in shares]))
+-        x, part = _couple((rr, cc, tt[block]), tp, row, col, values[block], engine)
+-        out += part
+-        z[block] = out[:, :nports, :nports]
+-        if ng:
+-            current = out[:, nports:, :nports]
+-            v = engine.solve(-out[:, nports:, nports:], current)
+-            z[block] += current.transpose(0, 2, 1) @ v
+-        if sinks is None:
+-            continue
+-        sinks[block, :nports] = -np.eye(nports)
+-        tap = x[:, :, :nports] + x[:, :, nports:] @ v
+-        for p, t, response, span in systems:
+-            r = response[block]
+-            n = len(p)
+-            m = n + len(t)
+-            y = ground.shunts[block, span, None]
 -            lift = y * (ground.drive[nports + span.start : nports + span.stop] @ v)
-+            lift = y * (drive[:, nports + span.start : nports + span.stop] @ v)
-             rise = r[:, m:, n:m] @ tap[:, t] + r[:, m:, m:] @ lift
-             rise[:, :, p] += r[:, m:, :n]
-             sinks[block, nports + span.start : nports + span.stop] = y * rise - lift
-@@ -292,12 +297,11 @@ def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update,
-     can matter to a port. Exact voltages of the port currents at one frequency settle both there.
-     """
-     model = reference.reduce_network(network, local, hz, models, check, engine.pool)
+-            rise = r[:, m:, n:m] @ tap[:, t] + r[:, m:, m:] @ lift
+-            rise[:, :, p] += r[:, m:, :n]
+-            sinks[block, nports + span.start : nports + span.stop] = y * rise - lift
+-    return z
+-
+-
+-def _assemble(local, pairs, modes, nports, hz, z0, engine, update, ground=None):
+-    z = _interface(local, pairs, modes, nports, hz, engine, update, ground)
+-    s = np.empty_like(z)
+-    eye = np.eye(nports) * z0
+-    for block in _blocks(len(hz), _batch(nports, engine.threads)):
+-        update(95 + int(4 * block.start / len(hz)), f"S 변환 · {block.stop}/{len(hz)}")
+-        z[block] = 0.5 * (z[block] + z[block].transpose(0, 2, 1))
+-        s[block] = engine.solve(z[block] + eye, z[block] - eye)
+-    if not np.isfinite(s).all() or not np.isfinite(z).all():
+-        raise ValueError("해석 결과가 유한하지 않습니다. 도체 및 포트 연결을 확인하세요.")
+-    return z, s
+-
+-
+-def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update, check):
+-    """Reduce the GND network, and extend the model until the port impedance no longer moves with it.
+-
+-    Its two metrics miss the resonances between GND planes, and a return pattern that they leave out
+-    can matter to a port. Exact voltages of the port currents at one frequency settle both there.
+-    """
+-    model = reference.reduce_network(network, local, hz, models, check, engine.pool)
 -    if not len(model.drive.T):
 -        return model
-     # Half of the places by ratio and half by distance, however coarse or dense the sweep is.
-     watch = np.unique(np.r_[np.geomspace(hz[0], hz[-1], 50), np.linspace(hz[0], hz[-1], 50)])
-     tones, watched = rails(watch)
-     shunts, coeff = reference.tables(network, [b for *_, items in local for b in items], watch, tones)
-+    lifts = reference.shares(model.laws, watch)
- 
-     def response(part, sinks=None):
-         return _interface(
-@@ -308,7 +312,7 @@ def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update,
-             watch[part],
-             engine,
-             lambda *_: check(),
+-    # Half of the places by ratio and half by distance, however coarse or dense the sweep is.
+-    watch = np.unique(np.r_[np.geomspace(hz[0], hz[-1], 50), np.linspace(hz[0], hz[-1], 50)])
+-    tones, watched = rails(watch)
+-    shunts, coeff = reference.tables(network, [b for *_, items in local for b in items], watch, tones)
+-
+-    def response(part, sinks=None):
+-        return _interface(
+-            [(ports, names, z[part], items) for ports, names, z, items in watched],
+-            pairs,
+-            modes,
+-            n,
+-            watch[part],
+-            engine,
+-            lambda *_: check(),
 -            replace(model, shunts=shunts[part], coefficients=coeff[part]),
-+            replace(model, shunts=shunts[part], coefficients=coeff[part], lifts=lifts[part]),
-             sinks,
-         )
- 
-@@ -319,14 +323,22 @@ def _settle(network, local, hz, models, rails, pairs, modes, n, engine, update,
-         # The added fields stay within a quarter of the free memory.
-         if 64 * network.size * n > psutil.virtual_memory().available:
-             break
+-            sinks,
+-        )
+-
+-    before = response(slice(None))
+-    k = abs(watch - watch[[0, -1]].mean()).argmin()
+-    change = np.inf
+-    for step in range(reference.ADDED):
+-        # The added fields stay within a quarter of the free memory.
+-        if 64 * network.size * n > psutil.virtual_memory().available:
+-            break
 -        sinks = np.empty((1, len(model.drive), n), complex)
 -        response(slice(k, k + 1), sinks)
-         known = model
+-        known = model
 -        model = reference.extend(network, known, coeff[k], sinks[0], check, engine.pool)
-+
-+        def respond(drive, matrix):
-+            """Impedance of the ports at this frequency and the currents that they drive into the GND network."""
-+            sinks = np.empty((1, len(drive), n), complex)
-+            at = replace(known, drive=drive, owner=(), lifts=(), coefficients=np.ones((1, 1)), stamps=matrix[None])
-+            part = slice(k, k + 1)
-+            z = _interface([(ports, names, r[part], items) for ports, names, r, items in watched], pairs, modes, n,
-+                watch[part], engine, lambda *_: check(), replace(at, shunts=shunts[part]), sinks)
-+            return z[0], sinks[0]
-+
-+        model = reference.extend(network, known, coeff[k], lifts[k], respond, check, engine.pool)
-         if model is known:
-             break
-         after = response(slice(None))
+-        if model is known:
+-            break
+-        after = response(slice(None))
 -        scale = np.sqrt(abs(np.einsum("fii->fi", after)))
-+        scale = np.sqrt(sizes(after, [ports for ports, *_ in local]))
-         bound = scale[:, :, None] * scale[:, None, :]
-         moved = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
-         moved = moved.max(axis=(1, 2))
-@@ -563,11 +575,13 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
+-        bound = scale[:, :, None] * scale[:, None, :]
+-        moved = np.divide(abs(after - before), bound, out=np.zeros(bound.shape), where=bound > 0)
+-        moved = moved.max(axis=(1, 2))
+-        # At the newest place this is the exact error of the model before.
+-        change = moved.max()
+-        update(min(85, 76 + step), f"GND 축소 모델 보강 {step + 1}회 · 임피던스 변화 {100 * change:.2f}%")
+-        # shortcut: a model of more than 1536 unknowns grows no further, for the time and the memory
+-        # it takes (128 ports with 458 capacitors need 1,250); revisit when a real board gets there
+-        if change < reference.SETTLED or len(model.drive.T) > 1536:
+-            break
+-        before = after
+-        # The new fields explain what moved next to them. Go where they do not.
+-        moved[max(0, k - 2) : k + 3] = 0.0
+-        k = moved.argmax()
+-    if change >= reference.SETTLED:
+-        network.warnings.add(
+-            "GND 축소 모델 미수렴 · 평면 공진이 많은 대역의 오차 가능 · 주파수 범위 분할 또는 가용 메모리 확보 권장"
+-        )
+-    return replace(model, trial=())
+-
+-
+ def _narrow(z):
+     """Sweep indices of self-impedance maxima with a neighbour more than 5 % below them.
+ 
+@@ -358,202 +123,61 @@ def _narrow(z):
+     return 1 + np.flatnonzero((top & (np.minimum(mag[:-2], mag[2:]) < 0.95 * mag[1:-1])).any(axis=1))
+ 
+ 
+-# Expected mesh vertices of all rails below which no worker process is started.
+-# shortcut: below it workers saved one to two of five to ten seconds on four cores under Linux, measure
+-# what it takes to start one under Windows before lowering this
+-SMALL = 30000
+-
+-
+-def _expected(job, max_hz):
+-    """Mesh vertices and drives of a rail group, from its shapes before they are meshed.
+-
+-    Over 27 runs of 24 synthetic boards it gave 0.67 to 1.6 times the true vertices, and 0.91 to 1.19
+-    times in all but three.
+-    """
+-    pins = sum(len(port.positive) for port in job.ports.values())
+-    vertices, drives = 0, len(job.ports)
+-    for net in job.nets.values():
+-        vertices += 2 * len(net.nodes)
+-        for sheet in net.sheets:
+-            parts = sh.get_parts(sheet.shape)
+-            grid = sh.area(parts) / (0.87 * spacing(job.layers[sheet.layer], max_hz) ** 2)
+-            # An opening is graded by about 90 vertices. perforate() opens this many of the small ones.
+-            holes = sh.get_num_interior_rings(parts).sum()
+-            holes += min(len(sheet.apertures), max(32, min(400, 8 * pins)))
+-            vertices += grid.clip(300, 35000).sum() + 90 * holes
+-            # A coupled sheet has five taps at most, and each is a drive as a port is.
+-            drives += 5 * bool(sheet.contacts)
+-    return vertices, drives
+-
+-
+-def _worker(vertices, drives, mesh, threads):
+-    """Bytes that one rail group may take in a worker process.
+-
+-    Most of it is the snapshots and their working copies, 36 columns for each drive, and at least as
+-    many as the snapshot check may add. Fitted from above to the high-water marks of the largest rail
+-    group of 24 synthetic boards, up to 70,000 vertices and 48 ports: 1.04 to 3 times what was taken.
+-    """
+-    # shortcut: 'adaptive' is budgeted at 1.5 times the cells, more than any large board took, although
+-    # it may grow to the cap of 'fine' (four times), take the cap for both when a board refines that far
+-    vertices *= 1.0 if MODES[mesh] is None else 1.5 if mesh == "adaptive" else 4.0
+-    snapshots = 3.4 * 8 * vertices * max(500, 36 * drives)
+-    # Every further thread holds its own factors and stamp blocks.
+-    return 275 * 1024**2 + snapshots + (threads - 1) * (125 * 1024**2 + 4700 * vertices)
++def _reference(layout, circuit):
++    """The net of all negative terminals, if it has planes."""
++    labels = {k: v[0] for k, v in layout.terminals.items()}
++    plus, minus = (
++        {labels[k] for p in circuit.ports for k in getattr(p, side)} for side in ("positive", "negative")
++    )
++    net = next(iter(minus)) if len(minus) == 1 and not minus & plus else None
++    if net is not None and layout.nets[net].sheets:
++        return net
++    if any(n.sheets for n in layout.nets.values()):
++        raise ValueError("평면 해석은 동일한 기준 NET의 음극 단자와 기준면이 필요합니다.")
++    return None
+ 
+ 
+ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh="adaptive", peaks=False):
+     warnings = list(layout.warnings)
+-    jobs, pairs = plan(layout, circuit)
+-    available = psutil.virtual_memory().available
+     n = len(circuit.ports)
+-    if 32 * len(hz) * n**2 > available * 0.40:
++    if 32 * len(hz) * n**2 > psutil.virtual_memory().available * 0.40:
+         raise ValueError("결과 행렬에 필요한 메모리가 부족합니다. 해석점 수를 줄여 주세요.")
+-    expected = [_expected(job, hz[-1]) for job in jobs]
+-
+-    def taken(count, threads):
+-        """Memory of the largest rail groups, which may be in work at the same time."""
+-        return sum(sorted(_worker(*rail, mesh, threads) for rail in expected)[-count:])
+-
+-    # Processes come first, because they also share the steps that run on one thread.
+-    count = min(cpus, len(jobs), 61)
+-    while count and taken(count, 1) > 0.55 * available:
+-        count -= 1
+-    if not count or sum(vertices for vertices, _ in expected) < SMALL:
+-        pool = None
+-    count = count if pool else 1
+-    # Cores left over by the rail groups in flight factorize their frequency samples, as many as the
+-    # memory allows. The rest of it is for the GND, which is meshed at the same time.
+-    threads = cpus // count
+-    while threads > 1 and taken(count, threads) > 0.7 * available:
+-        threads -= 1
+-    if jobs[0].reference:
+-        warnings.append("GND 분포 전압 해석 · 귀환 비아가 확인되지 않는 구간의 간격은 추정값")
+-        warnings.append(
+-            "2.5D 삼각형 메시 · 미세 홀 경계 및 국부 전류 집중 근사 · 층간 결합은 저차 공간 모드 적용"
+-        )
+-    local = []
+-    modes = []
+-    before = after = cells = boundaries = subgrid = 0
+-    refinements, systems = [], []
+-    network = ref_model = reference_task = None
+-
+-    def poll():
+-        """An error in a worker ends the analysis at once, also while another rail is solved here."""
+-        check()
+-        for task in (*pending, reference_task):
+-            if task and task.done():
+-                task.result()
+-
++    reference = _reference(layout, circuit)
+     with threadpool_limits(limits=1, user_api="blas"), ExitStack() as stack:
+-        engine = Engine(stack, backend, cpus, warnings, poll)
+-        models = {k: model.impedance(hz) for k, model in circuit.models.items()}
+-        # Rail models are built and checked on a fixed grid of the band, so that they hold between the
+-        # requested points too and do not depend on how many there are. Its steps contain every sample.
+-        band = np.union1d(np.geomspace(hz[0], hz[-1], 121), np.linspace(hz[0], hz[-1], 241))
+-        loads = {k: model.impedance(band) for k, model in circuit.models.items()}
+-
+-        def swept(system, hz, models):
+-            """A reduced rail holds at any frequency of the band."""
+-            system = replace(system, coefficients=coefficients(system.law, hz, models))
+-            return system.ports, system.taps, _response(engine, system, check), system.bridges
+-
+-        def rails(fresh):
+-            tones = {k: model.impedance(fresh) for k, model in circuit.models.items()}
+-            return tones, [swept(system, fresh, tones) for system in systems]
+-
+-        update(28, f"회로 추출 · {count}개 프로세스 · {engine.device}")
+-        queue = iter(jobs)
+-        pending = set()
+-
+-        def note(label, percent):
+-            def report(step, count, change):
+-                text = f"{label} 메시 적응 {step}회 · 삼각형 {count:,}개"
+-                if change is not None:
+-                    text += f" · 변화 {100 * change:.1f}% (목표 {100 * MODES[mesh][0]:g}%)"
+-                update(percent(), text)
+-
+-            return report
+-
+-        def submit():
+-            task = next(queue, None)
+-            if task:
+-                pending.add(pool.submit(prepare, task, band, loads, MODES[mesh], threads))
+-
+-        if pool and jobs[0].reference:
+-            # On every core, although the rails hold them too: the GND may well take longer than they do.
+-            reference_task = pool.submit(
+-                ground.build, layout, circuit, jobs[0].reference, hz[-1], MODES[mesh], cpus
+-            )
+-        # A rail at a time stays in this process, which can tell how its mesh comes along.
+-        for _ in range(count if count > 1 else 0):
+-            submit()
+-        try:
+-            while len(local) < len(jobs):
+-                poll()
+-                if count > 1:
+-                    completed, _ = wait(pending, timeout=0.2, return_when=FIRST_COMPLETED)
+-                    if not completed:
+-                        continue
+-                    finished = completed.pop()
+-                    pending.remove(finished)
+-                    system = finished.result()
+-                    submit()
+-                else:
+-                    task = next(queue)
+-                    system = prepare(
+-                        task,
+-                        band,
+-                        loads,
+-                        MODES[mesh],
+-                        threads,
+-                        poll,
+-                        note(task.name, lambda: 30 + int(43 * len(local) / len(jobs))),
+-                    )
+-                update(
+-                    30 + int(43 * len(local) / len(jobs)),
+-                    f"주파수 응답 · {len(local) + 1}/{len(jobs)} 회로 · {engine.device}",
+-                )
+-                before += system.size
+-                after += len(system.drive)
+-                cells += system.cells
+-                boundaries += system.boundaries
+-                subgrid += system.subgrid
+-                refinements.append(system.refinement)
+-                warnings.extend(sorted(system.warnings))
+-                modes.extend(system.modes)
+-                local.append(swept(system, hz, models))
+-                if peaks or jobs[0].reference:
+-                    systems.append(system)
+-        finally:
+-            for future in pending:
+-                future.cancel()
+-        local.sort(key=lambda item: min(item[0]))
+-        systems.sort(key=lambda system: min(system.ports))
+-        if jobs[0].reference:
+-            update(73, "GND 메시 및 비아 연결")
+-            if pool:
+-                while not reference_task.done():
+-                    check()
+-                    wait([reference_task], timeout=0.25)
+-                network = reference_task.result()
+-            else:
+-                network = ground.build(
+-                    layout,
+-                    circuit,
+-                    jobs[0].reference,
+-                    hz[-1],
+-                    MODES[mesh],
+-                    cpus,
+-                    check,
+-                    note("GND", lambda: 74),
+-                )
+-            boundaries += network.boundaries
+-            subgrid += network.subgrid
+-            update(75, f"GND 전압 분포 계산 · {network.cells:,}개 삼각형")
+-            ref_model = _settle(network, local, hz, models, rails, pairs, modes, n, engine, update, check)
+-            warnings.extend(sorted(network.warnings))
+-        z, s = _assemble(local, pairs, modes, n, hz, z0, engine, update, ref_model)
+-        # A peak costs a few more solves of the reduced systems.
++        engine = Engine(stack, backend, cpus, warnings, check)
++        update(28, f"회로 추출 · {engine.device}")
++        system = System(layout, circuit, reference, hz[-1], check, engine.pool.map)
++
++        def run(work, items):
++            """Solutions at some frequencies, as many at a time as the free memory holds. The first tells how many."""
++            first = 0 if system.rate else 1
++            yield from map(work, items[:first])
++            need = 1.2 * system.rate * system.count
++            gate = Semaphore(max(1, min(cpus, int(psutil.virtual_memory().available * 0.7 / need))))
++
++            def one(item):
++                with gate:
++                    return work(item)
++
++            yield from engine.pool.map(one, items[first:])
++
++        def settling(step, change):
++            text = f"메시 적응 {step}회 · 삼각형 {system.cells:,}개"
++            if change is not None:
++                text += f" · 변화 {100 * change:.1f}% (목표 {100 * MODES[mesh][0]:g}%)"
++            update(min(59, 35 + 5 * step), text)
++
++        if MODES[mesh]:
++            system.refine(hz, circuit.models, *MODES[mesh], run, settling)
++        known = {}
++
++        def solved(hz, percent):
++            def note(count, left):
++                update(percent, f"주파수 풀이 · {count:,}개 계산 · {left:,}개 추가 예정")
++
++            return sweep(lambda f: system.solve(f, circuit.models), hz, n, run, engine, known, note)
++
++        z = solved(hz, 60)
+         requested = len(hz)
+         for _ in range(8 if peaks else 0):
+             at = _narrow(z)
+@@ -561,61 +185,49 @@ def solve(layout, circuit, hz, z0, backend, cpus, update, check, pool=None, mesh
+             fresh = fresh[: 10001 - len(hz)]
+             if not len(fresh):
                  break
-             update(99, f"공진 피크 보강 · 주파수 {len(hz) - requested + len(fresh):,}개 추가")
-             tones, again = rails(fresh)
+-            update(99, f"공진 피크 보강 · 주파수 {len(hz) - requested + len(fresh):,}개 추가")
+-            tones, again = rails(fresh)
 -            ref = ref_model and reference.ReturnModel(
 -                ref_model.drive,
 -                *reference.tables(network, [b for *_, items in local for b in items], fresh, tones),
 -                ref_model.stamps,
 -            )
-+            ref = None
-+            if ref_model:
-+                shunts, coeff = reference.tables(
-+                    network, [b for *_, items in local for b in items], fresh, tones
-+                )
-+                lifts = reference.shares(ref_model.laws, fresh)
-+                ref = replace(ref_model, shunts=shunts, coefficients=coeff, lifts=lifts)
-             more = _assemble(again, pairs, modes, n, fresh, z0, engine, lambda *_: check(), ref)
+-            more = _assemble(again, pairs, modes, n, fresh, z0, engine, lambda *_: check(), ref)
++            update(93, f"공진 피크 보강 · 주파수 {len(hz) - requested + len(fresh):,}개 추가")
++            # Between the same solutions. The frequencies of these come along.
++            near = np.union1d(fresh, list(known))
++            more = solved(near, 93)[np.searchsorted(near, fresh)]
              order = np.argsort(np.r_[hz, fresh], kind="stable")
-             hz = np.r_[hz, fresh][order]
+-            hz = np.r_[hz, fresh][order]
+-            z, s = (np.concatenate(pair)[order] for pair in zip((z, s), more))
++            hz, z = np.r_[hz, fresh][order], np.concatenate((z, more))[order]
+         if narrow := len(_narrow(z)):
+             warnings.append(
+                 f"공진 피크 {narrow:,}개가 해석점 간격보다 좁음 · 피크 값이 실제보다 낮게 읽힐 수 있음"
+                 " · 해석점 수 확대 권장"
+             )
++        s, eye = np.empty_like(z), np.eye(n) * z0
++        for block in _blocks(len(hz), _batch(n, cpus)):
++            update(95 + int(4 * block.start / len(hz)), f"S 변환 · {block.stop}/{len(hz)}")
++            s[block] = engine.solve(z[block] + eye, z[block] - eye)
++    if not np.isfinite(s).all() or not np.isfinite(z).all():
++        raise ValueError("해석 결과가 유한하지 않습니다. 도체 및 포트 연결을 확인하세요.")
++    warnings.extend(sorted(system.warnings))
+     refinement = ()
+     if MODES[mesh]:
+-
+-        def summary(label, rows):
+-            changes = [change for _, change, _, _ in rows if change is not None]
+-            return (
+-                f"{label} 세분화 {max(row[0] for row in rows)}회 · 시작 삼각형 {sum(row[2] for row in rows):,}개"
+-                f" · 마지막 변화 {f'{100 * max(changes):.2f}%' if changes else '측정 없음'}"
+-            )
+-
++        passes, change, cells, done = system.refinement
+         target = f"{100 * MODES[mesh][0]:g}%"
++        last = "측정 없음" if change is None else f"{100 * change:.2f}%"
+         refinement = (
+-            f"적응형 메시 · 목표 변화 {target} · {summary('전원면', refinements)}"
+-            + (f" · {summary('GND', [network.refinement])}" if network else ""),
++            (
++                f"적응형 메시 · 목표 변화 {target} · 세분화 {passes}회 · 시작 삼각형 {cells:,}개"
++                f" · 마지막 변화 {last}"
++            ),
+         )
+-        if not all(row[3] for row in (*refinements, *([network.refinement] if network else ()))):
++        if not done:
+             warnings.append(
+                 f"적응형 메시 · 목표 변화 {target}에서 안정되기 전에 세분화 한도 도달 · 결과 확인 필요"
+             )
+     # The device is named only when it solved something. A failed start or check leaves the CPU.
+     device = engine.device if engine.gpu_count else "CPU"
+     details = (
+-        f"활성 소자 {len(circuit.parts):,}개 · 모델 {len(models):,}개 · 도체층 {len(layout.layers)}개",
+-        f"전원면 삼각형 {cells:,}개 · 결합 평면 쌍 {len(pairs):,}개 · 회로 자유도 {before:,} → {after:,}",
+-        *(
+-            (
+-                f"GND 삼각형 {network.cells:,}개 · 자유도 {network.size:,} → {ref_model.drive.shape[1]:,}",
+-                f"미세 홀 경계 {boundaries:,}개 · 국부 전류 집중 근사 {subgrid:,}개",
+-            )
+-            if network
+-            else ()
+-        ),
++        f"활성 소자 {len(circuit.parts):,}개 · 모델 {len(circuit.models):,}개 · 도체층 {len(layout.layers)}개",
++        f"구리 조각 {len(system.meshes):,}개 · 삼각형 {system.cells:,}개 · 미지수 {system.count:,}개",
++        f"미세 홀 경계 {system.boundaries:,}개 · 국부 전류 집중 근사 {system.subgrid:,}개",
+         *refinement,
+-        *(
+-            (f"공진 피크 보강 · 주파수 {len(hz) - requested:,}개 추가 · 총 {len(hz):,}개",)
+-            if len(hz) > requested
+-            else ()
+-        ),
+-        f"CPU 추출 {count}개 프로세스 · 프로세스당 스레드 {threads}개 · 풀이 스레드 {cpus}개 · {device}",
++        f"직접 푼 주파수 {len(known):,}개 / 해석점 {len(hz):,}개 · 나머지는 유리 함수 보간",
++        *((f"공진 피크 보강 · 주파수 {len(hz) - requested:,}개 추가",) if len(hz) > requested else ()),
++        f"CPU 추출 1개 프로세스 · 풀이 스레드 {cpus}개 · {device}",
+         *((f"CUDA로 계산한 선형계 {engine.gpu_count:,}/{engine.count:,}개",) if engine.gpu_count else ()),
+     )
+     return hz, z, s, tuple(dict.fromkeys(warnings)), details
 diff --git b/pi_analyzer/stack.py b/pi_analyzer/stack.py
 new file mode 100644
-index 0000000..cc32269
+index 0000000..bcc5f4a
 --- /dev/null
 +++ b/pi_analyzer/stack.py
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,233 @@
 +"""The pieces of copper of all nets in their sequence, and what lies above and below every place."""
 +
 +from __future__ import annotations
@@ -2601,8 +3097,8 @@ index 0000000..cc32269
 +ANTIPAD = 1e-3
 +# What a piece is to another one at a place: absent, before it in the sequence, behind it, or GND before it.
 +AWAY, POWER, INNER, GROUND = range(4)
-+DEPTH = 1
-+WIRE_DEPTH = 2
++# GND sheets on each side up to which the other copper counts on its own.
++DEPTH = 2
 +
 +
 +def closed(shape, places=None):
@@ -2667,11 +3163,10 @@ index 0000000..cc32269
 +                    pieces.append(Piece(name, sheet, closed(part), name == reference))
 +        # shortcut: GND first and then by size. Any sequence gives the same result. Compare the seams that
 +        # this one leaves on a real board with those of others if the system grows too large
-+        self.pieces = sorted(pieces, key=lambda p: (not p.ground, -p.solid.area))
++        self.pieces, self.loose = sorted(pieces, key=lambda p: (not p.ground, -p.solid.area)), []
 +        for piece in self.pieces:
 +            sh.prepare(piece.solid)
 +        self.names = sorted({p.sheet.layer for p in pieces}, key=lambda k: self.layers[k].z)
-+        self.ground = np.array([p.ground for p in self.pieces] + [False])
 +        whole = max((p.solid.area for p in pieces), default=0.0)
 +        self.base = MU * sqrt(whole) / 4
 +        self.cover = [
@@ -2689,20 +3184,29 @@ index 0000000..cc32269
 +        self.known = {}
 +        self.index()
 +
++    def keep(self, held):
++        """Set the pieces apart that no current enters. They only narrow the gaps between the others."""
++        self.loose = [p for i, p in enumerate(self.pieces) if i not in held]
++        self.pieces = [p for i, p in enumerate(self.pieces) if i in held]
++        self.index()
++
 +    def index(self):
++        self.ground = np.array([p.ground for p in self.pieces] + [False] * (len(self.loose) + 1))
 +        self.trees = {}
 +        for k in self.names:
 +            own = [i for i, p in enumerate(self.pieces) if p.sheet.layer == k]
 +            self.trees[k] = np.array(own), sh.STRtree([self.pieces[i].solid for i in own])
 +
 +    def seen(self, xy):
-+        """The piece on every layer at every place, or -1."""
++        """The piece on every layer at every place, or -1. Loose ones have the numbers behind the others."""
 +        found = np.full((len(self.names), len(xy)), -1)
-+        for index, piece in enumerate(self.pieces):
++        for index, piece in enumerate((*self.pieces, *self.loose)):
 +            x0, y0, x1, y1 = piece.solid.bounds
 +            x, y = xy.T
 +            at = np.flatnonzero((x >= x0) & (x <= x1) & (y >= y0) & (y <= y1))
-+            found[self.names.index(piece.sheet.layer), at[sh.intersects_xy(piece.solid, x[at], y[at])]] = index
++            found[
++                self.names.index(piece.sheet.layer), at[sh.intersects_xy(piece.solid, x[at], y[at])]
++            ] = index
 +        return found
 +
 +    def _gap(self, top, bottom, copper):
@@ -2717,7 +3221,7 @@ index 0000000..cc32269
 +        """What lies next to conductors on a layer: a label per place and the columns.
 +
 +        Without a rank it is a wire, at the height of the layer or just above (-1) or below (1) its copper.
-+        Of the earlier pieces count those up to the first GND sheet on both sides, and every GND sheet.
++        Of the earlier pieces count those up to the second GND sheet on both sides, and every GND sheet.
 +        """
 +        seen = self.seen(xy)
 +        z = self.layers[layer].z
@@ -2728,7 +3232,7 @@ index 0000000..cc32269
 +        early = (seen >= 0) & (seen < rank)
 +        state = np.zeros(seen.shape, np.int8)
 +        for way in (up, down):
-+            left = np.full(len(xy), WIRE_DEPTH if rank == len(self.pieces) else DEPTH)
++            left = np.full(len(xy), DEPTH)
 +            for k in way:
 +                gnd = early[k] & self.ground[seen[k]]
 +                free = left > 0
@@ -2747,7 +3251,9 @@ index 0000000..cc32269
 +            label = np.unique((label * (len(self.pieces) + 1) + b + 1) * 4 + a, return_inverse=True)[1]
 +        columns = []
 +        for i in np.unique(label, return_index=True)[1]:
-+            column = self._column(layer, rank == len(self.pieces), side, up, down, tuple(state[:, i].tolist()), crowding)
++            column = self._column(
++                layer, rank == len(self.pieces), side, up, down, tuple(state[:, i].tolist()), crowding
++            )
 +            columns.append(replace(column, members=tuple(piece[piece[:, i] >= 0, i].tolist())))
 +        return label, columns
 +
@@ -2805,12 +3311,139 @@ index 0000000..cc32269
 +                column.parts /= column.charge
 +        self.known[key] = column
 +        return column
+diff --git b/pi_analyzer/sweep.py b/pi_analyzer/sweep.py
+new file mode 100644
+index 0000000..f896674
+--- /dev/null
++++ b/pi_analyzer/sweep.py
+@@ -0,0 +1,121 @@
++"""The impedance of the ports at many frequencies from few solutions.
++
++What a projection of the equations on the solutions at some frequencies gives is known from the impedances
++there and their slopes alone. These are the two Loewner matrices (Mayo and Antoulas 2007). They are exact
++where the equations are linear in the frequency, as ours nearly are between neighbours.
++"""
++
++from __future__ import annotations
++
++from math import ceil, log10, sqrt
++
++import numpy as np
++
++# Part that an impedance between the samples may be off, and a resistance, whatever the ports are connected to.
++EXACT, LOSSES = 1e-4, 1e-3
++# Ohm. Less is no impedance of a board, as between two ports on the same pads.
++NOTHING = 1e-6
++# Directions of the samples that are weaker than this are their noise.
++NOISE = 1e-8
++
++
++def balance(z):
++    """Combinations of the ports that all see an impedance of size one, and the way back from them."""
++    u, size, _ = np.linalg.svd(z)
++    size = np.sqrt(np.maximum(size, NOTHING))[..., None, :]
++    return np.swapaxes(u.conj() / size, -1, -2), u * size
++
++
++def pencil(s, z, slope):
++    """A, B and C that give the impedance C'(B - sA)⁻¹C around s = 1j, from it and its logarithmic slope at `s`."""
++    m, n = z.shape[:2]
++    own, gap = np.arange(m), s[:, None] - s
++    gap[own, own] = 1.0
++    gap, t = gap[:, :, None, None], s[:, None, None]
++    a, b = (z[:, None] - z) / gap, (t[:, None] * z[:, None] - t * z) / gap
++    a[own, own], b[own, own] = slope / t, z + slope
++    units, _ = balance(z)
++    turned = units.transpose(0, 2, 1)
++    a, b = ((units[:, None] @ x @ turned).transpose(0, 2, 1, 3).reshape(m * n, -1) for x in (a, b))
++    # The QR factorization of a random mixture of the columns shows the rank without exchanges, which in
++    # LAPACK keep the other threads waiting (Demmel, Dumitriu and Holtz 2007).
++    u, r = np.linalg.qr((b - 1j * a) @ np.random.default_rng(0).standard_normal((m * n, m * n)))
++    size = abs(np.diag(r))
++    u = u[:, size > NOISE * size[0]].conj()
++    return u.T @ a @ u, u.T @ b @ u, u.T @ (units @ z).reshape(-1, n)
++
++
++def apart(a, b):
++    """Largest part that any load of the ports can see two impedances differ by, in units of what is allowed.
++
++    It is that of the worst combination of the ports, or more.
++    """
++    units, _ = balance(a)
++    off = np.linalg.norm(units @ (a - b) @ units.transpose(0, 2, 1), axis=(1, 2)) / EXACT
++    size, u = np.linalg.eigh(a.real)
++    # A passive network has no negative resistance.
++    if size.min() < -LOSSES * NOTHING:
++        return np.inf
++    u = u / np.sqrt(np.maximum(size, NOTHING))[:, None]
++    return max(
++        off.max(), np.linalg.norm(u.transpose(0, 2, 1) @ (a - b).real @ u, axis=(1, 2)).max() / LOSSES
++    )
++
++
++def sweep(sample, hz, ports, run, engine, known, note=lambda count, due: None):
++    """Impedance at all frequencies, solved at some of them and interpolated between these.
++
++    `sample` gives the impedance and its slope at a frequency, and `run` maps it over several. What they
++    gave is in `known` and is used again. A gap between two samples is halved until two interpolations
++    agree in it, one from the nearest samples and one without the farthest of them.
++    """
++    # Many ports say more per sample.
++    window = max(2, min(8, 2 * (400 // ports)))
++    z, settled, fresh = np.empty((len(hz), ports, ports), complex), set(), []
++    if not known:
++        start = np.geomspace(hz[0], hz[-1], max(5, ceil(2 * log10(hz[-1] / hz[0])) + 1))
++        fresh = np.unique(hz[abs(np.log(hz[:, None] / start)).argmin(axis=0)]).tolist()
++
++    def pencils(q):
++        low = max(0, min(q + 1 - window // 2, len(at) - window))
++        use = at[low : low + window]
++        less = use[1:] if q - low > low + len(use) - 2 - q else use[:-1]
++        middle = sqrt(hz[at[q]] * hz[at[q + 1]])
++        slope = [np.array([known[f][1] for f in hz[k]]) for k in (use, less)]
++        return [pencil(1j * hz[k] / middle, z[k], d) for k, d in zip((use, less), slope)], middle
++
++    def agree(both, middle, points):
++        step = max(1, 2**27 // (16 * len(both[0][0]) ** 2))
++        for part in (points[i : i + step] for i in range(0, len(points), step)):
++            s = 1j * hz[part, None, None] / middle
++            values = [
++                engine.solve(b - s * a, np.broadcast_to(c, (len(part), *c.shape))) for a, b, c in both
++            ]
++            values = [c.T @ x for (*_, c), x in zip(both, values)]
++            z[part] = values[0]
++            shares = range(0, len(part), 8)
++            if (
++                max(engine.pool.map(lambda i, both=values: apart(*(v[i : i + 8] for v in both)), shares))
++                > 1
++            ):
++                return False
++        return True
++
++    while True:
++        for f, pair in zip(fresh, run(sample, fresh)):
++            known[f] = pair
++            note(len(known), len(known.keys() | fresh))
++        at, fresh = np.flatnonzero(np.isin(hz, list(known))), []
++        z[at] = [known[f][0] for f in hz[at]]
++        work = [q for q in range(len(at) - 1) if at[q + 1] - at[q] > 1 and hz[at[q]] not in settled]
++        for q, pair in zip(work, engine.pool.map(pencils, work)):
++            inner = np.arange(at[q] + 1, at[q + 1])
++            # A gap that is too wide mostly shows it at a few frequencies.
++            if agree(*pair, np.unique(inner[len(inner) * np.arange(1, 4) // 4])) and agree(*pair, inner):
++                settled.add(hz[at[q]])
++            else:
++                fresh.append(
++                    float(hz[inner[abs(np.log(hz[inner] ** 2 / (hz[at[q]] * hz[at[q + 1]]))).argmin()]])
++                )
++        if not fresh:
++            return z
 diff --git b/pi_analyzer/system.py b/pi_analyzer/system.py
 new file mode 100644
-index 0000000..f7e4801
+index 0000000..1c11e8f
 --- /dev/null
 +++ b/pi_analyzer/system.py
-@@ -0,0 +1,996 @@
+@@ -0,0 +1,1137 @@
 +"""One sparse system for the sheets and wires of all nets.
 +
 +The pieces of copper stand in a sequence. The current of each returns in the earlier ones at the same place,
@@ -2825,10 +3458,12 @@ index 0000000..f7e4801
 +
 +from collections import defaultdict
 +from dataclasses import replace
-+from math import ceil, exp, hypot, log, log1p, log2, pi, sqrt
++from itertools import pairwise
++from math import ceil, exp, hypot, log1p, log2, pi, sqrt
 +from mmap import ACCESS_READ, mmap
 +
 +import numpy as np
++import psutil
 +import shapely as sh
 +from scipy import sparse
 +from scipy.sparse.linalg import splu
@@ -2841,14 +3476,13 @@ index 0000000..f7e4801
 +from .mesh import MU, leave, spacing, triangulate, wells
 +from .order import dissect
 +from .stack import Stack, closed, code
++from .sweep import balance
 +
 +# Radius of the access via that is assumed under a reference pad without copper.
 +LAND = 25e-6
 +# Conductance of a joint between two terminals.
 +JOINT = 1e7
 +MAX_FACES = 30000
-+# Cells of the grid on which charges are divided anew, in largest distances of the mesh points.
-+LATTICE = 3
 +
 +
 +class Mesh:
@@ -2856,8 +3490,9 @@ index 0000000..f7e4801
 +
 +
 +class System:
-+    def __init__(self, layout, circuit, reference, max_hz, check=lambda: None):
-+        self.check, self.max_hz, self.layout, self.circuit = check, max_hz, layout, circuit
++    def __init__(self, layout, circuit, reference, max_hz, check=lambda: None, several=map):
++        self.check, self.several = check, several
++        self.max_hz, self.layout, self.circuit = max_hz, layout, circuit
 +        self.size = min(spacing(metal, max_hz) for metal in layout.layers.values())
 +        for net in layout.nets.values():
 +            for sheet in net.sheets:
@@ -2872,6 +3507,7 @@ index 0000000..f7e4801
 +        self._cut()
 +        self._ways()
 +        self.meshes = [None] * len(self.stack.pieces)
++        self.rate = 0.0  # memory per unknown that a solution takes, known after the first
 +        self.assemble({})
 +
 +    # ---- wires and places ------------------------------------------------------------------------------
@@ -2895,18 +3531,16 @@ index 0000000..f7e4801
 +        self._seats()
 +        if reference and self.stack.pieces:
 +            # Some simple files give a pad on an outer layer but omit its access via.
-+            n = len(g.nodes)
-+            a, b = np.array(g.joined(), int).reshape(-1, 2).T
-+            _, part = sparse.csgraph.connected_components(
-+                sparse.coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n)), directed=False
-+            )
-+            held = set(part[self.seat >= 0].tolist())
++            held, part = self._sets(-1 - np.array(g.joined(), int).reshape(-1, 2))
++            held = set(held.tolist())
 +            sheets = [p for p in self.stack.pieces if p.ground]
 +            for i in sorted(ends):
 +                x, y, layer, net = g.nodes[i]
 +                if net != reference or part[i] in held:
 +                    continue
-+                other = min({p.sheet.layer for p in sheets}, key=lambda k: abs(layers[k].z - layers[layer].z))
++                other = min(
++                    {p.sheet.layer for p in sheets}, key=lambda k: abs(layers[k].z - layers[layer].z)
++                )
 +                solid = sh.union_all([p.solid for p in sheets if p.sheet.layer == other])
 +                at = sh.Point(x, y)
 +                near = sh.shortest_line(solid, at).coords[0]
@@ -2925,6 +3559,41 @@ index 0000000..f7e4801
 +        self.used = np.zeros(len(g.nodes), bool)
 +        self.used[[i for pair in g.joined() for i in pair]] = True
 +        self.used[list(ends)] = True
++        self.stack.keep(set(self.seat[self.used].tolist()))
++        if any(not p.ground for p in self.stack.loose):
++            self.warnings.add("접점이 없는 전원면 조각 제외 · 도체 연결 확인 필요")
++        self._seats()
++        gnd = np.array([net == reference for *_, net in g.nodes])
++        pairs = self._ties()
++        _, part = self._sets(-1 - pairs[~gnd[pairs].any(axis=1)])
++        driven = {part[i] for a, b in self.ports for i in (*a, *b) if not gnd[i]}
++        ends = [
++            (a[0], b[0]) if gnd[b[0]] else (b[0], a[0])
++            for _, a, b in self.parts
++            if gnd[a[0]] != gnd[b[0]]
++        ]
++        if stray := sum(part[i] not in driven for i, _ in ends):
++            self.warnings.add(f"포트까지 도체 경로가 없는 소자 {stray}개 · 패드와 평면 연결 확인 필요")
++
++    def _ties(self):
++        """Pairs of nodes that copper or a component joins, or that are one terminal."""
++        both = [side for *_, a, b in (*self.ports, *self.parts) for side in (a, b)]
++        pairs = self.graph.joined() + [(x, y) for side in both for x, y in pairwise(side)]
++        return np.array(pairs + [(a[0], b[0]) for _, a, b in self.parts], int).reshape(-1, 2)
++
++    def _sets(self, pairs):
++        """Number of the set of every piece and of every node that hang together by some pairs.
++
++        In the pairs nodes count down from -1. A node on a piece belongs to it.
++        """
++        count = len(self.stack.pieces)
++        node = np.where(self.seat >= 0, self.seat, count + np.arange(len(self.seat)))
++        a, b = np.where(pairs < 0, node[np.maximum(-1 - pairs, 0)], pairs).T
++        size = count + len(node)
++        _, group = sparse.csgraph.connected_components(
++            sparse.coo_matrix((np.ones(len(a)), (a, b)), shape=(size, size)), directed=False
++        )
++        return group[:count], group[node]
 +
 +    def _seats(self):
 +        """The piece of the same net at every node, or -1."""
@@ -3021,10 +3690,14 @@ index 0000000..f7e4801
 +        for path, parts in groups.items():
 +            a, b = np.array([(both[k][0][0], both[k][1][0]) for k in parts]).T
 +            # The pads of a component meet in the middle of the longest part, which is on no edge.
-+            *_, (way, length, _, middle) = self._along(self.xy[a], self.xy[b], self.radius[a], *path, edges)
++            *_, (way, length, _, middle) = self._along(
++                self.xy[a], self.xy[b], self.radius[a], *path, edges
++            )
 +            order = np.lexsort((length, way))
 +            middle = middle[order[np.searchsorted(way[order], np.arange(len(parts)), side="right") - 1]]
-+            node, at = np.array([(i, n) for n, k in enumerate(parts) for i in (*both[k][0], *both[k][1])]).T
++            node, at = np.array(
++                [(i, n) for n, k in enumerate(parts) for i in (*both[k][0], *both[k][1])]
++            ).T
 +            way = self._along(self.xy[node], middle[at], self.radius[node], *path, edges)
 +            self.pads.append((node, np.array(parts)[at], way))
 +            for n, column in zip(at, way[1]):
@@ -3047,13 +3720,17 @@ index 0000000..f7e4801
 +        way = np.r_[way[cut], np.tile(np.arange(n), 2)]
 +        part = np.r_[np.clip(part, 0, 1), np.zeros(n), np.ones(n)]
 +        piece = np.r_[owner[cut], np.full(2 * n, -1)]
-+        high = np.array([abs(layers[p.sheet.layer].z - layers[layer].z) for p in stack.pieces] + [0.0])[piece]
++        high = np.array([abs(layers[p.sheet.layer].z - layers[layer].z) for p in stack.pieces] + [0.0])[
++            piece
++        ]
 +        long = np.linalg.norm(stop - start, axis=1)
 +        order = np.lexsort((high, np.round(part * long[way], 9), way))
 +        way, part, piece, high = way[order], part[order], piece[order], high[order]
 +        length = (part[1:] - part[:-1]) * long[way[:-1]]
 +        here = np.flatnonzero((way[1:] == way[:-1]) & ((length > 1e-9) | (long[way[:-1]] <= 1e-9)))
-+        middle = start[way[here]] + ((part[here] + part[here + 1]) / 2)[:, None] * (stop - start)[way[here]]
++        middle = (
++            start[way[here]] + ((part[here] + part[here + 1]) / 2)[:, None] * (stop - start)[way[here]]
++        )
 +        label = self._beside(middle, layer, side)
 +        first = np.searchsorted(way[here], np.arange(n))
 +        last = np.searchsorted(way[here], np.arange(n), side="right") - 1
@@ -3067,7 +3744,12 @@ index 0000000..f7e4801
 +            label[k],
 +            label[k + 1],
 +        )
-+        return label[first], label[last], changes, (way[here], np.maximum(length[here], 1e-12), label, middle)
++        return (
++            label[first],
++            label[last],
++            changes,
++            (way[here], np.maximum(length[here], 1e-12), label, middle),
++        )
 +
 +    def _path(self, a, b):
 +        """Layer and side on which the current of a component runs between its pads, away from the planes."""
@@ -3102,11 +3784,17 @@ index 0000000..f7e4801
 +                    if part.area <= 0:
 +                        continue
 +                    at = part.representative_point()
-+                    self.copper[next(i for i in mine if stack.pieces[i].solid.intersects(at))].append(part)
++                    for i in mine:
++                        if stack.pieces[i].solid.intersects(at):
++                            self.copper[i].append(part)
 +        for p, piece in enumerate(stack.pieces):
 +            # No current reaches what the openings have cut off.
-+            reached = [s for s in self.copper[p] if len(piece.xy) and sh.intersects_xy(s, *piece.xy.T).any()]
-+            self.copper[p] = [self._outline(s, piece) for s in reached or [max(self.copper[p], key=sh.area)]]
++            reached = [
++                s for s in self.copper[p] if len(piece.xy) and sh.intersects_xy(s, *piece.xy.T).any()
++            ]
++            self.copper[p] = [
++                self._outline(s, piece) for s in reached or [max(self.copper[p], key=sh.area)]
++            ]
 +            # The others see this copper from now on, and have the same points on its edges.
 +            piece.solid = closed(sh.union_all([shape for shape, *_ in self.copper[p]]))
 +            sh.prepare(piece.solid)
@@ -3120,14 +3808,19 @@ index 0000000..f7e4801
 +        pitch = size / 2 ** max(0, ceil(log2(size / max(10e-6, sqrt(shape.area / 270)))))
 +        xmin, ymin, xmax, ymax = shape.bounds
 +        if (xmax - xmin) * (ymax - ymin) > MAX_FACES * size**2:
-+            self.warnings.add("평면 크기에 비해 최고 주파수가 높아 메시 간격 확대 · 고주파 공진 오차 가능")
-+        least = max(sqrt((xmax - xmin) * (ymax - ymin) / MAX_FACES), max(xmax - xmin, ymax - ymin) / MAX_FACES)
++            self.warnings.add(
++                "평면 크기에 비해 최고 주파수가 높아 메시 간격 확대 · 고주파 공진 오차 가능"
++            )
++        least = max(
++            sqrt((xmax - xmin) * (ymax - ymin) / MAX_FACES), max(xmax - xmin, ymax - ymin) / MAX_FACES
++        )
 +        pitch *= 2 ** max(0, round(log2(least / pitch)))
 +        inside = np.flatnonzero(sh.intersects_xy(shape, *piece.xy.T))
 +        outline = shape.simplify(min(1e-6 if shape.interiors else 5e-6, pitch / 50))
-+        if abs(outline.area - shape.area) > shape.area * 0.002 or not sh.intersects_xy(
-+            outline, *piece.xy[inside].T
-+        ).all():
++        if (
++            abs(outline.area - shape.area) > shape.area * 0.002
++            or not sh.intersects_xy(outline, *piece.xy[inside].T).all()
++        ):
 +            outline = shape
 +        return sh.segmentize(outline, pitch), pitch, inside, shape.area
 +
@@ -3142,14 +3835,20 @@ index 0000000..f7e4801
 +                if way * (layers[layer].z - z) <= 0:
 +                    continue
 +                own, tree = stack.trees[layer]
-+                there = [(i, stack.pieces[i]) for i in np.sort(own[tree.query(piece.solid, predicate="intersects")])]
-+                lines += [sh.intersection(self.rims[i], piece.solid if q.ground else free) for i, q in there]
++                there = [
++                    (i, stack.pieces[i])
++                    for i in np.sort(own[tree.query(piece.solid, predicate="intersects")])
++                ]
++                lines += [
++                    sh.intersection(self.rims[i], piece.solid if q.ground else free) for i, q in there
++                ]
 +                free = free.difference(sh.union_all([q.solid for _, q in there if q.ground]))
 +        return sh.union_all(lines) if lines else None
 +
 +    def _mesh(self, p, seeds):
 +        """Triangulate a piece and find the zones of its faces and vertices."""
-+        stack, layers = self.stack, self.layout.layers
++        self.check()
++        stack = self.stack
 +        piece, m = stack.pieces[p], Mesh()
 +        layer = piece.sheet.layer
 +        m.extra, m.wells = [], []
@@ -3179,7 +3878,6 @@ index 0000000..f7e4801
 +        middle = corners.mean(axis=1)
 +        m.pitch, m.seeds = self.size, 0 if seeds is None else len(seeds)
 +        m.zone, m.columns = stack.columns(middle, layer, p, crowding=round(crowding, 3))
-+        m.law = np.array([self._law(c) for c in m.columns])
 +        # A vertex between two zones belongs to the one with the smaller impedance.
 +        m.home = np.zeros(len(m.points), int)
 +        for k in np.argsort([self._left(c) for c in m.columns], kind="stable"):
@@ -3210,13 +3908,18 @@ index 0000000..f7e4801
 +            hubs.append(hub)
 +            wide.append(lands[hub])
 +            if len(group) > 1:
-+                wide[-1] = sqrt(sh.union_all(sh.buffer(sh.points(m.points[pins[group]]), lands[group])).area / pi)
++                wide[-1] = sqrt(
++                    sh.union_all(sh.buffer(sh.points(m.points[pins[group]]), lands[group])).area / pi
++                )
 +            sets.append(sorted({*(q for i in group for q in tied[i]), *(int(pins[i]) for i in group)}))
 +            m.same[sets[-1]] = pins[hub]
 +            m.home[sets[-1]] = m.home[pins[hub]]
 +            m.slot[inside[group]] = len(hubs) - 1
 +        m.pins, wide = pins[hubs] if hubs else np.empty(0, int), np.array(wide)
-+        star = [np.bincount(np.r_[ia, ib], np.tile(w.ravel(), 2), len(m.points))[m.pins] for w in (m.cot, solid)]
++        star = [
++            np.bincount(np.r_[ia, ib], np.tile(w.ravel(), 2), len(m.points))[m.pins]
++            for w in (m.cot, solid)
++        ]
 +        m.squares, m.extra, covered = wells(
 +            m.points, ia, ib, solid.ravel(), m.pins, wide, sets, star[0] / star[1]
 +        )
@@ -3263,7 +3966,9 @@ index 0000000..f7e4801
 +            for j, p in enumerate(column.members):
 +                names = self._phi(p, xy[at])
 +                if sign:
-+                    self.varied.append((rows[at], names, np.full(len(at), law), np.full(len(at), j), sign))
++                    self.varied.append(
++                        (rows[at], names, np.full(len(at), law), np.full(len(at), j), sign)
++                    )
 +                if charged or not sign:
 +                    self._sum(rows[at], names, -column.parts[j])
 +
@@ -3272,7 +3977,9 @@ index 0000000..f7e4801
 +
 +    def _branch(self, key, a, b, weights):
 +        """Admittances `key` times `weights` between two potentials, or from one to the earlier pieces."""
-+        self.branches[key].append((np.asarray(a), None if b is None else np.asarray(b), np.asarray(weights, float)))
++        self.branches[key].append(
++            (np.asarray(a), None if b is None else np.asarray(b), np.asarray(weights, float))
++        )
 +
 +    def assemble(self, seeds):
 +        self.count = self.names = self.matched = self.asked = self.beside = 0
@@ -3281,10 +3988,10 @@ index 0000000..f7e4801
 +        pieces = self.stack.pieces
 +        for piece in pieces:
 +            piece.phi, piece.asked = self._fresh(len(piece.xy)), []
-+        for p in range(len(pieces)):
-+            self.check()
-+            if self.meshes[p] is None or self.meshes[p].seeds != len(seeds.get(p, ())):
-+                self.meshes[p] = self._mesh(p, seeds.get(p))
++        todo = [p for p, m in enumerate(self.meshes) if m is None or m.seeds != len(seeds.get(p, ()))]
++        for p, m in zip(todo, self.several(lambda p: self._mesh(p, seeds.get(p)), todo)):
++            self.meshes[p] = m
++            m.law = np.array([self._law(c) for c in m.columns])
 +        self.cells = sum(len(m.faces) for m in self.meshes)
 +        self._wires()
 +        for p in range(len(pieces) - 1, -1, -1):
@@ -3378,7 +4085,9 @@ index 0000000..f7e4801
 +                continue
 +            extra = np.diag(turn.T @ loss @ turn)
 +            keys = [("metal", t, skin * (1 + d) ** 2) for t, d in zip(values, extra)]
-+            self.bundles.append((full[a.astype(int)], full[b.astype(int)], turn * np.sqrt(w)[:, None], keys))
++            self.bundles.append(
++                (full[a.astype(int)], full[b.astype(int)], turn * np.sqrt(w)[:, None], keys)
++            )
 +        for key, rows in g.caps.items():
 +            i, w = np.array(rows, float).T
 +            i = i.astype(int)
@@ -3396,7 +4105,9 @@ index 0000000..f7e4801
 +            if len(names) == 1:
 +                return names[0]
 +            hub = self._new(self.xy[nodes[:1]])
-+            self._branch(("metal", 0.0, 0.0), np.repeat(hub, len(names)), names, np.full(len(names), JOINT))
++            self._branch(
++                ("metal", 0.0, 0.0), np.repeat(hub, len(names)), names, np.full(len(names), JOINT)
++            )
 +            return hub[0]
 +
 +        def series(a, b, k):
@@ -3508,16 +4219,18 @@ index 0000000..f7e4801
 +    def _spread(self, m, area):
 +        """Charges divide among the earlier pieces by the dielectric, and not as the currents do.
 +
-+        The difference is smooth and is taken at one place in every cell of a coarse grid.
++        The difference is smooth and is taken at one place in every cell of a grid as wide as the mesh.
 +        """
 +        middle = m.points[m.faces].mean(axis=1)
 +        for k, column in enumerate(m.columns):
 +            if not column.charge:
 +                continue
 +            mine = np.flatnonzero(m.zone == k)
-+            cell = np.unique(np.floor(middle[mine] / (LATTICE * m.pitch)), axis=0, return_inverse=True)[1].ravel()
++            cell = np.unique(np.floor(middle[mine] / m.pitch), axis=0, return_inverse=True)[1].ravel()
 +            weight = np.bincount(cell, area[mine])
-+            centre = np.stack([np.bincount(cell, area[mine] * x) / weight for x in middle[mine].T], axis=1)
++            centre = np.stack(
++                [np.bincount(cell, area[mine] * x) / weight for x in middle[mine].T], axis=1
++            )
 +            order = np.lexsort((((middle[mine] - centre[cell]) ** 2).sum(axis=1), cell))
 +            face = mine[order[np.searchsorted(cell[order], np.arange(len(weight)))]]
 +            plain, rows = self._fresh(len(face)), self._fresh(len(face))
@@ -3538,12 +4251,15 @@ index 0000000..f7e4801
 +            return np.where(names >= 0, names, n + alias[np.maximum(-1 - names, 0)])
 +
 +        offset = np.cumsum([0, *(len(spec[1]) - 1 for spec in self.laws)])
-+        rows, cols, values = (np.concatenate(v or [[]]) for v in zip(*self.constant)) if self.constant else [
-+            np.empty(0, int)
-+        ] * 3
++        rows, cols, values = (
++            (np.concatenate(v or [[]]) for v in zip(*self.constant))
++            if self.constant
++            else [np.empty(0, int)] * 3
++        )
 +        rows, cols = -1 - rows, place(cols)
 +        varied = [
-+            (-1 - r, place(c), offset[law] + j, np.full(len(r), sign)) for r, c, law, j, sign in self.varied
++            (-1 - r, place(c), offset[law] + j, np.full(len(r), sign))
++            for r, c, law, j, sign in self.varied
 +        ]
 +        rows_v, cols_v, slot, sign = (
 +            (np.concatenate(v) for v in zip(*varied)) if varied else [np.empty(0, int)] * 4
@@ -3580,13 +4296,20 @@ index 0000000..f7e4801
 +        )
 +        row, col = key // total, key % total
 +        self.levels = []
-+        for start, stop in zip(cuts, cuts[1:]):
++        for start, stop in pairwise(cuts):
 +            span = np.flatnonzero((row >= start) & (row < stop))
 +            parts = []
 +            for mine, shift, width in ((col[span] < n, 0, n), (col[span] >= n, n, start)):
 +                use = span[mine]
 +                index = np.searchsorted(row[use], np.arange(start, stop + 1))
-+                parts.append((use, (col[use] - shift).astype(np.int32), index.astype(np.int32), (stop - start, width)))
++                parts.append(
++                    (
++                        use,
++                        (col[use] - shift).astype(np.int32),
++                        index.astype(np.int32),
++                        (stop - start, width),
++                    )
++                )
 +            self.levels.append(parts)
 +        # Admittances: the entries of three blocks as sums over the classes.
 +        self.keys = list(self.branches)
@@ -3618,7 +4341,8 @@ index 0000000..f7e4801
 +            a, b = (np.concatenate(v) for v in zip(*edges))
 +            m = np.arange(len(a))
 +            self.coupled = sparse.csr_matrix(
-+                (np.r_[np.ones(len(a)), -np.ones(len(a))], (np.r_[m, m], np.r_[a, b])), shape=(len(a), total)
++                (np.r_[np.ones(len(a)), -np.ones(len(a))], (np.r_[m, m], np.r_[a, b])),
++                shape=(len(a), total),
 +            )
 +        for m in self.meshes:
 +            m.corners = moved(place(m.corners))
@@ -3637,48 +4361,32 @@ index 0000000..f7e4801
 +        self._anchor()
 +
 +    def _anchor(self):
-+        """Hold one potential of every set of conductors that nothing else ties to the others."""
-+        stack, g = self.stack, self.graph
-+        count = len(stack.pieces)
-+        node = np.where(self.seat >= 0, self.seat, count + np.arange(len(self.seat)))
-+        pairs = g.joined()
-+        pairs += [(x, y) for *_, a, b in (*self.ports, *self.parts) for side in (a, b) for x, y in zip(side, side[1:])]
-+        pairs += [(a[0], b[0]) for _, a, b in self.parts]
-+        size = count + len(self.seat)
-+        a, b = node[np.array(pairs, int).reshape(-1, 2).T]
-+        _, group = sparse.csgraph.connected_components(
-+            sparse.coo_matrix((np.ones(len(a)), (a, b)), shape=(size, size)), directed=False
-+        )
-+        # What a set leans on besides itself fixes its potential by the charge between them.
-+        leans = defaultdict(set)
-+        for p, m in enumerate(self.meshes):
-+            leans[group[p]] |= {group[q] for column in m.columns for q in column.members}
-+        charged = {group[node[i]] for rows in g.caps.values() for i, _ in rows}
-+        self.keep = np.ones(self.count, bool)
-+        reach = [(group[p], q) for p in range(count) for q in leans[group[p]]]
-+        for s in np.unique(group[np.r_[np.arange(count), node[self.used]]]):
-+            own = np.flatnonzero(group[:count] == s)
-+            if len(own):
-+                if not leans[s] - {s}:
-+                    self.keep[self.meshes[own[0]].first[0]] = False
-+            else:
-+                wires = np.flatnonzero(self.used & (group[node] == s))
-+                if s not in charged:
-+                    self.keep[self.direct[wires[0]] if self.direct[wires[0]] >= 0 else 0] = False
-+        # A port needs a way back, through copper, components or charge.
-+        a, b = np.array(reach, int).reshape(-1, 2).T
-+        _, whole = sparse.csgraph.connected_components(
-+            sparse.coo_matrix((np.ones(len(a)), (a, b)), shape=(size, size)), directed=False
-+        )
++        """Hold one potential of every set of conductors that nothing ties to the others, not even charge."""
++        pairs = [
++            (p, q) for p, m in enumerate(self.meshes) for column in m.columns for q in column.members
++        ]
++        # A wire with a charge leans on the next sheets.
++        wires = {i for rows in self.graph.caps.values() for i, _ in rows}
++        pairs += [(-1 - i, q) for i in wires for q in self.columns[self.column[i]].members]
++        own, part = self._sets(np.vstack((-1 - self._ties(), np.array(pairs, int).reshape(-1, 2))))
 +        for k, (plus, minus) in enumerate(self.ports):
-+            if whole[group[node[plus[0]]]] != whole[group[node[minus[0]]]]:
++            if part[plus[0]] != part[minus[0]]:
 +                raise ValueError(
 +                    f"P{k + 1} · 포트의 전류 귀환 경로가 없습니다. 소자 연결, 평면 및 기준 NET 확인 필요"
 +                )
++        self.keep = np.ones(self.count, bool)
++        for s in np.unique(np.r_[own, part[self.used]]):
++            first = np.flatnonzero(own == s)
++            # The first piece of a set has none to lean on.
++            self.keep[self.meshes[first[0]].first[0] if len(first) else self.direct[part == s].max()] = (
++                False
++            )
 +        self.keep = np.flatnonzero(self.keep)
 +        # Any values will do for the pattern, but equal ones would cancel.
 +        ones = [np.ones(len(keys)) for *_, keys in self.bundles]
-+        k = self.matrix(np.linspace(1, 2, len(self.keys)), np.linspace(0.3, 0.4, self.moving.shape[1]), ones)[0]
++        k = self.matrix(
++            np.linspace(1, 2, len(self.keys)), np.linspace(0.3, 0.4, self.moving.shape[1]), ones
++        )[0]
 +        self.order = dissect(k[self.keep][:, self.keep], self.where[self.keep])
 +
 +    # ---- solution --------------------------------------------------------------------------------------
@@ -3706,61 +4414,122 @@ index 0000000..f7e4801
 +            [np.column_stack([metal(t, skin, jw) for _, t, skin in keys]) for *_, keys in self.bundles],
 +        )
 +
-+    def matrix(self, admittance, share, bundles):
-+        """The matrix of the unknowns at one frequency, and the potentials of places in them."""
-+        data = self.fixed + self.moving @ share
-+        raised = sparse.csr_matrix((0, self.count), dtype=complex)
-+        for own, lower in self.levels:
-+            rows = [sparse.csr_matrix((data[use], col, index), shape=shape) for use, col, index, shape in (own, lower)]
-+            raised = sparse.vstack([raised, rows[0] + rows[1] @ raised], format="csr")
-+        whole, side, inner = (
++    def _rows(self, data):
++        """How the potentials of places follow from the unknowns and from those before them, level by level."""
++        return [
++            [sparse.csr_matrix((data[use], col, index), shape=shape) for use, col, index, shape in level]
++            for level in self.levels
++        ]
++
++    def _joined(self, admittance):
++        """Admittances among the unknowns, from them to the potentials of places, and among these."""
++        return [
 +            sparse.csr_matrix((table @ admittance, col, index), shape=shape)
 +            for table, col, index, shape in self.blocks
-+        )
++        ]
++
++    def matrix(self, admittance, share, bundles):
++        """The matrix of the unknowns at one frequency, and the potentials of places in them."""
++        raised = sparse.csr_matrix((0, self.count), dtype=complex)
++        for own, lower in self._rows(self.fixed + self.moving @ share):
++            raised = sparse.vstack([raised, own + lower @ raised], format="csr")
++        whole, side, inner = self._joined(admittance)
 +        half = side @ raised
 +        k = whole + half + half.T + raised.T @ (inner @ raised)
 +        if self.coupled is not None:
 +            ends = self.coupled[:, : self.count] + self.coupled[:, self.count :] @ raised
-+            y = sparse.block_diag([(turn * row) @ turn.T for (_, _, turn, _), row in zip(self.bundles, bundles)])
++            y = sparse.block_diag(
++                [(turn * row) @ turn.T for (_, _, turn, _), row in zip(self.bundles, bundles)]
++            )
 +            k = k + ends.T @ (y.tocsr() @ ends)
 +        drive = self.load[: self.count] + raised.T @ self.load[self.count :]
 +        return k.tocsr(), drive.toarray(), raised
 +
++    def slope(self, hz, models, x, z, step=1e-4):
++        """Change of the port impedance z with the logarithm of the frequency, from the solution x at one.
++
++        2 b'x - x'Kx does not change with x at the solution. So its change with the frequency alone counts.
++        The ports are combined to loads of impedance one. Else the charge of the planes, which all ports see
++        alike and which is large at a low frequency, would drown the small difference between two ports.
++        """
++        units, back = balance(z)
++        x, load = x @ units.T, self.load[self.count :] @ units.T
++        near = hz * np.array([1 - step, 1.0, 1 + step])
++        admittance, share, front, bundles = self.functions(
++            near, {k: m.impedance(near) for k, m in models.items()}
++        )
++        change = lambda rows: (rows[2] - rows[0]) / (2 * step)
++        low, moved = np.empty((0, x.shape[1]), complex), np.empty((0, x.shape[1]), complex)
++        for (own, lower), (own_, lower_) in zip(
++            self._rows(self.fixed + self.moving @ share[1]), self._rows(self.moving @ change(share))
++        ):
++            low, moved = (
++                np.vstack((low, own @ x + lower @ low)),
++                np.vstack((moved, own_ @ x + lower_ @ low + lower @ moved)),
++            )
++        (_, side, inner), (whole_, side_, inner_) = (
++            self._joined(admittance[1]),
++            self._joined(change(admittance)),
++        )
++        drawn = load - side.T @ x - inner @ low
++        half = x.T @ (side_ @ low)
++        slope = -(x.T @ (whole_ @ x) + half + half.T + low.T @ (inner_ @ low))
++        if self.coupled is not None:
++            ends = self.coupled @ np.vstack((x, low))
++            turn = sparse.block_diag([turn for _, _, turn, _ in self.bundles]).tocsr()
++            ends = turn.T @ ends
++            drawn -= self.coupled[:, self.count :].T @ (
++                turn @ (np.concatenate([y[1] for y in bundles])[:, None] * ends)
++            )
++            slope -= ends.T @ (np.concatenate([change(y) for y in bundles])[:, None] * ends)
++        slope += drawn.T @ moved + moved.T @ drawn
++        return back @ slope @ back.T + np.diag(change(front))
++
 +    def solve(self, hz, models, fields=False):
-+        """Impedance of the ports at one frequency and the indicators of the triangles if asked for."""
-+        models = {k: model.impedance(np.array([hz])) for k, model in models.items()}
-+        admittance, share, front, bundles = self.functions([hz], models)
++        """Impedance of the ports at one frequency, and its slope or with `fields` the indicators of the triangles."""
++        self.check()
++        admittance, share, front, bundles = self.functions(
++            [hz], {k: model.impedance(np.array([hz])) for k, model in models.items()}
++        )
 +        k, b, raised = self.matrix(admittance[0], share[0], [y[0] for y in bundles])
-+        lu = factor(k[self.keep][:, self.keep], self.order)
++        lu, entries = factor(k[self.keep][:, self.keep], self.order)
++        # Entries of the factors with their indices and the room they grow in, and copies of the fields.
++        self.rate = max(self.rate, (40 * entries + 8 * b.nbytes) / self.count)
++        self.check()
 +        x = np.zeros((self.count, b.shape[1]), complex)
 +        x[self.keep] = lu(b[self.keep])
 +        z = b.T @ x + np.diag(front[0])
 +        if not fields:
-+            return z, None
++            return tuple((a + a.T) / 2 for a in (z, self.slope(hz, models, x, z)))
 +        x, energy, etas = np.vstack((x, raised @ x)), np.maximum(abs(np.diag(z)), 1e-300), []
 +        for m in self.meshes:
 +            laws = admittance[0][[self.keys.index(("sheet", law)) for law in m.law]]
-+            etas.append(adapt.indicators(m, lambda part, m=m: x[:, part][m.corners], laws[m.zone], energy))
++            etas.append(
++                adapt.indicators(m, lambda part, m=m: x[:, part][m.corners], laws[m.zone], energy)
++            )
 +        return z, etas
 +
-+    def refine(self, hz, models, tolerance, passes, threads, note=None):
-+        """Split triangles until the impedance at a few frequencies settles."""
++    def refine(self, hz, models, tolerance, passes, run, note=lambda step, change: None):
++        """Split triangles until the impedance at a few frequencies settles. `run` maps the solution over them."""
 +        probes = sorted({hz[np.argmin(abs(hz - f))] for f in hz[-1] * np.array(adapt.PROBES)})
 +        seeds, last, cells, changes = {}, None, [], [None]
 +        for step in range(passes + 1):
-+            found = list(threads.map(lambda f: self.solve(f, models, True), probes))
++            found = list(run(lambda f: self.solve(f, models, True), probes))
 +            z = np.array([z for z, _ in found])
 +            cells.append(self.cells)
 +            done = False
 +            if last is not None:
-+                changes.append(float(max(np.linalg.norm(a - b) / np.linalg.norm(a) for a, b in zip(z, last))))
++                changes.append(
++                    float(max(np.linalg.norm(a - b) / np.linalg.norm(a) for a, b in zip(z, last)))
++                )
 +                done = adapt.settled(cells, changes, tolerance)
-+            if note:
-+                note(step, self, z, changes[-1])
++            note(step, changes[-1])
 +            if done or step == passes:
 +                break
 +            last = z
-+            found, common = adapt.refine(self.meshes, [sum(eta) for eta in zip(*(etas for _, etas in found))])
++            found, common = adapt.refine(
++                self.meshes, [sum(eta) for eta in zip(*(etas for _, etas in found))]
++            )
 +            grown = 0
 +            for p, points in enumerate(found):
 +                # All sheets that follow an edge keep the same points on it.
@@ -3775,6 +4544,11 @@ index 0000000..f7e4801
 +            done = grown == 0 and (changes[-1] or 0) < tolerance
 +            if not grown:
 +                break
++            # shortcut: one solution of the next system has to fit, with half more for its fill and its tables.
++            # Measure both on real boards if they end here
++            if 1.5 * self.rate * (self.count + grown) > psutil.virtual_memory().available:
++                self.warnings.add("가용 메모리 부족으로 메시 세분화 중단 · 결과 확인 필요")
++                break
 +            self.assemble(seeds)
 +        self.refinement = step, changes[-1], cells[0], done
 +
@@ -3787,7 +4561,7 @@ index 0000000..f7e4801
 +
 +
 +def factor(matrix, order):
-+    """Solver of a nodal matrix, which is structurally symmetric with a dominant diagonal.
++    """Solver of a nodal matrix, which is structurally symmetric with a dominant diagonal, and its entries.
 +
 +    Rows are exchanged only for a far larger pivot, so that the order of elimination stays.
 +    """
@@ -3806,4 +4580,4 @@ index 0000000..f7e4801
 +        x[order] = lu.solve(b[order].astype(complex))
 +        return x
 +
-+    return solve
++    return solve, lu.nnz

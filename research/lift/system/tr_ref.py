@@ -9,6 +9,6 @@ for k in (n,2*n):
 p=Path(tempfile.mkdtemp())/'b.spd'; p.write_text(boards2.spd(b)); s,c=make(p,3e9); A.settled=lambda *a: False
 print('reference L',np.round(r.imag/w*1e12,1),'R',np.round(r.real*1e3,3))
 with ThreadPoolExecutor(3) as threads:
-    def note(step,sys_,z,change):
-        q=np.array([sys_.solve(f,c.models)[0][0,0] for f in HZ]); print('  ',step,sys_.cells,'L',np.round(q.imag/w*1e12,1),'R',np.round(q.real*1e3,3),[len(m.faces) for m in sys_.meshes],flush=True)
-    s.refine(HZ,c.models,1e-6,passes,threads,note)
+    def note(step,change):
+        q=np.array([s.solve(f,c.models)[0][0,0] for f in HZ]); print('  ',step,s.cells,'L',np.round(q.imag/w*1e12,1),'R',np.round(q.real*1e3,3),[len(m.faces) for m in s.meshes],flush=True)
+    s.refine(HZ,c.models,1e-6,passes,threads.map,note)

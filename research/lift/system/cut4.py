@@ -56,7 +56,7 @@ if os.environ.get('UNI'):
         print(f'   h/{div} {s.cells:7d} {[len(m.faces) for m in s.meshes]} R {q[0].real*1e3:.3f} ({100*(q[0].real/L[0].real-1):+.2f} %)  L {q[1].imag/w[1]*1e12:.1f} ({100*(q[1].imag/L[1].imag-1):+.2f} %) {q[2].imag/w[2]*1e12:.1f} ({100*(q[2].imag/L[2].imag-1):+.2f} %)',flush=True)
     sys.exit()
 with ThreadPoolExecutor(3) as threads:
-    def note(step,sys_,z,change):
-        zz=np.array([sys_.solve(f,c.models)[0] for f in HZ]); q=zz[:,0,0]
-        print(f'   {step} {sys_.cells:7d} R {q[0].real*1e3:.3f} ({100*(q[0].real/L[0].real-1):+.2f} %)  L {q[1].imag/w[1]*1e12:.1f} ({100*(q[1].imag/L[1].imag-1):+.2f} %) {q[2].imag/w[2]*1e12:.1f} ({100*(q[2].imag/L[2].imag-1):+.2f} %) warnings {len(sys_.warnings)}',flush=True)
-    s.refine(HZ,c.models,1e-6,passes,threads,note)
+    def note(step,change):
+        zz=np.array([s.solve(f,c.models)[0] for f in HZ]); q=zz[:,0,0]
+        print(f'   {step} {s.cells:7d} R {q[0].real*1e3:.3f} ({100*(q[0].real/L[0].real-1):+.2f} %)  L {q[1].imag/w[1]*1e12:.1f} ({100*(q[1].imag/L[1].imag-1):+.2f} %) {q[2].imag/w[2]*1e12:.1f} ({100*(q[2].imag/L[2].imag-1):+.2f} %) warnings {len(s.warnings)}',flush=True)
+    s.refine(HZ,c.models,1e-6,passes,threads.map,note)

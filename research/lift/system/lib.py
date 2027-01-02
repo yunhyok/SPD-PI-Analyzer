@@ -5,13 +5,13 @@ OUT=os.environ.get('OUT','../one-system-out')+'/'; os.makedirs(OUT+'fine',exist_
 sys.path[:0]=[R+'/lift/complex',R+'/lift',R+'/lift/refs2',R+'/multilayer']
 import numpy as np
 TREE=os.environ.get('TREE','../spd-lift-m'); sys.path.insert(0,TREE)
-from pi_analyzer import layout, circuits, system, api, solve_s, stack, fields
+from pi_analyzer import layout, circuits, system, api, solver, stack, fields
 def board(name):
     from cases3 import TODO3; import boards2
     p=Path(tempfile.mkdtemp())/'b.spd'; p.write_text(boards2.spd(TODO3[name]())); return p
 def make(path,top=3e9):
     c=circuits.read_circuits(path); lay=layout.read_layout(path,c,lambda *a:None,None)
-    return system.System(lay,c,solve_s.common(lay,c),top),c
+    return system.System(lay,c,solver._reference(lay,c),top),c
 
 import os
 if os.environ.get('BASE'):

@@ -51,7 +51,7 @@ def table(label,s):
         print(f'{label:8s} sheet {p} {len(q.faces):6d} cells; self term minus exact, in squares: '+' '.join(f'{d:+.4f}' for d in (g-e)[:10]),' of ',' '.join(f'{d:.3f}' for d in e[:3]),flush=True)
 table('start',s)
 with ThreadPoolExecutor(3) as threads:
-    s.refine(hz,c.models,1e-6,passes,threads,lambda step,sys_,z,ch: table(f'pass {step}',s) if step else None)
+    s.refine(hz,c.models,1e-6,passes,threads.map,lambda step,ch: table(f'pass {step}',s) if step else None)
 base=system.spacing
 for d in (2,4):
     system.spacing=lambda l,f: base(l,f)/d

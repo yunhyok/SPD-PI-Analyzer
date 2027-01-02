@@ -1,0 +1,87 @@
+a_caps                   0.8 s passes 1 cells 3924 6772 changes % - 1.29
+a_core                   2.8 s passes 1 cells 7774 11924 changes % - 0.26
+a_deep                   2.0 s passes 1 cells 6480 11992 changes % - 0.16
+a_i                      0.4 s passes 1 cells 2560 4322 changes % - 0.45
+a_ig15                   0.6 s passes 1 cells 4126 7221 changes % - 0.41
+a_ig2                    0.9 s passes 1 cells 6478 11435 changes % - 0.46
+a_ig3                    1.5 s passes 1 cells 12772 20414 changes % - 0.69
+a_ii0                    0.4 s passes 1 cells 2560 4322 changes % - 0.45
+a_ii12                   0.8 s passes 1 cells 3888 6132 changes % - 0.29
+a_ii4                    0.8 s passes 1 cells 3864 6300 changes % - 1.03
+a_iia                    0.8 s passes 1 cells 3888 7106 changes % - 0.24
+a_iib                    0.8 s passes 1 cells 3888 6520 changes % - 0.20
+a_iii                    0.3 s passes 1 cells 1942 3566 changes % - 0.24
+a_iiib                   0.6 s passes 1 cells 3252 5246 changes % - 1.19
+a_iiih                   0.4 s passes 1 cells 2560 4290 changes % - 0.24
+a_iinear                 0.8 s passes 1 cells 3900 6246 changes % - 1.11
+a_isle2                  0.7 s passes 1 cells 3252 6082 changes % - 0.75
+a_iv                     1.2 s passes 1 cells 5184 8116 changes % - 0.26
+a_mixed                  0.8 s passes 1 cells 3888 6869 changes % - 0.27
+a_nearg                  0.7 s passes 1 cells 3888 5882 changes % - 0.26
+a_nearg2                 0.8 s passes 1 cells 3888 7243 changes % - 0.15
+a_over                   1.2 s passes 1 cells 4558 8363 changes % - 0.53
+a_rail2                  2.6 s passes 1 cells 6520 11252 changes % - 0.16
+a_rail2x                 7.6 s passes 3 cells 6600 10548 19592 33970 changes % - 2.25 2.06 0.73
+a_seven                  4.0 s passes 1 cells 9070 16068 changes % - 0.52
+a_slotg                  1.5 s passes 2 cells 3844 6495 11820 changes % - 2.44 0.84
+a_split                  0.8 s passes 1 cells 3854 7071 changes % - 0.74
+a_stack                  1.2 s passes 1 cells 5280 8324 changes % - 0.86
+a_thick                  0.7 s passes 1 cells 3888 6184 changes % - 0.28
+a_v12                    0.8 s passes 1 cells 3888 6885 changes % - 0.32
+a_vi                     0.8 s passes 1 cells 3888 5954 changes % - 0.27
+a_vt                     0.8 s passes 1 cells 3888 6132 changes % - 0.29
+a_wide                   0.6 s passes 1 cells 4140 6455 changes % - 0.64
+h_hole0                  0.8 s passes 1 cells 3888 6983 changes % - 0.35
+h_hole1                  1.0 s passes 1 cells 6232 9658 changes % - 0.35
+h_hole2                  3.1 s passes 3 cells 4312 7795 15917 26200 changes % - 8.37 2.54 0.63
+h_hole4                  2.8 s passes 3 cells 3848 6175 12028 20393 changes % - 12.83 2.61 0.66
+h_hole4s                 2.2 s passes 2 cells 5144 8928 13839 changes % - 4.98 0.58
+h_hole7                  0.7 s passes 1 cells 3858 6872 changes % - 1.19
+h_hole7s                 1.4 s passes 1 cells 5162 8132 changes % - 0.14
+h_pour                   3.1 s passes 1 cells 16550 27151 changes % - 0.93
+h_pourd                  7.0 s passes 2 cells 16676 28804 50547 changes % - 1.53 1.78
+h_pours                 10.1 s passes 2 cells 19292 32132 70243 changes % - 1.41 1.18
+h_slit                   1.7 s passes 2 cells 3960 7006 12421 changes % - 6.12 0.55
+h_slit5                  1.6 s passes 2 cells 3870 6576 11938 changes % - 6.18 0.42
+h_slits                  2.2 s passes 2 cells 5290 8516 13654 changes % - 2.04 0.44
+m1_GGPG_g3               1.6 s passes 1 cells 5184 9420 changes % - 0.18
+m1_GPGG_g2               1.4 s passes 1 cells 5184 9420 changes % - 0.18
+m1_GPGG_g3               1.4 s passes 1 cells 5184 8192 changes % - 0.21
+m1_PGGG_g1               1.2 s passes 1 cells 5184 7922 changes % - 0.31
+m1_PGGG_g3               1.5 s passes 1 cells 5184 8742 changes % - 0.27
+m1_i_check               0.4 s passes 1 cells 2560 4140 changes % - 0.37
+m2_GPGPG_same            3.9 s passes 2 cells 6570 10148 19596 changes % - 2.70 0.88
+m2_GPGQG                 1.5 s passes 1 cells 5184 9420 changes % - 0.18
+m2_GPQG_thin             0.8 s passes 1 cells 3888 6322 changes % - 0.22
+m2_PGP_same              1.0 s passes 1 cells 3888 6074 changes % - 0.26
+m2_PQG                   1.2 s passes 1 cells 3840 6052 changes % - 0.31
+m2_PQG_P                 0.4 s passes 1 cells 2560 4110 changes % - 0.34
+m5_half_upper_GND        1.0 s passes 1 cells 3240 5247 changes % - 0.20
+m5_side_P_and_Q          0.7 s passes 1 cells 3854 5867 changes % - 0.23
+m5_side_by_side          1.1 s passes 1 cells 3224 5590 changes % - 0.90
+m5_small_rail            1.0 s passes 1 cells 3332 5646 changes % - 0.79
+m5_small_rail_.05-.2     0.6 s passes 1 cells 3332 5618 changes % - 0.89
+m6_er20-4_.02-.2_P-G1    5.1 s passes 1 cells 19188 30298 changes % - 0.22
+m6_er3-4.5_.1-.1_P-G1    2.4 s passes 2 cells 4344 6598 10581 changes % - 1.22 0.30
+m6_er4-10_.1-.1_P-G1     3.8 s passes 2 cells 9738 17152 27616 changes % - 1.94 1.92
+m6_er4-10_.1-.1_P-G2     3.4 s passes 1 cells 9738 16232 changes % - 1.00
+m6_t35_.05-.05           1.3 s passes 1 cells 3888 6064 changes % - 0.27
+m6_t35_.05-.2_P-G1       0.8 s passes 1 cells 3888 6880 changes % - 0.21
+m6_t35_.05-.2_P-G2       0.9 s passes 1 cells 3888 6937 changes % - 0.15
+m6_t70_.1-.1             0.7 s passes 1 cells 3888 6180 changes % - 0.28
+m7_GGPGG_0.1-0.1-0.1-0.1_P-G1   1.8 s passes 1 cells 6480 9937 changes % - 0.21
+m7_GGPGG_0.1-0.1-0.1-0.1_P-G2   2.2 s passes 1 cells 6480 10845 changes % - 0.24
+m7_GGPGG_0.1-0.1-0.9-0.1_P-G1   2.2 s passes 1 cells 6480 11501 changes % - 0.20
+m7_GGPGG_0.1-0.1-0.9-0.1_P-G2   2.0 s passes 1 cells 6480 10138 changes % - 0.47
+m7_GGPGG_0.9-0.1-0.1-0.9_P-G1   1.9 s passes 1 cells 6480 10129 changes % - 0.35
+m7_GGPGG_0.9-0.1-0.1-0.9_P-G2   1.8 s passes 1 cells 6480 10847 changes % - 0.25
+m8_PGG_.1                0.7 s passes 1 cells 3900 5880 changes % - 0.82
+m8_PG_.1                 0.4 s passes 1 cells 2568 4280 changes % - 0.93
+m8_PG_.1_2mm             0.4 s passes 1 cells 2568 4114 changes % - 0.96
+m8_PG_.4                 0.4 s passes 1 cells 2568 4332 changes % - 0.96
+p_GPG_.1-.1              0.8 s passes 1 cells 3900 5900 changes % - 0.77
+p_GPG_.1-.1v             1.5 s passes 2 cells 3900 6304 11812 changes % - 1.56 0.35
+p_GPG_.1-1.1             0.8 s passes 1 cells 3900 6370 changes % - 0.85
+p_GPG_.1-1.1v            0.8 s passes 1 cells 3900 6736 changes % - 0.89
+p_GPG_1.1-.1             0.7 s passes 1 cells 3900 6566 changes % - 0.73
+p_GPG_1.1-.1v            1.5 s passes 2 cells 3900 6560 12176 changes % - 2.87 0.46

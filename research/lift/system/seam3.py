@@ -45,8 +45,8 @@ p=Path(tempfile.mkdtemp())/'b.spd'; p.write_text(boards2.spd(b)); s,c=make(p,3e9
 L=r[:,0,0]; out=[f'{name:8s} 1/{n}: reference R {L[0].real*1e3:.3f} mOhm L {L[1].imag/w[1]*1e12:.1f} {L[2].imag/w[2]*1e12:.1f} pH |']
 A.settled=lambda *a: False
 with ThreadPoolExecutor(3) as threads:
-    def note(step,sys_,z,change):
-        q=np.array([sys_.solve(f,c.models)[0][0,0] for f in HZ])
-        if step in(0,passes): out.append(f'pass {step} {sys_.cells} R {100*(q[0].real/L[0].real-1):+.2f} % L {100*(q[1].imag/L[1].imag-1):+.2f} % {q[2].imag/w[2]*1e12:.1f} ({100*(q[2].imag/L[2].imag-1):+.2f} %)')
-    s.refine(HZ,c.models,1e-6,passes,threads,note)
+    def note(step,change):
+        q=np.array([s.solve(f,c.models)[0][0,0] for f in HZ])
+        if step in(0,passes): out.append(f'pass {step} {s.cells} R {100*(q[0].real/L[0].real-1):+.2f} % L {100*(q[1].imag/L[1].imag-1):+.2f} % {q[2].imag/w[2]*1e12:.1f} ({100*(q[2].imag/L[2].imag-1):+.2f} %)')
+    s.refine(HZ,c.models,1e-6,passes,threads.map,note)
 print(*out,flush=True)
