@@ -1,4 +1,4 @@
-"""Boards of the verification agent against the exact modal solutions: python research/lift/own.py SETS TREE [TREE ..]   (SETS like 1,2,7; 3 processes)
+"""Boards that were not used while lift was written, against the exact modal solutions: python research/lift/own.py SETS TREE [TREE ..]   (SETS like 1,2,7; 3 processes)
 A tree may carry constants: TREE:module.NAME=value. References are cached in own/."""
 import os, sys, tempfile, time
 from concurrent.futures import ProcessPoolExecutor

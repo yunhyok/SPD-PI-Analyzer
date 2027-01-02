@@ -1,5 +1,5 @@
 3000 vias, one worker, 41 points 0.1 MHz-2 GHz, mesh adaptive. Boards: research/shared/gen_board.py --layers SGPPGPPGS --rails 2 --ports 16 --seed 3 (l8r2p16); --rails 8 --ports 160 --seed 5 (r8p160)
-lift e before the openings under images were closed (04 of the record of lift): 
+lift e in the state before the openings under the images were closed (docs/method-research/lift.md):
 l8r2p16 seconds 81.57933402061462 100.11532759666443 GB 0.8334159851074219 0.9741058349609375
    1e+05-1e+06 median    5.1 P90   29.2 max    34.2
    1e+06-1e+07 median   33.1 P90   34.7 max    36.8
