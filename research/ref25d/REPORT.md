@@ -609,7 +609,9 @@ the reference shows two things to allow for:
 
 ## 6. Negative and null results
 
-* Mesh mode does not reduce the error of v0.4.0 on any of the seven boards.
+* Mesh mode does not reduce the error of v0.4.0 on any of the seven boards. [corrected 2027-01-02: true for a, b,
+  c, f and g. On d and e the finer modes lower the median of the self impedance at 0.1-1 GHz a little, d upper
+  pair 7.55 -> 5.66 %, e Q-GND 0.772 -> 0.203 %, `out/summary.md`; the rest of the error stays.]
 * Removing the GND sheet impedance is not a fix: it makes a, b, g (sheet P) right and d, e worse
   (L 0.49, 0.56), and leaves c, f (across the slot) and g (sheet Q below 10 MHz) wrong.
 * The agreement of v0.4.0 in the inductance of d and e (0.93, 0.98) is two errors cancelling.

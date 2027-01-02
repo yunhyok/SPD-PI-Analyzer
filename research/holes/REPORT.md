@@ -86,7 +86,12 @@ Measured consequences (this study, same 2.5-D model unless noted):
    The first row equals "2 P + G" = 7.846 mOhm (and 5.775 mOhm for the thick GND): the power sheet carries
    `faces_dc = 2` sheets (`mesh.py:357-358`) and the GND network adds the GND sheet again; and the 1 kHz value
    depends on the top frequency of the sweep (the number of standing waves kept, `fields.py:44`: 1 for a 100 MHz top, 2 for 1 GHz, 4 for 3 GHz).
-   I did not trace the cause further; it belongs to the plane-pair / GND tracks. It matters here because every
+   I did not trace the cause further; it belongs to the plane-pair / GND tracks. [corrected 2027-01-02: this item
+   first named `ground.py:46-51` for the dependence on the top frequency. Traced since in `out/dc_trace.txt`: with
+   the resistance and inductance of the GND sheet switched off the 18 um board gives 5.456 / 5.453 mOhm, with one
+   standing wave 7.859 / 7.857 mOhm at either top, so the GND sheet is counted twice and the number of waves
+   decides how much of it shows. The 180 um board stays at 5.544 mOhm with the GND sheet off: there the cause is
+   how `faces_dc` splits two sheets of unequal copper.] It matters here because every
    board-level R figure of this report is diluted by it and because the holes of P are applied to both of the
    "2 P" sheets.
 
@@ -171,7 +176,8 @@ Two-sided bounds, bracket width at most 0.01 %. Error of a rule = rule / exact -
 | 0.60 | +73.7 % / -42.4 % | +8.55 % | | -37.9 % | +0.67 % |
 | 0.70 | +123 % / -55.2 % | +31.2 % | | -42.6 % | +2.55 % |
 
-Irregular patterns (G error; random sequential placement, mean of both directions, three seeds):
+Irregular patterns (G error; random sequential placement, mean of both directions, two samples per
+fraction [corrected 2027-01-02: not three seeds, `out/e1_random1.txt`]):
 phi 0.05: area +5.3 %, MG +0.2 .. +0.3 %; 0.10: +10.5 %, +0.5 .. +0.6 %; 0.20: +23 %, +2.3 .. +2.5 %;
 0.30: +35 %, +3.9 .. +4.0 %; 0.40: +50 %, +6.8 .. +7.2 %. Lattice with vacancies: MG +0.13 .. +2.0 %.
 Close pairs (web 0.2 r): MG +2.0 % (phi 0.10), +4.4 % (phi 0.20). 3 x 3 chessboard of blocks: MG +1.6 % (phi 0.2).
@@ -193,7 +199,7 @@ Columns: difference from the reference in %.
 band (418 antipads r 0.25, pitch 0.8, phi 0.307 in a field across the plane; reference R 7.928 mOhm,
 L(30 MHz) 768.2 pH, first open peak 1.535 GHz, 159,564 power triangles):
 
-| variant | R(1 kHz) | ReZ(100 MHz) | L(30 MHz) | L(300 MHz) | peak f | |Z11| median / P90 (short) | power triangles |
+| variant | R(1 kHz) | ReZ(100 MHz) | L(30 MHz) | L(300 MHz) | peak f | \|Z11\| median / P90 (short) | power triangles |
 |---|---|---|---|---|---|---|---|
 | shipped, adaptive | -7.43 | +0.60 | -4.66 | -6.75 | +9.12 | 5.59 / 9.61 | 5,565 |
 | shipped, uniform | -8.66 | -0.59 | -5.89 | -8.32 | +9.12 | 7.19 / 14.96 | 4,420 |

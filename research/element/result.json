@@ -572,7 +572,7 @@
   "P2 was not tried inside the pipeline; the seven-node element has only an eigenvalue test (no |Z|, no contact rule, no timing). In experiment C part 3 the finest P1 row is capped at 0.283 mm (30,604 P1 against 39,605 P2 unknowns).",
   "The equilateral lattice was not tried with the adaptive mesh.",
   "Boards larger than 60 x 40 mm were run standalone only (experiment E), not through the pipeline; raising the point cap was not run on a large board.",
-  "Pipeline timings in the cost table are the smallest of 2 or 3 back-to-back runs on a machine shared with other jobs (scatter up to 35 %); other pipeline CPU figures are single samples; peak memory was not read for the pattern blend.",
+  "Pipeline timings in the cost table are the smallest of 2 or 3 back-to-back runs on a machine shared with other jobs (scatter up to 39 %); other pipeline CPU figures are single samples; peak memory was not read for the pattern blend.",
   "The pipeline's self impedance on the cavity board equals the plane-pair series plus about 52 pH (cause not analysed), so the pipeline self term was never compared with the analytic series; pipeline reciprocity cannot be checked because solver.py:281 symmetrises Z (reciprocity of the blended system is shown by the standalone solver, at most 2.9e-14).",
   "The repository copy research/element (taken 15:00:58 UTC) is older than this result: REPORT.md, expH.py, check_pattern_psd.py, probe_adaptive.py, queue8.sh to queue10.sh, expE.py, report_tables.py, run_tests_variant.py, variant/pi_analyzer/mesh.py and about 60 files in out/ are newer in research/element. This track did not touch the repository, so that copy was not refreshed."
  ]

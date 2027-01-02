@@ -153,7 +153,7 @@
 | `research/contacts/vh.py`, `t60_pipeline_lib.py`, `t60_pipeline.py`(같은 폴더) | 합성 도면에서 `api.analyze`를 실행하고 b1·b2와 랜드 분해 기준을 실행 중 교체로 적용. 포트 R(100 kHz), L(200 MHz) | 기준 배율 0.5와 0.25의 차이 0.11% 이내(도면 4개). field03은 배율 0.25가 극한보다 R 1.44%, L 1.92% 낮아 Aitken 외삽으로 대체 | 기준이 프로그램과 같은 모델·같은 코드. CPU, 작업자 하나 |
 | `research/contacts/t64_real_board.py` | 도면 하나에서 v0.4.0 `adaptive`·`fine`, b2 `fine`, 랜드 분해의 포트별 차이 | 내장 예제에서만 실행. 차이 0.03% 이내(랜드 분해는 0.11% 이내) | 실제 도면에서 실행된 적 없음. 옮겨야 실행됨 |
 | `research/contacts/t70_stats.py` | 도면의 접점을 이웃 간격, 변까지 거리, 구리 비율로 분류 | 내장 예제와 합성 도면 3개에서 실행(약한 접점 0.0·10.0·89.5·0.0%) | 실제 도면에서 실행된 적 없음. 옮겨야 실행됨. 분류 경계(5 반경, 2 반경, 0.6)는 이 갈래가 정한 값 |
-| `research/contacts/patches/variant_m.diff`, `research/contacts/patches/variant.diff` | 후보 m과 대조 p의 v0.4.0 대비 변경(`pi_analyzer/mesh.py`) | m은 합성 도면 2개에서 실행(`research/contacts/out/t63_merge.txt`) | 연구용 스위치. 자동 시험은 `variant_m.diff`만 갈래 밖에서 통과(본문 08.4절). v0.4.0에 적용됨은 확인함(본문 10.7절). `research/contacts/out/variant_m.diff`는 같은 변경의 일반 diff 형식 |
+| `research/contacts/patches/variant_m.diff`, `research/contacts/patches/variant.diff` | 후보 m과 대조 p의 v0.4.0 대비 변경(`pi_analyzer/mesh.py`) | m은 합성 도면 2개에서 실행(`research/contacts/out/t63_merge.txt`) | 연구용 스위치. 자동 시험은 `variant_m.diff`만 갈래 밖에서 통과(본문 08.4절). v0.4.0에 적용됨은 확인함(본문 10.7절). `research/contacts/out/variant_m.diff`는 같은 변경의 일반 diff 형식이라 `git apply`로 적용되지 않음 |
 | `research/contacts/vb.py` | 합성 도면 생성(corner, row3, neckvia, overlap, field03, antigrid 등) | 해당 없음 | 합성 도면이며 실제 도면의 통계를 대표한다는 근거 없음 |
 
 ## 참고 문헌과 확인 수준
@@ -162,7 +162,7 @@
 
 | 자료 | 어디서 열었나 | 확인 수준 | 무엇을 뒷받침하나 |
 |:---|:---|:---|:---|
-| MRST `core/utils/computeWellIndex.m`(SINTEF) | 내려받은 소스 사본 | 소스 코드 열람 | 우물 지수 `WI = 2 * pi * Kh ./ (log(re ./ radius) + ...)`(54행), 2점 플럭스용 상수 `wellConst = 0.14`(184행), 등가 반경이 우물 반경보다 작으면 오류(101-106행). d1 판단의 근거 |
+| MRST `core/utils/computeWellIndex.m`(SINTEF, GPL v3) | 내려받은 소스 사본 | 소스 코드 열람 | 우물 지수 `WI = 2 * pi * Kh ./ (log(re ./ radius) + ...)`(54행), 2점 플럭스용 상수 `wellConst = 0.14`(184행), 등가 반경이 우물 반경보다 작으면 오류(101-106행). d1 판단의 근거 |
 | OPM `opm-common`의 `WellConnections.cpp` | 내려받은 소스 사본 | 소스 코드 열람 | 상수 0.28의 등가 반경과 그 주석(195-197행), `std::min(rw, r0)`로 로그를 0에서 자름(204행). d1 판단의 근거 |
 | DuMux 1d-3d 결합 관리자(`couplingmanager1d3d_line.hh`, `_surface.hh`, `_kernel.hh`) | 내려받은 소스 사본 | 소스 코드 열람 | 선 전원을 넣는 세 방식. 선 위에서 값을 읽는 방식은 특이점 때문에 수학적으로 잘 정의되지 않는다는 주석(`_line.hh` 43-44행), 원통 표면의 점 전원(`_surface.hh` 53-54행), 플럭스 보정 계수를 쓰는 분포 전원(`_kernel.hh` 248, 295행). 보고서의 후보 판단에는 쓰이지 않음 |
 | scikit-fem 13.1.0 `CellBasis.point_source`(`cell_basis.py:205`) | 내려받은 소스 사본 | 소스 코드 열람 | 독립 P2 기준에 쓴 라이브러리와 버전. 점 전원은 그 점의 기저함수 값 벡터일 뿐 자체값의 특이성은 다루지 않음 |

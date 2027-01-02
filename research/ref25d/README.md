@@ -69,7 +69,7 @@ Z = b.solve(freqs, h=0.5e-3, ntheta=32, mass="mixed")   # (F, ports, ports) ohm
 ```
 
 * Stack: `copper`, `dielectric`, `copper`, ... A copper layer that is absent in a column is replaced
-  by resin of the dielectric above it, its thickness added to the gap.
+  by resin of the dielectric below it, its thickness added to the gap.
 * Vias: `branch(..., z=lambda w: R + 1j * w * L)` or `z=None`. The barrel itself is not modelled:
   its R and L are what you pass. A sheet that a port or branch passes without connecting to it is
   one floating potential over the disc (the rim of an anti-pad of the size of the disc).

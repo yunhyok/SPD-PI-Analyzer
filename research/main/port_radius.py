@@ -38,7 +38,7 @@ def program(board, hz, radius):
 
 
 def read(hz, z, board):
-    """MHz of the lowest |Z11| in 10-800 MHz (None when the sweep ends below) and pH near 100 MHz, as first_minimum.py."""
+    """MHz of the lowest |Z11| in 10-800 MHz (None when the sweep ends below; first_minimum.py looks up to 1 GHz) and pH near 100 MHz."""
     k = int(np.argmin(abs(hz - 100e6)))
     w = 2 * np.pi * hz[k]
     c = fm.EPS * fm.ER * fm.FACED[board][2] * fm.FACED[board][3] * 1e-6 / fm.D

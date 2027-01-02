@@ -1,11 +1,11 @@
 """Why candidate D (pairing beyond the next layer) moves the built-in example near 1 GHz, and which side is right.
 
-    python research/main/demo_pairs.py TREE_D > research/main/demo_pairs.txt
+    python research/main/demo_pairs.py TREE_D TREE_F > research/main/demo_pairs.txt
 
-TREE_D is v0.4.0 with research/multilayer/patches/variant_d.diff applied.  Part 1 runs examples/demo.spd with the
+TREE_D and TREE_F are v0.4.0 with research/multilayer/patches/variant_d.diff and variant_f.diff applied.  Part 1 runs examples/demo.spd with the
 sheet pairs that D adds switched on one at a time (none = v0.4.0).  Part 2 keeps only the four planes of the
 example (no void, vias, capacitors; GND sheets not joined; each port between the two sheets it faces at one
-place) and compares v0.4.0 and D with the exact 2.5D solution of research/multilayer/exact25d.py.
+place) and compares v0.4.0, D and F with the exact 2.5D solution of research/multilayer/exact25d.py.
 """
 
 import sys
@@ -24,11 +24,13 @@ from pi_analyzer import api, geometry  # noqa: E402
 AREA = "                area = region.area * first.fill * second.fill\n"
 SOURCE = (TREE / "pi_analyzer" / "geometry.py").read_text(encoding="utf-8")
 assert SOURCE.count(AREA) == 1 and "difference(hidden)" in SOURCE, "TREE must carry variant_d.diff"
+SOURCE_F = (Path(sys.argv[2]) / "pi_analyzer" / "geometry.py").read_text(encoding="utf-8")
+assert "candidate F" in SOURCE_F, "TREE_F must carry variant_f.diff"
 added = {}
 
 
-def program(path, hz, keep):
-    """`keep(net, net)` tells which pairs of layers that are not neighbours stay; neighbours always do."""
+def program(path, hz, keep, source=None):
+    """`keep(net, net)` tells which pairs of layers that are not neighbours stay; neighbours always do. `source` replaces geometry.py."""
 
     def chosen(u, top, v, bottom, ordered, area, distance):
         if ordered.index(bottom) - ordered.index(top) == 1:
@@ -38,7 +40,7 @@ def program(path, hz, keep):
 
     test = "                if not _chosen(u, top, v, bottom, ordered, region.area, distance):\n                    continue\n"
     geometry._chosen = chosen
-    exec(compile(SOURCE.replace(AREA, test + AREA), "geometry.py", "exec"), geometry.__dict__)
+    exec(compile(source or SOURCE.replace(AREA, test + AREA), "geometry.py", "exec"), geometry.__dict__)
     for name, module in list(sys.modules.items()):  # modules that imported names from geometry
         if name.startswith("pi_analyzer.") and module is not geometry:
             for key, value in list(vars(module).items()):
@@ -84,8 +86,9 @@ with tempfile.TemporaryDirectory() as folder:
         "exact 2.5D": Model(planes, H).solve(hz),
         "v0.4.0": program(path, hz, lambda u, v: False),
         "D": program(path, hz, lambda u, v: True),
+        "F": program(path, hz, None, SOURCE_F),
     }
-print("\n2. the four planes alone, sweep to 1.5 GHz; per port: capacitance (pF, 100 kHz), error of |Zii| at 10 MHz, first minimum (MHz)")
+print("\n2. the four planes alone, sweep to 1.5 GHz; per port: capacitance (pF, 100 kHz), error of |Zii| at 10 MHz, inductance (pH, 100 MHz), first minimum (MHz)")
 exact = results["exact 2.5D"]
 band = np.flatnonzero((hz >= 5.5e8) & (hz <= 1.1e9))
 for name, z in results.items():
@@ -94,5 +97,7 @@ for name, z in results.items():
         k = int(np.argmin(abs(z[band, p, p])))
         assert 0 < k < len(band) - 1
         error = 100 * (abs(z[2, p, p]) / abs(exact[2, p, p]) - 1)
-        cells.append(f"P{p + 1} {-1e12 / (2 * np.pi * hz[0] * z[0, p, p].imag):.1f}, {error:+.2f} %, {hz[band[k]] / 1e6:.0f}")
+        c = -1 / (2 * np.pi * hz[0] * z[0, p, p].imag)
+        w = 2 * np.pi * hz[3]
+        cells.append(f"P{p + 1} {1e12 * c:.1f}, {error:+.2f} %, {1e12 * (z[3, p, p].imag + 1 / (w * c)) / w:.1f}, {hz[band[k]] / 1e6:.0f}")
     print(f"   {name:11s} {' | '.join(cells)}")

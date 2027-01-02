@@ -53,15 +53,16 @@ into the venv.
      value was recorded: cocircular lattice and ring points after the coordinates are rounded to 1e-12 m).
      Negative sums on boundary edges exist (0 to 188 per sheet); no effect was seen.
 2. What is the relevant error source? Local SIZE where the field is singular or confined: re-entrant corners,
-   slot ends, necks, thin webs and the webs between antipads around a port. The start mesh is 2.5 to 6 % low in R
-   and 1.8 to 3.7 % off in the first resonance on slot, neck and via-field boards, for EVERY generator without
-   a size field (E2, E3). The adaptive loop repairs most of it; in mode `adaptive` it runs into its limit of
+   slot ends, necks, thin webs and the webs between antipads around a port. The start mesh is 1.5 to 6 % low in R
+   and 1.3 to 3.8 % off in the first resonance on slot, neck and via-field boards, for EVERY generator without
+   a size field (E2, E3) [corrected 2027-01-02: 2.5 to 6 % and 1.8 to 3.7 % is v0.4.0 alone]. The adaptive loop repairs most of it; in mode `adaptive` it runs into its limit of
    4 passes on neck and field with R still 1.0 to 1.3 % low.
 3. Candidates that help (same-model references, synthetic boards only):
    * Graded rings of seeds at the re-entrant corners that the adaptive loop marks (E10, about 25 lines of
      numpy in `adapt.refine`, no new dependency): R error in mode `adaptive` -1.04 -> -0.25 % (neck),
      -1.09 -> -0.44 % (field), -0.32 -> -0.27 % (slot); first-resonance shift 0.60 -> 0.09 %, 0.63 -> 0.13 %,
-     0.21 -> 0.09 %; 2 to 12 % more vertices, fewer passes. Bit-identical results on boards without re-entrant
+     0.21 -> 0.09 %; 2 to 12 % more vertices, fewer passes [corrected 2027-01-02: in the shorted runs that give R;
+     the open runs that give the resonance end with 24 to 31 % more vertices on these boards, `out/e10_cost.txt`]. Bit-identical results on boards without re-entrant
      corners. On a board with 96 corners it costs 1.8 times the vertices and reaches the accuracy of mode `fine`.
    * Equal-area polygons for the resolved circular antipads in `apertures.perforate` (E6, one line): the
      inscribed 16-gon removes 2.55 % too little copper and biases R by -1.0 % and L by -0.67 % on the holes
@@ -69,11 +70,13 @@ into the venv.
 4. Candidates that do not help: hexagonal lattice, ODT and Lloyd smoothing, Gmsh, a Delaunay-refinement start
    mesh at re-entrant corners, a bisection pre-pass for angle quality, a numpy circumcentre refinement.
    A-priori refinement around the contacts makes R WORSE (0.8 to 2.9 % low) because the contact rule corrects
-   the near field only on its patch of three vertex rings.
+   the near field only on its patch of three vertex rings. [corrected 2027-01-02: those figures are errors, not
+   changes. Against the start mesh `gk` lowers R by 0.1 to 1.2 percentage points on all seven boards run, most on
+   plate (-0.08 -> -1.29 %) and web14, least on field and neck, `out/e3_summary.txt`.]
 5. A true CDT + Ruppert mesher (Shewchuk's Triangle, PythonCDT) gives a better START mesh on thin webs only,
    equal to what two adaptive passes give; it fails on touching or tangent holes, cannot take the seeds of the
    adaptive loop (out of memory, degenerate faces), and Triangle's licence forbids bundling. Not proposed.
-6. The current generator is the most robust one tested: 0 failures on 46 awkward outlines and 120 random copper
+6. The current generator is the most robust one tested: 0 failures on 49 awkward outlines and 120 random copper
    pieces; Triangle, PythonCDT and Gmsh each fail on some.
 7. The owner's suggestion (refine step by step at a few representative frequencies until the result stays within
    a tolerance, then run the sweep) is what `reduce.refined` + `adapt.py` already do (modes `adaptive`, `fine`).
@@ -251,12 +254,12 @@ the level of the scatter from the lattice position (single meshes range from -0.
 
 ### 5.4 E4, E4b, E5: robustness and cost (`e4_robust.py`, `e4b_rings.py`, `e5_bigplate.py`)
 
-46 awkward outlines (`out/e4_cases.txt`): thin strips down to 1 um, webs, combs, spikes and notches of 0.1
+49 awkward outlines (`out/e4_cases.txt`) [corrected 2027-01-02: not 46, here and below]: thin strips down to 1 um, webs, combs, spikes and notches of 0.1
 degrees, near-coincident vertices, 3000 collinear vertices, discs of 720 segments, holes tangent to or cutting
 1 um through the rim, two holes touching, contacts 1e-7 to 1e-11 m from an edge or corner. Each attempt in a
 forked child with a limit of 20 s.
 
-| generator | failures of 46 | detail |
+| generator | failures of 49 | detail |
 |---|---|---|
 | current (shipped) | 0 | worst angles 0.0 to 180.0 degrees on contacts 1e-7 ... 1e-9 m inside an edge; strip 30 mm x 1 um: 5698 V in 0.8 s |
 | hexagonal lattice | 0 | |
@@ -271,7 +274,7 @@ current 0.17 / 178.97, Triangle 5.46 / 152.24, PythonCDT 6.68 / 152.24, Gmsh 0.0
 39,387 (5.1 s).
 
 Ring seeds at corners (E4b, `out/e4b_cases.txt`, `out/e4b_fuzz0.txt`, `out/e4b_voids.txt`): 0 failures on the
-46 outlines and the 60 fuzz boards, but the cost on sheets with many polygonal voids is high. 198 x 148 mm
+49 outlines and the 60 fuzz boards, but the cost on sheets with many polygonal voids is high. 198 x 148 mm
 plate, h = 0.988 mm:
 
 | voids | corners | current V / ms | 8 points x 4 rings V / ms | 16 points x 6 rings V / ms |
@@ -341,7 +344,7 @@ still -1.6 % (peak shift 0.94 %) at 8806 vertices; on the slot board as N^-0.68.
 | a2 | +0.10 / 0.07 / 657 | +0.04 / 0.11 / 3062 | -0.19 / 0.07 / 3420 |
 | adaptive | +0.06 / 0.08 / 616 (1.8 passes) | +0.08 / 0.07 / 5343 (4.0) | +0.04 / 0.07 / 6023 (4.0) |
 | fine | +0.16 / 0.07 / 2288 (5.5) | +0.17 / 0.03 / 9799 (6.0) | +0.07 / 0.06 / 10,650 (6.0) |
-| cdt25_adaptive | -0.03, faces of 0.0 and 180.0 degrees | -0.17 (range -0.90 ... +0.13), 0.0 and 180.0 degrees, 90th percentile of the |Z11| error 25 % | -0.15, 0.0 and 180.0 degrees |
+| cdt25_adaptive | -0.03, faces of 0.0 and 180.0 degrees | -0.17 (range -0.90 ... +0.13), 0.0 and 180.0 degrees, 90th percentile of the \|Z11\| error 25 % | -0.15, 0.0 and 180.0 degrees |
 | tri_adaptive | not run | 6 of 8 runs failed (out of memory, "Triangulation failed") | 8 of 8 failed (mesh area does not match) |
 
 What E3 shows:
@@ -471,7 +474,7 @@ many-corner board the loop marks nearly all corners (the marking takes at least 
 Largest angles rise (up to 167 degrees against 147) without a visible penalty.
 
 Limits of this evidence: five synthetic boards with axis-parallel corners; same-model references; corners of
-other angles, curved concave outlines and real boards were not run; the 46 awkward outlines were not run
+other angles, curved concave outlines and real boards were not run; the 49 awkward outlines were not run
 through the loop with the rings.
 
 ## 6. Verdict per candidate
@@ -487,7 +490,7 @@ through the loop with the rings.
 | (d'') shapely 2.2 `constrained_delaunay_triangles` | no improvement | no Steiner points (source read); would only replace a boundary recovery that did not fail once; not run in the pipeline |
 | (e) Gmsh, research only | no improvement | E1 like the others; E2 worse on web14 and holes at the shipped scale; NaN on touching holes; GPL |
 | external packages not run (CGAL Mesh_2, pygalmesh, MeshPy, DistMesh, dmsh, optimesh) | unknown, not usable | licences (GPL, AGPL parts, proprietary); ideas covered by (c), (d) |
-| (f1) graded size at CONTACTS | worse | R 0.8 to 2.9 % low on every board (E3 `gk`, `trig`, E8a) |
+| (f1) graded size at CONTACTS | worse | R lower on every board run, by 0.1 to 1.2 percentage points (E3 `gk`, E8a) [corrected 2027-01-02] |
 | (f2) rings at ALL re-entrant corners in the start mesh | promising, needs a budget | 3 to 4 times smaller start-mesh error on four boards; doubles the vertices for little on a 96-corner board and can lower R near ports; 3.7 times (8 points x 4 rings) to 17 times (16 x 6) the generator time with 8000 corners |
 | (f3) rings at the re-entrant corners the adaptive loop MARKS | confirmed improvement (same-model reference, synthetic boards) | E10 |
 | bisection pre-pass for angle quality | worse | 2.4 times the vertices and 17 times the generator time for the gain of one adaptive pass; two hangs (5.4) |
@@ -533,7 +536,7 @@ through the loop with the rings.
 * (f3): in `adapt.refine` (`adapt.py:106-116`), after `bisect`, add the ring points of `e10_marked.corner_rings`
   to the seeds of the same sheet. Suggested checks: the three boards above within the tolerances seen here;
   plate, web14, holes bit-identical; a board with an oblique re-entrant corner (the prototype uses 8 fixed
-  directions; points at equal angles across the copper sector would keep them off the two edges); the 46
+  directions; points at equal angles across the copper sector would keep them off the two edges); the 49
   awkward outlines through two passes; vertex budget on a sheet with thousands of rectangular voids.
 * `perforate`: `buffer(radius * sqrt(2 pi / (16 sin(2 pi / 16))), quad_segs=4)` at `apertures.py:30`. It shifts
   R and L of every board with resolved antipads by up to about +1 % and +0.7 %, so regression baselines move.

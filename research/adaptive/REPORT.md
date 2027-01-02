@@ -79,9 +79,9 @@ code in this study.
 | Start mesh | `pi_analyzer/mesh.py:291-293` (`spacing`), `:319`, `:28` | Grid pitch `max(10 um, min(min(2 mm, lambda/36 at the top frequency), sqrt(area/270)))` (`/12` for an outline without contacts), at most 30,000 grid points per outline (`h = max(pitch, sqrt(bbox area/30000), ...)`). Contacts and seeds are mesh vertices (`triangulate`, `:21-117`, `given = vstack(xy, contacts, seeds)` at `:46`). |
 | Representative frequencies | `pi_analyzer/reduce.py:58`, `:482` | `PROBES = (1.0, 0.7, 0.4, 0.2, 0.1, 0.01)` times the top frequency, snapped to the fixed band grid `union(geomspace 121, linspace 241)` (`solver.py:452`). Fixed fractions, independent of the board. |
 | Solve per pass | `reduce.py:464-477` (`_probe`) | One sparse LU per probe frequency, all ports as right-hand sides: the port impedance matrix of the rail group against an ideal reference, with the decoupling parts attached. |
-| Change | `reduce.py:497-498` | `max over probes of ||Z_k - Z_k(previous mesh)||_F / ||Z_k||_F`. |
+| Change | `reduce.py:497-498` | `max over probes of \|\|Z_k - Z_k(previous mesh)\|\|_F / \|\|Z_k\|\|_F`. |
 | Stop rule | `pi_analyzer/adapt.py:90-99` (`settled`) | `change < tol * (1 if previous change < tol else growth)`, `growth = min(1, cells/cells_before - 1)`. In words: two changes in a row below the tolerance, or one change whose extrapolated remainder `change/growth` is below it. |
-| Indicator | `adapt.py:13-38` (`indicators`) | Per face: sum over its three edges of the squared jump of the total sheet current through the edge (half for shared edges, whole for open edges), over `fraction * r`; summed over all probes and ports with the weight `|sheet admittance| / |Z_ii|` (`reduce.py:505-510`). No element (displacement-current) term, no transfer-impedance term. Faces in fully covered contact patches are exempt. |
+| Indicator | `adapt.py:13-38` (`indicators`) | Per face: sum over its three edges of the squared jump of the total sheet current through the edge (half for shared edges, whole for open edges), over `fraction * r`; summed over all probes and ports with the weight `\|sheet admittance\| / \|Z_ii\|` (`reduce.py:505-510`). No element (displacement-current) term, no transfer-impedance term. Faces in fully covered contact patches are exempt. |
 | Marking | `adapt.py:41-55` (`mark`) | Doerfler bulk criterion with share 0.5 over all sheets of the rail group, and never fewer than 20 % of the faces. |
 | Refinement | `adapt.py:58-87` (`bisect`), `:102-116` | Rivara longest-edge propagation path of each marked face; midpoints of terminal edges of at least `2 * FLOOR = 40 um` become seeds; the next pass triangulates from scratch with all seeds (the meshes are not nested). |
 | Limits | `adapt.py:9`, `reduce.py:514` | `MODES = {"uniform": None, "adaptive": (0.02, 4), "fine": (0.005, 8)}`; no further mesh once `cells + 2*grown > max(4*cells0, cells0 + 20000)` or nothing can be split. |
@@ -134,7 +134,7 @@ not verified.
 |---|---|---|
 | Kelly indicator: `eta_K^2 = sum_F c_F int_F [a du_h/dn]^2`, `c_F = h_K/24`; "In spite of the name, Kelly estimator is not truly an a posteriori error estimator, even if applied to the Poisson problem only. It gives good hints for mesh refinement, but the estimate is not to be trusted." | deal.II `include/deal.II/numerics/error_estimator.h` (class documentation), copy `<scratch>/literature/dl/gh/dealii_error_estimator.h` | S |
 | The same face-jump indicator is described as a "fast error indication strategy for smooth scalar parallel problems", "appropriate only for problems with scalar diffusion coefficients (e.g. Poisson problems)"; it "does not include the volume term present in Equation 75 of Kelly et al", has no constant and ignores boundary faces | MFEM `fem/estimators.hpp` (`KellyErrorEstimator`), copy `.../dl/gh/mfem_estimators.hpp` | S |
-| Residual estimator with element term: `eta_T^2 = h_T^2 ||volume residual||^2_T + h_T ||[du/dn]||^2_{dT}` | MooAFEM `examples/goalOrientedAFEM.m`, function `estimate` (commit 75e321e, clone in `$A/lit/mooafem`; GPL, read only) | S |
+| Residual estimator with element term: `eta_T^2 = h_T^2 \|\|volume residual\|\|^2_T + h_T \|\|[du/dn]\|\|^2_{dT}` | MooAFEM `examples/goalOrientedAFEM.m`, function `estimate` (commit 75e321e, clone in `$A/lit/mooafem`; GPL, read only) | S |
 | Zienkiewicz-Zhu estimator by flux recovery; MFEM cites Int. J. Numer. Meth. Engng 33 (1992) 1331-1364 and 1365-1382 | MFEM `fem/estimators.hpp`; NGSolve tutorial `ngsolve_adaptivity.ipynb` (flux recovery in H(div), marks `eta2 > 0.25 * max`) | S |
 | Doerfler ("bulk") marking: smallest set whose squared indicators sum to a share theta of the total | iFEM `fem/mark.m`; deal.II `grid_refinement.h:172` ("Also known as the bulk criterion or Doerfler marking") | S |
 | W. Doerfler, "A convergent adaptive algorithm for Poisson's equation", SIAM J. Numer. Anal. 33 (1996) 1106-1124, DOI 10.1137/0733054 | bibliographic record via web search; whether it needs a fine enough initial mesh was not confirmed | A |
@@ -711,7 +711,7 @@ mesh, and it falls by a factor 3 to 4 when the pitch is halved (corner, slotend)
 `python ana_noise2.py <11 boards>`, output `$A/out/ana_noise2.txt`; rail level; the rule of the program replayed
 on each run). "pair" = largest difference between two of the five final results at the six probes:
 
-| Board | 2 %, 4 passes: stop pass of the five runs | pair % | |Zii| P90 spread % | 0.5 %, 8 passes: stop pass | triangles at the stop | pair % | |Zii| P90 spread % | away error of the best .. worst run % |
+| Board | 2 %, 4 passes: stop pass of the five runs | pair % | \|Zii\| P90 spread % | 0.5 %, 8 passes: stop pass | triangles at the stop | pair % | \|Zii\| P90 spread % | away error of the best .. worst run % |
 |---|---|---|---|---|---|---|---|---|
 | corner | 2 3 3 3 3 | 0.79 | 0.52 | 6 8 6 6 6 | 2726 - 4824 | 0.71 | 0.33 | 0.13 .. 0.39 |
 | lshape | 2 2 2 2 2 | 0.18 | 0.20 | 3 4 4 3 7 | 1263 - 4145 | 1.87 | 0.32 | 1.02 .. 2.92 |
@@ -803,7 +803,7 @@ Verdict scale: confirmed improvement / promising / marginal / no improvement / w
 | P3 | Steer with three probes (top, 20 %, 1 %), or top and 1 % | fewer probes | band max 1.10, 1.12, 1.08 (three), 1.14, 1.19, 1.16 (two) | worse (slightly) |
 | P12 | Steer with twelve logarithmic probes | more probes | 0.97, 1.04, 0.96 (p90); 0.96, 0.87, 0.97 (band max); loop cost about 1.35 times | no improvement |
 | PP | Steer with peaks and valleys of a sweep on the start mesh (six or twelve) | board-dependent probes | small boards 0.98, 1.06, 0.97 (p90), 1.00, 0.94, 0.95 (band max); mid-size 1.11, 1.10; larger boards 1.05 to 1.88 at four times | no improvement |
-| I1 | Goal-oriented product indicator for transfer impedances (`i_local`) | adds `2 e_i e_j / |Zij|` per port pair | 0.95, 1.04, 1.00 (p90); transfer P90 0.92, 0.95, 1.05; mid-size 1.10; larger boards 0.65 to 1.20 | no improvement |
+| I1 | Goal-oriented product indicator for transfer impedances (`i_local`) | adds `2 e_i e_j / \|Zij\|` per port pair | 0.95, 1.04, 1.00 (p90); transfer P90 0.92, 0.95, 1.05; mid-size 1.10; larger boards 0.65 to 1.20 | no improvement |
 | I2 | Becker-Estecahandy-Trujillo weights (`i_bet`) | other combination of the two indicators | 0.99, 1.07, 1.02; transfer 0.96, 1.04, 1.07 | no improvement |
 | I3 | Transfer terms only (`i_trans`) | drops the self terms | 0.95, 1.17, 0.88; transfer 0.93, 1.04, 1.06 | no improvement |
 | I4 | Edge jumps plus the element (displacement-current) term (`i_vol`) | residual-type indicator | 0.98, 1.11, 0.96 | no improvement |

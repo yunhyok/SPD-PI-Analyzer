@@ -1,0 +1,27 @@
+v0.4.0 + research/ref3d/patches/prog_copy.diff, REF3D_GROUND_SHARE=0.001 (inductance of the GND sheet off, resistance kept): change of the loop from s = 2.5 mm, 100 kHz, mesh adaptive
+| gap (mm) | s (mm) | R (mOhm) | FastHenry | 2.5D pair | R / FastHenry | L (pH) | FastHenry | 2.5D pair | L / FastHenry |
+| 0.125 | 5 | 0.3791 | 0.2517 | 0.2529 | 1.506 | 40.32 | 36.23 | 36.55 | 1.113 |
+| 0.125 | 10 | 0.8560 | 0.5658 | 0.5693 | 1.513 | 91.04 | 81.33 | 82.29 | 1.119 |
+| 0.125 | 15 | 1.2978 | 0.8549 | 0.8634 | 1.518 | 138.03 | 122.52 | 124.81 | 1.127 |
+| 0.5 | 5 | 0.3791 | 0.2518 | 0.2529 | 1.505 | 161.30 | 153.61 | 157.49 | 1.050 |
+| 0.5 | 10 | 0.8560 | 0.5660 | 0.5693 | 1.512 | 364.24 | 343.58 | 354.59 | 1.060 |
+| 0.5 | 15 | 1.2978 | 0.8553 | 0.8634 | 1.517 | 552.23 | 514.60 | 537.76 | 1.073 |
+top frequency of the sweep, gap 0.125 mm, s = 15 mm: R at 100 kHz, L at 10 MHz (2.5D series 2.1806 mOhm, 305.36 pH)
+    0.01 GHz  3.2720 mOhm  333.25 pH
+       1 GHz  3.2720 mOhm  333.25 pH
+       3 GHz  2.9306 mOhm  324.55 pH
+      10 GHz  2.9304 mOhm  324.49 pH
+
+v0.4.0 + research/multilayer/patches/variant_g0.diff (inductance and resistance of the GND sheet off): change of the loop from s = 2.5 mm, 100 kHz, mesh adaptive
+| gap (mm) | s (mm) | R (mOhm) | FastHenry | 2.5D pair | R / FastHenry | L (pH) | FastHenry | 2.5D pair | L / FastHenry |
+| 0.125 | 5 | 0.2527 | 0.2517 | 0.2529 | 1.004 | 36.53 | 36.23 | 36.55 | 1.008 |
+| 0.125 | 10 | 0.5707 | 0.5658 | 0.5693 | 1.009 | 82.48 | 81.33 | 82.29 | 1.014 |
+| 0.125 | 15 | 0.8652 | 0.8549 | 0.8634 | 1.012 | 125.06 | 122.52 | 124.81 | 1.021 |
+| 0.5 | 5 | 0.2527 | 0.2518 | 0.2529 | 1.004 | 157.39 | 153.61 | 157.49 | 1.025 |
+| 0.5 | 10 | 0.5707 | 0.5660 | 0.5693 | 1.008 | 355.41 | 343.58 | 354.59 | 1.034 |
+| 0.5 | 15 | 0.8652 | 0.8553 | 0.8634 | 1.012 | 538.84 | 514.60 | 537.76 | 1.047 |
+top frequency of the sweep, gap 0.125 mm, s = 15 mm: R at 100 kHz, L at 10 MHz (2.5D series 2.1806 mOhm, 305.36 pH)
+    0.01 GHz  2.1813 mOhm  305.46 pH
+       1 GHz  2.1813 mOhm  305.46 pH
+       3 GHz  2.1813 mOhm  305.46 pH
+      10 GHz  2.1809 mOhm  305.40 pH

@@ -44,7 +44,8 @@ Two kinds of reference are used and they are not interchangeable:
    resonance positions, large or low-loss planes) and absent where another error dominates (L-shaped board
    on the coarse fixed mesh: no gain, transfer P90 7 to 15 % worse).
 5. The full consistent mass is worse than the lumped mass. An equilateral start lattice helps only
-   together with the blend and was worse on the L-shaped board. A stiffness-proportional mass correction
+   together with the blend and was worse on the L-shaped board [corrected 2027-01-02: at the pitch x1; better at
+   x1.8 and x3, section 5.B]. A stiffness-proportional mass correction
    with a fixed factor lost positive definiteness on an irregular mesh (item 3a is its safe form). Modified
    quadrature is the same matrix as the blend.
 6. Quadratic elements are about 100 times more accurate per unknown for waves at the present pitch, but
@@ -443,7 +444,8 @@ Back-to-back runs, CPU seconds of the whole analysis, smallest of 2 or 3 repetit
 | ell x0.2 fixed (limit 200,000) | 60,677 | 60,681 / 420,726 / 303,368 | 14.5 s | 21.3 s (+47 %) | 15.1 s (+4 %) |
 | ell x1 adaptive | 6,600 | 6,606 / 45,105 / 34,267 | 2.1 s | 2.6 s (+24 %) | 2.3 s (+10 %) |
 
-Individual repetitions scatter by up to 35 % on this shared machine (all values are in the summary file).
+Individual repetitions scatter by up to 39 % on this shared machine (all values are in the summary file)
+[corrected 2027-01-02: 35 % before; 14.5 and 19.7 s, 2.3 and 3.2 s].
 Earlier single samples, taken at other times, gave 2.4 to 2.8 s → 4.0 to 4.2 s for cavity x1 and
 21.5 → 47.4 s for cavity x0.4 (plain blend). Peak memory of the plain blend: 249 → 266 to 268 MiB
 (cavity x1), 679 → 915 MiB (cavity x0.4); not read for the pattern blend.
@@ -533,7 +535,10 @@ Reading:
   error partly hides it. In 5-10 GHz alone the blend still helps a little (self P90 0.79 → 0.36 to 0.42 %).
 * With the adaptive mesh the same peaks are off by -0.024 % mean / -0.069 % worst (lumped) and
   +0.003 % / +0.016 % (0.55).
-* The equilateral lattice is worse than the square one on this board with either mass.
+* The equilateral lattice is worse than the square one on this board with either mass. [corrected 2027-01-02:
+  at the pitch x1 only. With the lumped mass it has the smaller self P90 at coarser pitches: ell 7.87 against
+  9.88 % at x1.8 and 18.94 against 20.64 % at x3, ellcaps 8.50 against 10.30 % and 17.01 against 18.01 %,
+  `E/out/tables_pipeline.md`.]
 
 **Interaction with the adaptive loop** (lines of the run logs; power-plane refinements and the loop's
 "last change"):
@@ -771,7 +776,7 @@ cost (0.24 → 0.45 s of the 3.3 → 3.6 s).
 | **Blended P1 mass, plain form, lumped share about 0.55** | confirmed improvement of the dispersion error, at a real cost | high for the dispersion error, medium for the end-to-end benefit | worst resonance error 0.139 → 0.034 % (λ/36), 1.26 → 0.28 % (λ/12) against analytic frequencies; standalone \|Z\| P90 1.21 → 0.30 % (self) and 3.50 → 0.92 % (transfer); pipeline peaks -0.043 → +0.001 % mean against the analytic series; no gain on the fixed-mesh L-board; +24 to +111 % CPU (7 instead of 5 entries per row on the lattice) |
 | Full consistent P1 mass | worse | high | worst resonance error 0.167 % against 0.139 % at λ/36; \|Z\| worse in every row of 5.A |
 | Equilateral start lattice, lumped mass | no improvement | high | 0.109 % against 0.139 %; \|Z\| statistics equal to the square lattice (self P90 1.22 against 1.21 %) |
-| Equilateral start lattice with 50/50 mass | marginal | medium | best of all P1 variants on the rectangle (0.0014 %; \|Z\| P90 0.05 % and 0.09 %), but worse than the square lattice on the L-board (self P90 4.88 against 4.05 %) and not tried with the adaptive mesh |
+| Equilateral start lattice with 50/50 mass | marginal | medium | best of all P1 variants on the rectangle (0.0014 %; \|Z\| P90 0.05 % and 0.09 %), but worse than the square lattice on the L-board at the pitch x1 (self P90 4.88 against 4.05 %) and not tried with the adaptive mesh |
 | Modified quadrature for the mass | no improvement as a separate change | high | it is the blend: `α = t(3t - 2)`, difference 5.6e-17 |
 | Stiffness-proportional correction with a fixed factor, `M_lumped - Σ(A/8)K_T` | worse (unsafe) | high | same error as the 5/8 blend at no extra entries on lattices, but smallest eigenvalue -0.0915 on a jittered mesh; section 4.8 is the safe form of the same idea |
 | P2 with consistent mass and a P2 contact rule | promising | medium | 0.00144 % against 0.1392 % at equal unknowns; \|Z\| P90 0.13 % and 0.09 %; 1.85 times the factor time of blended P1; useless at contacts without a rule; a rewrite |
@@ -804,10 +809,12 @@ What the blend does not cure: an electrically large plane at the cap still has a
 
 1. Consistent mass: worse than lumped everywhere.
 2. Equilateral lattice with lumped mass: no gain in |Z|.
-3. Equilateral lattice on the L-shaped board: worse than the square lattice with either mass.
+3. Equilateral lattice on the L-shaped board: worse than the square lattice with either mass [corrected
+   2027-01-02: at the pitch x1; better at x1.8 and x3, section 5.B].
 4. Blended mass on the L-shaped boards with the fixed mesh: no gain; transfer P90 7 to 15 % worse.
 5. Blended mass against the analytic series in the pipeline: P90 and maximum of the transfer error
-   unchanged (21 % and 45 %); only the median and the peak positions improve.
+   unchanged (21 % and 45 %); only the median and the peak positions improve [corrected 2027-01-02: on
+   `cavity`; on the low-loss `cavlow` the transfer P90 falls from 32.58 to 25.33 %].
 6. Blended mass, low loss, coarse pitch: the maximum of the self error is larger than with the lumped
    mass (250 % against 178 % at λ/12) although P90 and median are 5 to 11 times smaller.
 7. Blended mass at the cap on 200 × 150 mm at 6 GHz: transfer maximum not improved (52 → 67 to 69 %).
@@ -849,7 +856,7 @@ Not done:
 * Perforated planes (hole fraction below 1) were not part of any accuracy test; the blend multiplies the
   same fraction into both mass parts, which was only exercised by the repository tests.
 * Pipeline timings in the cost table are the smallest of 2 or 3 back-to-back runs on a shared machine
-  (scatter up to 35 %); every other pipeline CPU figure is a single sample; `expC.py 4` and `expH.py 1`
+  (scatter up to 39 %); every other pipeline CPU figure is a single sample; `expC.py 4` and `expH.py 1`
   are best-of-five.
 * Boards larger than 60 × 40 mm were run standalone only (experiment E), not through the pipeline.
 
@@ -886,7 +893,9 @@ Open questions:
   lumped share could be swept on the offline machine without touching code.
 * If the blend is adopted, `tests/test_mesh.py:208` must count reference branches only, and
   `tests/test_real_boards.py:56` compares the code under test with the repository tree, so it will read
-  0.01 % / 0.04 to 0.05 % / 0.06 % on `demo.spd` until both sides use the same code.
+  0.01 % / 0.04 to 0.05 % / 0.06 % on `demo.spd` until both sides use the same code. [corrected 2027-01-02:
+  with the patch applied to the tree itself both sides do, and only `tests/test_mesh.py:208` fails,
+  `research/main/tests_with_patches.txt`.]
 * Newer than the copy of `research/element/` taken at 15:00:58 UTC: `REPORT.md`, `expH.py`,
   `check_pattern_psd.py`, `probe_adaptive.py`, `queue8.sh` to `queue10.sh`, `expE.py` (env `MASSES`),
   `report_tables.py` (env `MODAL`), `run_tests_variant.py` (env `ELEMENT_MODAL`),

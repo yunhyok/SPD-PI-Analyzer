@@ -36,7 +36,7 @@
   {
    "aspect": "GND-GND capacitance and GND vias",
    "code": "pi_analyzer/ground.py:195-199; geometry.py:371-372 (L = mu0 h / (2 pi) ln(1 + 0.25 mm / r))",
-   "assessment": "Capacitance only between directly facing GND sheets, lumped between nearest vertices. Inside the 2.5D model a GND via is a short whose inductance is the cavity field around it; the lumped L is counted on top. In the prototype with GND sheets carrying the full cavity inductance, switching the via L off improves the sandwiches from 1.45-2.98 % to 0.41-0.83 % median at 0.1-1 GHz (out/t10_variant_b.txt). On real boards the via L also stands for the part of the via outside the cavities; not separable here."
+   "assessment": "Capacitance only between directly facing GND sheets, lumped between nearest vertices. Inside the 2.5D model a GND via is a short whose inductance is the cavity field around it; the lumped L is counted on top. In the prototype with GND sheets carrying the full cavity inductance, switching the via L off improves the sandwiches from 1.45-2.98 % to 0.41-0.83 % median at 0.1-1 GHz (out/t10_variant_b.txt) [corrected 2027-01-02: that is ii4, ii12 and iinear; iia goes from 5.05 to 0.50 %, iib gets worse, from 0.23 to 0.66 %]. On real boards the via L also stands for the part of the via outside the cavities; not separable here."
   },
   {
    "aspect": "Two power sheets of different nets facing each other",

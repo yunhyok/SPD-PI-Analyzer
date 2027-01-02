@@ -1,0 +1,77 @@
+Automatic tests (tests/, 212 tests) of v0.4.0 (ffd08a5) with one patch each, Linux, no GPU, Python 3.12.
+Command in the patched tree: python -B -m pytest -q -p no:cacheprovider tests
+with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 QT_QPA_PLATFORM=offscreen and PYTHONPATH set to the tree.
+Every patch was tested in two to four separate trees; one summary line per run.
+The 21 skipped tests are tests/test_cuda.py (Windows NVIDIA driver needed).  g0 and g05 were not tested.
+
+v0.4.0, no patch   (none)
+    191 passed, 21 skipped in 51.70s
+    191 passed, 21 skipped in 36.41s
+
+L8   (research/adaptive/patches/limit8.diff)
+    191 passed, 21 skipped in 37.39s
+    191 passed, 21 skipped in 42.19s
+    191 passed, 21 skipped in 31.92s
+    191 passed, 21 skipped in 26.85s
+
+m   (research/contacts/patches/variant_m.diff)
+    191 passed, 21 skipped in 47.69s
+    191 passed, 21 skipped in 30.12s
+    191 passed, 21 skipped in 29.93s
+
+F   (research/multilayer/patches/variant_f.diff)
+    1 failed, 190 passed, 21 skipped in 47.15s
+    1 failed, 190 passed, 21 skipped in 30.72s
+    1 failed, 190 passed, 21 skipped in 27.84s
+    FAILED tests/test_solver.py::test_narrow_peaks_are_warned_about_or_filled_with_added_frequencies (the same in every run)
+
+D   (research/multilayer/patches/variant_d.diff)
+    1 failed, 190 passed, 21 skipped in 37.51s
+    1 failed, 190 passed, 21 skipped in 29.64s
+    1 failed, 190 passed, 21 skipped in 30.13s
+    FAILED tests/test_solver.py::test_narrow_peaks_are_warned_about_or_filled_with_added_frequencies (the same in every run)
+
+pat04   (research/main/patches/pat04.diff)
+    1 failed, 190 passed, 21 skipped in 39.30s
+    1 failed, 190 passed, 21 skipped in 43.92s
+    1 failed, 190 passed, 21 skipped in 29.79s
+    FAILED tests/test_mesh.py::test_linear_field_energy_and_charge (the same in every run)
+
+mass055   (research/main/patches/mass055.diff)
+    1 failed, 190 passed, 21 skipped in 42.68s
+    1 failed, 190 passed, 21 skipped in 30.21s
+    FAILED tests/test_mesh.py::test_linear_field_energy_and_charge (the same in every run)
+
+Failing assertion of each patch (the values are the same in every run)
+
+F: tests/test_solver.py::test_narrow_peaks_are_warned_about_or_filled_with_added_frequencies
+>       assert (highest[0] < 0.95 * highest[2]).any()
+E       assert np.False_
+E        +  where np.False_ = <built-in method any of numpy.ndarray object>()
+E        +    where <built-in method any of numpy.ndarray object> = array([ 21.44801457,  22.45928088, 159.07896866]) < (0.95 * array([ 21.5904241 ,  22.60424899, 159.07896866])).any
+tests/test_solver.py:159: AssertionError
+
+D: tests/test_solver.py::test_narrow_peaks_are_warned_about_or_filled_with_added_frequencies
+>       assert (highest[0] < 0.95 * highest[2]).any()
+E       assert np.False_
+E        +  where np.False_ = <built-in method any of numpy.ndarray object>()
+E        +    where <built-in method any of numpy.ndarray object> = array([ 19.9363696 ,  20.7308907 , 159.03898683]) < (0.95 * array([ 20.10804832,  20.91262148, 159.03898683])).any
+tests/test_solver.py:159: AssertionError
+
+pat04: tests/test_mesh.py::test_linear_field_energy_and_charge
+>       assert sum(c for _, _, c in g.edges["cap", 0]) == pytest.approx(sheet.capacitance, abs=1e-22)
+E       assert np.float64(3....000000236e-11) == 4e-11 ± 1.0e-22
+E         
+E         comparison failed
+E         Obtained: 3.400000000000236e-11
+E         Expected: 4e-11 ± 1.0e-22
+tests/test_mesh.py:208: AssertionError
+
+mass055: tests/test_mesh.py::test_linear_field_energy_and_charge
+>       assert sum(c for _, _, c in g.edges["cap", 0]) == pytest.approx(sheet.capacitance, abs=1e-22)
+E       assert np.float64(3....000000133e-11) == 4e-11 ± 1.0e-22
+E         
+E         comparison failed
+E         Obtained: 3.550000000000133e-11
+E         Expected: 4e-11 ± 1.0e-22
+tests/test_mesh.py:208: AssertionError

@@ -1,0 +1,5 @@
+3-D run (out/compare_b_stitched.md): poles 5.2893 (Q 50.0), 6.4340, 7.1259 GHz; v0.4.0: 5.3116, 7.7465 GHz
+mesh 0.3 mm, via disc 0.1 mm, 4958 unknowns: C 79.416 pF, poles 5.3642 (Q 50.0), 6.5021 (Q 50.1), 7.1255 (Q 50.4) GHz; |Z11| peaks 5.353 GHz 22.75 ohm, 6.482 GHz 7.29 ohm, 7.108 GHz 8.01 ohm
+mesh 0.25 mm, via disc 0.1 mm, 6261 unknowns: C 79.416 pF, poles 5.3640 (Q 50.0), 6.4983 (Q 50.1), 7.1229 (Q 50.4) GHz; |Z11| peaks 5.353 GHz 22.76 ohm, 6.478 GHz 7.26 ohm, 7.105 GHz 8.04 ohm
+mesh 0.22 mm, via disc 0.1 mm, 7696 unknowns: C 79.416 pF, poles 5.3640 (Q 50.0), 6.5014 (Q 50.1), 7.1247 (Q 50.4) GHz; |Z11| peaks 5.353 GHz 22.75 ohm, 6.481 GHz 7.25 ohm, 7.107 GHz 8.00 ohm
+mesh 0.3 mm, via disc 0.25 mm, 4342 unknowns: C 79.412 pF, poles 5.4163 (Q 50.0), 7.5156 (Q 37.7) GHz; |Z11| peaks 5.407 GHz 21.76 ohm, 7.430 GHz 5.69 ohm, 7.730 GHz 6.60 ohm

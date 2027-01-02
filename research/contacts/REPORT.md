@@ -265,7 +265,7 @@ fit a circuit graph; and it still lacks the polarisation. Not tested.
 | keep the v0.4.0 rule (default) | keep | isolated 0.08 %, straight edge 0.46 %; demo board 0.03 % against explicit lands |
 | m: merge lands whose circles overlap | confirmed improvement, small | section 1 item 3 |
 | b1: explicit rings, no rule | worse as a replacement | first mesh -6.5..-10 % at port level; fine +0.3 % on field03 at 3 times the cells |
-| b2: explicit rings + wells() | promising for fine mode only | fine within 0.66 % (R) / 0.53 % (L) on all boards (a: up to 2.3 % / 2.4 %); first mesh -3.5..-5.1 % on corner port 1 and field03; +8 vertices per land |
+| b2: explicit rings + wells() | promising for fine mode only | fine within 0.66 % (R) / 0.53 % (L) on all boards (a: up to 2.3 % / 2.4 %); first mesh -3.5..-5.1 % on corner port 1 and field03; +8 vertices per land [corrected 2027-01-02: in mode `adaptive` b2 is also at least as good as v0.4.0 on every port of corner, row3, neckvia and overlap, largest R error 0.23 / 0.35 / 0.15 / 0.47 against 0.37 / 0.84 / 1.17 / 2.18 %; only field03 is worse, 2.60 against 1.49 %, `out/t60_*.txt`, `out/t62_field03_corrected.txt`] |
 | c1: full local model as a per-land self term | partial (corners only) | corner -0.9..+3.2 against -279..+78; pair loop not fixed |
 | c2: joint patch of point sources, all images | no improvement of the limit | mesh-independent but equal to the point limit (+71 pair, +115 array) |
 | c3 / c4 / c5: cluster rule with polarisation | promising, not ready | unit level within 0.003 sq; PSD realisation shown on 18 cases; no pipeline run |

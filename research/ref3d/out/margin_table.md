@@ -1,4 +1,4 @@
-| run | margin mm | unknowns | peak f GHz | peak |Z| ohm | max Re Z ohm | Q from the width of Re Z |
+| run | margin mm | unknowns | peak f GHz | peak \|Z\| ohm | max Re Z ohm | Q from the width of Re Z |
 |---|---|---|---|---|---|---|
 | fem_cavity_small_n12.npz | 12.0 | 62754 | 5.3500 | 41.586 | 41.435 | 47.8 |
 | fem_cavity_small_n24.npz | 24.0 | 110706 | 5.3461 | 41.574 | 41.476 | 47.8 |

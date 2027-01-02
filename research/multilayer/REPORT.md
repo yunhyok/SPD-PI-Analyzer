@@ -202,7 +202,7 @@ v0.4.0 217.2 pH; 15.66 / 18.62 % median (`out/t14_gnd_zero.txt`, `out/t05_summar
 | A3 | factor 0.5 on the GND inductance, per sheet instead of per pair of GND sheets | `mesh.py:359` | odd part of a sandwich 21-29 pH short of 50-68 pH; 0.5-1 x for stacked GND sheets (derived) |
 | A4 | one gap per sheet from all facing copper of both sides; for GND relative to the whole sheet area | `geometry.py:68, 83` | GND 9 x larger than the power sheet: 578.8 instead of 143.4 pH |
 | A5 | one gap, split and capacitance per power sheet (homogenised over the sheet) | `geometry.py:63-85`, `mesh.py:409-411` | (iii): 324.6 instead of 119.9 pH; 338 % median at 1-3 GHz |
-| A6 | pairing of consecutive sheet-bearing layers only | `geometry.py:36` | (iiib): capacitance 31.4 % too small, |Z| 45.87 % too large |
+| A6 | pairing of consecutive sheet-bearing layers only | `geometry.py:36` | (iiib): capacitance 31.4 % too small, \|Z\| 45.87 % too large |
 | A7 | split factor: current on the two faces of a power sheet in fixed proportion to area / distance | `geometry.py:77-78` | exact for a uniform stack at high frequency; at low frequency the proportion follows the impedances (1.1, c(w)) |
 | A8 | point contact of bridges: coupling sampled at vertices, GND vias as lumped R + j w L with a return at 0.25 mm | `mesh.py:420-423`, `geometry.py:372` | removing the GND via L improves the sandwich once the sheets carry the full cavity inductance (section 2.6) |
 | A9 | no cavity between two GND sheets across a power sheet, no capacitance there | `ground.py:195-199` | wrong resonances of the G1-G2 cavity above 1 GHz |
@@ -373,7 +373,7 @@ Emulations on the lattice (`t09`, `t11`; no package code):
   (8.64 % as prototyped): a per-sheet inductance cannot be right for a rail beside a GND-GND cavity and for
   a rail inside one at the same time. GND via inductance on: ii4 2.98 %, ii12 1.45 %, iinear 2.47 %
   instead of 0.83, 0.59, 0.41 %: inside the 2.5D model the lumped via inductance is a double count of the
-  field the GND mesh carries.
+  field the GND mesh carries. [corrected 2027-01-02: iia 5.05 instead of 0.50 % and vt 18.79 instead of 13.85 % agree, but iib is better with the inductance on, 0.23 instead of 0.66 %; at 1-3 GHz three of the six boards are better with it.]
 * `t14_gnd_zero.py`, `variant_g0/` = v0.4.0 with GND sheet r and ell x 1e-6 (2 lines; the sibling track
   used the same switch). Exact for stacks with GND on one side (i, iiih, v12: 0.03 %), useless elsewhere:
   sandwiches lose 45-74 % of the port inductance (70-76 pH instead of 121-141; iia 65.3 instead of 251.5).
